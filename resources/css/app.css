@@ -83,4 +83,17 @@
 
     .scrollbar-none { scrollbar-width: none; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
+
+    /*
+     * Portal jamaah (.portal-ui di PortalLayout): halaman lama yang memakai ui.jsx (Tagihan, Dokumen, detail pesanan, dst.)
+     * ikut gaya dashboard baru — judul Plus Jakarta (bukan serif), kartu kaca putih, tombol & tabel hijau SAH.
+     * :where() menjaga spesifisitas tetap rendah sehingga kelas utilitas di komponen tetap menang. Admin tidak terpengaruh.
+     */
+    .portal-ui :where(h1, h2, h3) { @apply font-jakarta font-extrabold; }
+    .portal-ui :where(.card) { @apply rounded-3xl border-white bg-white/80 bg-gradient-to-br from-white/90 via-white/75 to-white/60 shadow-[0_10px_30px_-16px_rgba(11,77,42,0.3),inset_0_1px_0_#fff]; }
+    .portal-ui :where(.card > .border-b) { border-color: rgb(11 77 42 / 0.08); }
+    .portal-ui :where(.btn-primary) { @apply rounded-full bg-gradient-to-r from-primary-700 to-primary-900 shadow-md shadow-primary-700/25 hover:shadow-lg; }
+    .portal-ui :where(.btn-outline) { @apply rounded-full border-primary-100 text-primary-900 hover:border-primary-500 hover:bg-primary-50 hover:text-primary-900; }
+    .portal-ui :where(.table-app th) { @apply bg-primary-50 text-primary-900/80; }
+    .portal-ui :where(.table-app tbody tr) { @apply hover:bg-primary-50/60; }
 }

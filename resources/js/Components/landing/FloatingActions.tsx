@@ -67,7 +67,7 @@ export default function FloatingActions({ showTop, chat }: { showTop: boolean; c
                 onDragStart={() => { moved.current = true; }}
                 onDragEnd={() => { keepInside(); setTimeout(() => { moved.current = false; }, 80); }}
                 title="Geser untuk memindahkan"
-                className="fixed bottom-[6.25rem] right-4 z-50 flex cursor-grab flex-col items-end gap-3 active:cursor-grabbing sm:right-6 lg:bottom-6">
+                className="fixed bottom-[7.5rem] right-4 z-50 flex cursor-grab flex-col items-end gap-3 active:cursor-grabbing sm:right-6 lg:bottom-6">
                 <AnimatePresence>
                     {showTop && !open && (
                         <motion.button type="button" onClick={guard(toTop)} aria-label="Kembali ke atas"
@@ -82,8 +82,8 @@ export default function FloatingActions({ showTop, chat }: { showTop: boolean; c
                     <motion.button type="button" onClick={guard(() => setOpen((o) => !o))} aria-label={open ? 'Tutup Chat Bot' : 'Buka Chat Bot'} aria-expanded={open}
                         initial={reduce || !firstEntrance ? false : { opacity: 0, y: 80, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={reduce || !firstEntrance ? undefined : { delay: 1, type: 'spring', stiffness: 420, damping: 14 }}
-                        className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-primary-700 to-primary-900 py-3 pl-3.5 pr-5 text-sm font-bold text-white shadow-lg shadow-primary-900/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2">
-                        <span className="relative grid h-8 w-8 place-items-center rounded-full bg-white/15">
+                        className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-primary-700 to-primary-900 p-2 text-sm font-bold text-white sm:py-3 sm:pl-3.5 sm:pr-5 shadow-lg shadow-primary-900/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2">
+                        <span className="relative grid h-10 w-10 place-items-center rounded-full bg-white/15 sm:h-8 sm:w-8">
                             {open ? <X className="h-4 w-4" aria-hidden="true" /> : <Bot className="h-5 w-5" aria-hidden="true" />}
                             {!open && (
                                 <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3" aria-hidden="true">
@@ -92,7 +92,8 @@ export default function FloatingActions({ showTop, chat }: { showTop: boolean; c
                                 </span>
                             )}
                         </span>
-                        {open ? 'Tutup' : 'Chat Bot'}
+                        {/* HP: tombol bulat ikon saja agar tidak menutupi isi halaman */}
+                        <span className="hidden sm:inline">{open ? 'Tutup' : 'Chat Bot'}</span>
                     </motion.button>
                 )}
             </motion.div>

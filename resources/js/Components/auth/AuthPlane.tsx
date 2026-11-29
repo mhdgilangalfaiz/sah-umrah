@@ -48,13 +48,16 @@ export default function AuthPlane({ state, mode, onDone, className }: AuthPlaneP
 
             <AnimatePresence>
                 {state !== 'idle' && (
-                    <motion.p role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        className={cn('absolute left-1/2 top-full mt-2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold text-white shadow-lg',
+                    // pembungkus flex untuk menengahkan: transform milik motion menimpa -translate-x-1/2
+                    <motion.div key="badge" className="absolute inset-x-0 top-full mt-2 flex justify-center" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                    <p role="status"
+                        className={cn('flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold text-white shadow-lg',
                             state === 'crash' ? 'bg-red-600' : 'bg-primary-700')}>
                         {state === 'crash'
                             ? <><XCircle className="h-4 w-4" aria-hidden="true" /> {mode === 'login' ? 'Login gagal - coba lagi' : 'Registrasi gagal - coba lagi'}</>
                             : <><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Berhasil! Menuju dashboard...</>}
-                    </motion.p>
+                    </p>
+                    </motion.div>
                 )}
             </AnimatePresence>
         </div>

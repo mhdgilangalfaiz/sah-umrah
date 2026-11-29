@@ -71,11 +71,12 @@ export default function LoginForm({ status, canResetPassword, captchaEnabled, bu
                 <div className="flex items-start gap-2">
                         <IconInput icon={ShieldCheck} label="Kode" name="captcha" className="min-w-0 flex-1" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={5}
                             value={form.data.captcha} onChange={(e) => form.setData('captcha', e.target.value.toUpperCase())}
-                            style={{ letterSpacing: form.data.captcha ? '0.35em' : undefined }} error={errors.captcha} />
+                            // kolom sempit di HP: padding kiri, huruf & jarak antarhuruf dikecilkan agar 5 karakter terlihat semua
+                            style={{ paddingLeft: '2.3rem', paddingRight: '0.375rem', fontSize: form.data.captcha ? '0.8125rem' : undefined, letterSpacing: form.data.captcha ? '0.06em' : undefined }} error={errors.captcha} />
                         <img src={`${route('captcha.login')}?t=${captchaKey}`} alt="Kode keamanan" width={180} height={56} draggable={false}
-                            className="h-11 w-[100px] shrink-0 select-none rounded-xl border border-primary-900/10 bg-primary-50 object-contain min-[400px]:w-[112px] sm:w-[132px] sm:object-cover" />
+                            className="h-11 w-[90px] shrink-0 select-none rounded-xl border border-primary-900/10 bg-primary-50 object-contain sm:w-[132px] sm:object-cover" />
                         <button type="button" onClick={refreshCaptcha} aria-label="Ganti kode keamanan" title="Ganti kode"
-                            className="group grid h-11 w-10 shrink-0 place-items-center rounded-xl border border-primary-900/10 bg-white/75 sm:w-11 text-primary-700 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                            className="group grid h-11 w-9 shrink-0 place-items-center rounded-xl border border-primary-900/10 bg-white/75 sm:w-11 text-primary-700 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                             <RefreshCw className="h-4 w-4 transition-transform duration-500 group-hover:rotate-180" />
                         </button>
                 </div>

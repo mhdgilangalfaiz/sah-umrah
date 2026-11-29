@@ -102,8 +102,8 @@ class FileStorage
     /** Media publik (foto paket, galeri, blog) — tidak dienkripsi */
     public static function storePublic(UploadedFile $file, string $folder, string $label): string
     {
+        $file = ImageOptimizer::optimize($file); // foto paket, testimoni, blog, logo: dikompres dulu (foto PNG bisa jadi .jpg)
         $name = now()->format('d-m-y').'-'.Str::slug($label).'-'.Str::lower(Str::random(4)).'.'.strtolower($file->getClientOriginalExtension());
-        ImageOptimizer::optimize($file); // foto paket, testimoni, blog, logo: dikompres dulu
 
         return $file->storeAs($folder, $name, 'public');
     }

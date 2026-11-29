@@ -7,7 +7,7 @@ export default function Support({ customerCode, tickets }) {
     const [open, setOpen] = useState(tickets[0]?.code);
     return (
         <CustomerLayout title="Riwayat Bantuan">
-            <PageHeader title="Riwayat Pusat Bantuan" subtitle={`Seluruh percakapan Anda tersimpan dengan kode pelanggan ${customerCode}. Untuk bertanya, gunakan tombol "Butuh Bantuan?" di kanan bawah.`} />
+            <PageHeader title="Riwayat Pusat Bantuan" subtitle={`Seluruh percakapan Anda tersimpan dengan kode pelanggan ${customerCode}. Untuk bertanya, gunakan tombol Chat Bot di kanan bawah.`} />
             {tickets.length === 0 ? <Card><Empty icon={Headset} title="Belum ada percakapan" /></Card> : (
                 <div className="space-y-3">
                     {tickets.map((t) => (

@@ -3,7 +3,7 @@ import { LogIn, UserPlus } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import AuthBackground from '@/Components/auth/AuthBackground';
-import { PLANE_SRC } from '@/Components/auth/AuthPlane';
+import AuthPlane, { PLANE_SRC } from '@/Components/auth/AuthPlane';
 import { AuthTabs, type AuthMode, type AuthSlide, type PlaneState } from '@/Components/auth/fields';
 import LoginForm from '@/Components/auth/LoginForm';
 import RegisterForm from '@/Components/auth/RegisterForm';
@@ -85,7 +85,13 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
 
     const onPlaneDone = () => { if (plane === 'fly' && redirectTo.current) router.visit(redirectTo.current); };
 
-    const visual = <VisualPanel slides={slides} mode={mode} plane={plane} planeKey={planeKey} onPlaneDone={onPlaneDone} />;
+    // HP: panel pesawat ada di atas form dan sering sudah tergulir keluar layar saat tombol ditekan,
+    // jadi animasi jatuh/terbang ditampilkan di tengah layar (di depan form) — lihat overlay di bawah.
+    const centerPlane = !desktop && plane !== 'idle';
+    const visual = (
+        <VisualPanel slides={slides} mode={mode} plane={desktop ? plane : 'idle'} planeKey={planeKey}
+            onPlaneDone={onPlaneDone} planeHidden={centerPlane} />
+    );
     const formPanel = (
         <div className="flex h-full flex-col justify-center rounded-[1.4rem] border border-white bg-gradient-to-br from-white/80 via-white/65 to-white/50 p-5 shadow-[inset_0_1px_0_#fff] sm:p-7">
             <AuthTabs mode={mode} onChange={switchMode} tabs={TABS} />
@@ -112,7 +118,7 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
             <main className="landing-ds flex min-h-screen items-center justify-center px-4 py-6 font-jakarta text-neutral-900 [color-scheme:light] sm:px-6">
                 <div className="auth-fit w-full max-w-[940px]">
                     <Link href={route('home')} className="mx-auto mb-4 block w-fit lg:hidden">
-                        <img src="/images/logo-sah.png" alt="SAH - kembali ke beranda" className="h-14 w-auto" />
+                        <img src="/images/logo-sah.webp" alt="SAH - kembali ke beranda" className="h-14 w-auto" />
                     </Link>
 
                     <div className="glassy relative grid gap-[10px] rounded-[1.75rem] p-[10px] lg:grid-cols-2">
@@ -130,6 +136,19 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
                     </p>
                 </div>
             </main>
+
+            <AnimatePresence>
+                {centerPlane && (
+                    <motion.div key={`plane-${planeKey}`} aria-live="polite"
+                        className="landing-ds pointer-events-none fixed inset-0 z-50 grid place-items-center overflow-hidden px-8 font-jakarta"
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                        <span aria-hidden="true" className="absolute inset-0 bg-white/40 backdrop-blur-[2px]" />
+                        <motion.div className="relative w-[82%] max-w-[360px]" initial={{ scale: 0.85 }} animate={{ scale: 1 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+                            <AuthPlane state={plane} mode={mode} onDone={onPlaneDone} />
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </MotionConfig>
     );
 }

@@ -37,7 +37,7 @@ export default function PackageDetailModal({ p, onClose }) {
                                 <img src={p.cover_url} alt={`Poster ${p.name}`} className="block max-h-full max-w-full rounded-xl object-contain shadow-md" />
                             </a>
                         ) : (
-                            <div className="grid aspect-[4/5] place-items-center rounded-2xl bg-brand-800"><img src="/images/logo-sah-footer.png" alt="" className="h-20" /></div>
+                            <div className="grid aspect-[4/5] place-items-center rounded-2xl bg-brand-800"><img src="/images/logo-sah-footer.webp" alt="" className="h-20" /></div>
                         )}
                     </div>
 

@@ -21,7 +21,7 @@ export default function Footer({ company, onHome }: FooterProps) {
 
             <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-10 pt-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.3fr_0.8fr_1.3fr_0.9fr] lg:px-8">
                 <div>
-                    <img src="/images/logo-sah-footer.png" alt="SAH" loading="lazy" className="h-14 w-auto" />
+                    <img src="/images/logo-sah-footer.webp" alt="SAH" loading="lazy" className="h-14 w-auto" />
                     <p className="mt-3 font-jakarta text-base font-extrabold uppercase tracking-wide text-white">{company.name}</p>
                     <p className="mt-2 max-w-xs text-sm leading-relaxed">{company.tagline || 'Melayani perjalanan ibadah umrah dengan amanah & profesional.'}</p>
                 </div>

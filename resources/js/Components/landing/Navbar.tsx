@@ -77,7 +77,7 @@ export default function Navbar({ scroll, account, onHome }: NavbarProps) {
                     className={cn('mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-2xl border px-3 transition-[height,background-color,box-shadow] duration-300 sm:rounded-3xl sm:px-5',
                         scrolled ? 'h-12 border-primary-100 bg-white shadow-[0_12px_32px_-12px_rgba(11,77,42,0.3)] sm:h-16' : 'h-14 border-white/80 bg-white/80 shadow-[0_8px_30px_-14px_rgba(11,77,42,0.25)] sm:h-20')}>
                     <SectionLink id="beranda" onHome={onHome} onNavigate={go} className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                        <img src="/images/logo-sah.png" alt="SAH - PT. Sumatera Andalan Haramain" className={cn('w-auto transition-[height] duration-300', scrolled ? 'h-8 sm:h-11' : 'h-10 sm:h-14')} />
+                        <img src="/images/logo-sah.webp" alt="SAH - PT. Sumatera Andalan Haramain" className={cn('w-auto transition-[height] duration-300', scrolled ? 'h-8 sm:h-11' : 'h-10 sm:h-14')} />
                     </SectionLink>
 
                     <ul className="hidden items-center gap-1 lg:flex">

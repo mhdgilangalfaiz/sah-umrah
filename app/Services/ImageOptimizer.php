@@ -5,9 +5,11 @@ namespace App\Services;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Kompres foto unggahan sebelum disimpan (format & nama file tidak berubah):
+ * Kompres foto unggahan sebelum disimpan:
  *  - sisi terpanjang diperkecil ke maks $maxSide piksel (foto HP 4000px → 1920px),
  *  - JPEG/WebP disimpan ulang dengan kualitas 82, PNG dengan kompresi maksimal (transparansi tetap),
+ *  - foto PNG besar tanpa bagian transparan diubah ke JPEG → mengembalikan file BARU (.jpg),
+ *    jadi pemanggil wajib memakai nilai kembalian & menentukan nama/ekstensi SETELAH optimize(),
  *  - bila hasilnya tidak lebih kecil, file asli dipakai.
  * GIF/SVG dan file yang gagal dibaca dibiarkan apa adanya.
  */
@@ -67,6 +69,17 @@ class ImageOptimizer
         };
         $out = (string) ob_get_clean();
 
+        // Foto berformat PNG (tanpa bagian transparan) yang masih besar → simpan sebagai JPEG.
+        // PNG cocok untuk logo, tapi foto 1600px bisa 800 KB; sebagai JPEG ±150 KB. Logo transparan tetap PNG.
+        if ($mime === 'image/png' && strlen($out) > self::PNG_PHOTO_BYTES && ! self::hasTransparency($img)) {
+            $jpeg = self::encodeJpeg($img);
+            if ($jpeg !== '' && strlen($jpeg) < strlen($out)) {
+                imagedestroy($img);
+
+                return self::asJpeg($file, $jpeg);
+            }
+        }
+
         // diperkecil → selalu pakai hasil; ukuran sama → pakai bila lebih hemat
         if ($out !== '' && ($scale < 1 || strlen($out) < filesize($path))) {
             file_put_contents($path, $out);
@@ -76,6 +89,44 @@ class ImageOptimizer
         imagedestroy($img);
 
         return $file;
+    }
+
+    /** PNG di atas ukuran ini (setelah dikompres) dianggap foto dan diubah ke JPEG bila tidak transparan. */
+    private const PNG_PHOTO_BYTES = 250 * 1024;
+
+    /** Cek sampel piksel (±40 ribu titik) apakah ada bagian transparan. */
+    private static function hasTransparency(\GdImage $img): bool
+    {
+        $w = imagesx($img);
+        $h = imagesy($img);
+        $step = max(1, (int) floor(sqrt(($w * $h) / 40000)));
+        for ($y = 0; $y < $h; $y += $step) {
+            for ($x = 0; $x < $w; $x += $step) {
+                if (((imagecolorat($img, $x, $y) >> 24) & 0x7F) > 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static function encodeJpeg(\GdImage $img): string
+    {
+        ob_start();
+        imagejpeg($img, null, self::QUALITY);
+
+        return (string) ob_get_clean();
+    }
+
+    /** File unggahan baru berformat JPEG (nama asli diganti ekstensi .jpg) — pemanggil memberi nama setelah optimize(). */
+    private static function asJpeg(UploadedFile $file, string $bytes): UploadedFile
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'img').'.jpg';
+        file_put_contents($tmp, $bytes);
+        $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME).'.jpg';
+
+        return new UploadedFile($tmp, $name, 'image/jpeg', null, true);
     }
 
     private static function ensureMemory(int $bytes): void

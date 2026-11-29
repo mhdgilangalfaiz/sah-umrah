@@ -13,7 +13,7 @@
         @endif
 
         <title inertia>{{ config('app.name', 'Sumatera Andalan Haramain') }}</title>
-        <link rel="icon" type="image/png" href="{{ asset('images/logo-sah.png') }}">
+        <link rel="icon" type="image/png" href="{{ asset('images/favicon-sah.png') }}">{{-- 64px, 3 KB (dulu logo penuh 77 KB) --}}
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

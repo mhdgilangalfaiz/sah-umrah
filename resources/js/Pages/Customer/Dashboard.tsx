@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { FileWarning } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import NextStep from '@/Components/portal/NextStep';
 import UserAvatar from '@/Components/portal/UserAvatar';
 import { Reveal } from '@/Components/landing/motion';
 import ActiveTrip from '@/Components/portal/ActiveTrip';
@@ -27,22 +27,17 @@ export default function Dashboard({ stats, activeTrip, calendarEvents = [], noti
                 </div>
             </Reveal>
 
-            <div className="mt-5"><StatCards stats={stats} /></div>
+            <div className="mt-5"><StatCards stats={stats} overdue={calendarEvents.some((e) => (e.type === 'installment' || e.type === 'deadline') && e.overdue)} /></div>
 
-            {stats.documents_pending > 0 && (
-                <Reveal delay={0.1}>
-                    <Link href={route('customer.documents.index')} className="mt-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-sm font-medium text-amber-900">
-                        <FileWarning className="h-5 w-5 shrink-0" aria-hidden="true" />
-                        {stats.documents_pending} dokumen belum terverifikasi. Pastikan dokumen lengkap sebelum keberangkatan →
-                    </Link>
-                </Reveal>
-            )}
+            {/* apa yang perlu dilakukan sekarang (bayar / dokumen / siap berangkat); peringatan dokumen sudah termasuk di sini */}
+            <Reveal delay={0.1} className="mt-4 sm:mt-5"><NextStep stats={stats} trip={activeTrip} events={calendarEvents} /></Reveal>
 
             {/* grid-cols-[minmax(0,1fr)]: di HP kolom tidak boleh lebih lebar dari layar (dulu kartu terpotong di kanan) */}
             <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:mt-6 sm:gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
                 <div className="min-w-0 space-y-4 sm:space-y-6">
                     <Reveal delay={0.1}><ActiveTrip trip={activeTrip} /></Reveal>
-                    <Reveal delay={0.2}><PromoBanner /></Reveal>
+                    {/* sudah punya perjalanan: di HP banner promo cukup satu baris */}
+                    <Reveal delay={0.2}><PromoBanner compact={!!activeTrip} /></Reveal>
                 </div>
                 <div className="min-w-0 space-y-4 sm:space-y-6">
                     {/* kalender berisi jatuh tempo cicilan + keberangkatan (menggantikan kartu Jadwal Cicilan) */}

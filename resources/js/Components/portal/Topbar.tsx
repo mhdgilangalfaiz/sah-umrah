@@ -23,7 +23,7 @@ export default function Topbar() {
 
     return (
         <header className="flex items-center gap-3">
-            <Link href={route('home')} className="lg:hidden"><img src="/images/logo-sah.png" alt="SAH" className="h-10 w-auto" /></Link>
+            <Link href={route('home')} className="lg:hidden"><img src="/images/logo-sah.webp" alt="SAH" className="h-10 w-auto" /></Link>
 
             <nav aria-label="Tautan situs" className="hidden min-w-0 flex-1 rounded-full border border-white bg-white/85 p-1.5 shadow-[0_8px_24px_-14px_rgba(11,77,42,0.3),inset_0_1px_0_#fff] xl:block">
                 <ul className="flex w-full items-center justify-evenly gap-1">

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { AlertTriangle, CalendarClock, CalendarDays, Landmark, Plus, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, ChevronDown, Landmark, Plus, Wallet } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { useState } from 'react';
 import { cn, formatDate, formatRupiah } from '@/Components/landing/lib';
 import PortalCard from './PortalCard';
 import type { ActiveTrip as Trip } from './types';
@@ -13,6 +14,8 @@ const STATUS_TONE: Record<string, string> = {
 
 export default function ActiveTrip({ trip }: { trip: Trip | null }) {
     const reduce = useReducedMotion();
+    // HP: ringkas satu baris, detail muncul saat diketuk. Tablet/laptop selalu tampil penuh.
+    const [open, setOpen] = useState(false);
     const action = (
         <Link href={route('packages.index')} className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-bold text-primary-700 hover:underline">
             <Plus className="h-4 w-4" aria-hidden="true" /> Pesan Paket
@@ -38,6 +41,31 @@ export default function ActiveTrip({ trip }: { trip: Trip | null }) {
 
     return (
         <PortalCard title="Perjalanan Umrah Aktif" icon={Landmark} action={action}>
+            {!open && (
+                <button type="button" onClick={() => setOpen(true)} aria-expanded={false} aria-controls="active-trip-detail"
+                    className={cn('flex w-full items-center gap-3 rounded-2xl border bg-white p-2.5 text-left shadow-[0_6px_20px_-12px_rgba(11,77,42,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:hidden',
+                        trip.overdue ? 'border-red-200' : 'border-primary-100')}>
+                    <img src={trip.image} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                    <span className="min-w-0 flex-1">
+                        <span className="block truncate font-jakarta text-sm font-extrabold text-neutral-900">{trip.package}</span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-xs">
+                            <span className="truncate font-semibold text-primary-700">{trip.code}</span>
+                            {trip.days_left >= 0 && <span className="shrink-0 font-extrabold text-primary-700">· H-{trip.days_left}</span>}
+                        </span>
+                        <span className="mt-1.5 flex items-center gap-2">
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-primary-900/10">
+                                <span className="block h-full rounded-full bg-gradient-to-r from-primary-500 to-primary-700" style={{ width: `${pct}%` }} />
+                            </span>
+                            <span className="text-[11px] font-extrabold tabular-nums text-neutral-900">{pct}%</span>
+                        </span>
+                    </span>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700" aria-hidden="true">
+                        <ChevronDown className="h-4 w-4" />
+                    </span>
+                    <span className="sr-only">Tampilkan detail perjalanan</span>
+                </button>
+            )}
+            <div id="active-trip-detail" className={open ? 'animate-fade-up' : 'hidden sm:block'}>
             <Link href={trip.url}
                 className={cn('group flex flex-col gap-4 rounded-2xl border bg-white p-3 shadow-[0_6px_20px_-12px_rgba(11,77,42,0.3)] transition hover:shadow-[0_14px_32px_-14px_rgba(11,77,42,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:flex-row',
                     trip.overdue ? 'border-red-200' : 'border-primary-100')}>
@@ -73,6 +101,13 @@ export default function ActiveTrip({ trip }: { trip: Trip | null }) {
                     )}
                 </div>
             </Link>
+            {open && (
+                <button type="button" onClick={() => setOpen(false)} aria-expanded aria-controls="active-trip-detail"
+                    className="mx-auto mt-2 flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-primary-700 hover:bg-primary-50 sm:hidden">
+                    Tutup detail <ChevronDown className="h-3.5 w-3.5 rotate-180" aria-hidden="true" />
+                </button>
+            )}
+            </div>
         </PortalCard>
     );
 }

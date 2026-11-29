@@ -113,7 +113,7 @@ export default function AdminSidebar({ collapsed = false, pillId, onToggle, onNa
             <div className={cn('flex border-b border-primary-900/10 pb-3', collapsed ? 'justify-center' : 'items-center justify-between pl-1')}>
                 {!collapsed && (
                     <Link href={route('admin.dashboard')} aria-label="Dashboard admin" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                        <img src="/images/logo-sah.png" alt="SAH - PT. Sumatera Andalan Haramain" className="h-11 w-auto" />
+                        <img src="/images/logo-sah.webp" alt="SAH - PT. Sumatera Andalan Haramain" className="h-11 w-auto" />
                     </Link>
                 )}
                 {onToggle && (

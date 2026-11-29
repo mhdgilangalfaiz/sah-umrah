@@ -41,7 +41,7 @@ export default function SidebarNav({ collapsed = false, pillId, onToggle, onNavi
             <div className={cn('flex border-b border-primary-900/10 pb-4 short:pb-3', collapsed ? 'justify-center' : 'items-center justify-between pl-2')}>
                 {!collapsed && (
                     <Link href={route('home')} aria-label="Ke beranda SAH" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
-                        <img src="/images/logo-sah.png" alt="SAH - PT. Sumatera Andalan Haramain" className="h-12 w-auto short:h-10" />
+                        <img src="/images/logo-sah.webp" alt="SAH - PT. Sumatera Andalan Haramain" className="h-12 w-auto short:h-10" />
                     </Link>
                 )}
                 {onToggle && (

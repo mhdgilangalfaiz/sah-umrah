@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { CalendarDays, ChevronLeft, ChevronRight, CircleDollarSign, Landmark, Plane, Stamp, TimerReset } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign, Landmark, Plane, Stamp, TimerReset } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { cn, formatDate, formatRupiah } from '@/Components/landing/lib';
 import PortalCard from './PortalCard';
@@ -31,6 +31,7 @@ export default function TripCalendar({ events }: { events: CalendarEvent[] }) {
     const firstFocus = upcoming[0]?.date ?? today;
     const [view, setView] = useState(() => ({ y: Number(firstFocus.slice(0, 4)), m: Number(firstFocus.slice(5, 7)) - 1 }));
     const [selected, setSelected] = useState(firstFocus);
+    const [showMonth, setShowMonth] = useState(false);
 
     const byDate = useMemo(() => events.reduce<Record<string, CalendarEvent[]>>((acc, e) => { (acc[e.date] ??= []).push(e); return acc; }, {}), [events]);
 
@@ -51,7 +52,7 @@ export default function TripCalendar({ events }: { events: CalendarEvent[] }) {
     return (
         <PortalCard title="Kalender Perjalanan Saya" icon={CalendarDays}>
             {/* ringkasan */}
-            <div className="mb-4 grid grid-cols-2 gap-2">
+            <div className="mb-3 grid grid-cols-2 gap-2 sm:mb-4">
                 <div className="rounded-2xl bg-primary-50 p-3">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-primary-700">Keberangkatan</p>
                     <p className="font-jakarta text-lg font-extrabold text-neutral-900">{nextDeparture ? `H-${daysBetween(today, nextDeparture.date)}` : '–'}</p>
@@ -64,6 +65,13 @@ export default function TripCalendar({ events }: { events: CalendarEvent[] }) {
                 </div>
             </div>
 
+            {/* HP: kalender bulanan dilipat, ringkasan di atas sudah cukup; tablet/laptop selalu tampil */}
+            <button type="button" onClick={() => setShowMonth((v) => !v)} aria-expanded={showMonth} aria-controls="trip-calendar-month"
+                className="-mt-1 flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold text-primary-700 hover:bg-primary-50 sm:hidden">
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> {showMonth ? 'Sembunyikan kalender' : 'Lihat kalender lengkap'}
+                <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', showMonth && 'rotate-180')} aria-hidden="true" />
+            </button>
+            <div id="trip-calendar-month" className={showMonth ? 'mt-2 animate-fade-up sm:mt-0' : 'hidden sm:block'}>
             {/* kalender */}
             <div className="flex items-center justify-between">
                 <button type="button" onClick={() => shift(-1)} aria-label="Bulan sebelumnya" className="grid h-8 w-8 place-items-center rounded-full text-neutral-600 hover:bg-primary-50 hover:text-primary-700"><ChevronLeft className="h-4 w-4" /></button>
@@ -119,6 +127,7 @@ export default function TripCalendar({ events }: { events: CalendarEvent[] }) {
 
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-600">
                 {Object.values(TYPE).map((t) => <span key={t.label} className="flex items-center gap-1.5"><span className={cn('h-2.5 w-2.5 rounded-full', t.dot)} /><t.icon className="h-3 w-3 text-neutral-500" aria-hidden="true" />{t.label}</span>)}
+            </div>
             </div>
         </PortalCard>
     );

@@ -301,7 +301,7 @@ export function CoverImage({ src, alt, className = '' }) {
     return (
         <div className={cx('relative grid h-full w-full place-items-center overflow-hidden bg-gradient-to-br from-brand-800 via-brand-700 to-brand-900', className)}>
             <div className="absolute inset-0 bg-pattern opacity-60" />
-            <img src="/images/logo-sah-footer.png" alt="" className="relative h-20 w-auto opacity-90" />
+            <img src="/images/logo-sah-footer.webp" alt="" className="relative h-20 w-auto opacity-90" />
         </div>
     );
 }

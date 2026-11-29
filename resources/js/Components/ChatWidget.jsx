@@ -102,8 +102,8 @@ export default function ChatWidget({ open: openProp, onOpenChange, launcher = tr
             </button>}
 
             {open && (
-                <div className="fixed inset-x-2 bottom-[10.25rem] z-50 flex max-h-[calc(100dvh-12rem)] animate-pop flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[390px] lg:bottom-24 lg:max-h-[78vh]">
-                    <div className="relative overflow-hidden bg-brand-800 px-4 py-3 text-white">
+                <div className="fixed inset-x-2 bottom-[11.5rem] z-50 flex max-h-[calc(100dvh-13.5rem)] animate-pop flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[390px] lg:bottom-24 lg:max-h-[78vh]">
+                    <div className="relative shrink-0 overflow-hidden bg-brand-800 px-4 py-3 text-white">
                         <div className="absolute inset-0 bg-pattern opacity-40" />
                         <div className="relative flex items-center gap-3">
                             <div className="grid h-10 w-10 place-items-center rounded-full bg-white/10">

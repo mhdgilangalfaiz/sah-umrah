@@ -73,10 +73,10 @@ class GalleryMedia
     public static function store(UploadedFile $file, string $type, string $title, bool $numbered = false, ?CarbonInterface $date = null): string
     {
         $folder = self::folder($type);
-        $name = self::nextName($folder, self::baseName($title, $date), self::extension($file, $type), $numbered);
         if ($type === 'foto') {
-            ImageOptimizer::optimize($file); // kompres sebelum disimpan
+            $file = ImageOptimizer::optimize($file); // kompres sebelum disimpan (foto PNG bisa jadi .jpg)
         }
+        $name = self::nextName($folder, self::baseName($title, $date), self::extension($file, $type), $numbered);
 
         return $file->storeAs($folder, $name, self::DISK);
     }

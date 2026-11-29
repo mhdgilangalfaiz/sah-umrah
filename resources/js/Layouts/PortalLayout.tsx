@@ -47,7 +47,7 @@ export default function PortalLayout({ title, children }: { title?: string; chil
             <AuthBackground compact />
             <Flash />
 
-            <div className="landing-ds mx-auto flex min-h-screen max-w-[1680px] gap-6 p-4 font-jakarta text-neutral-900 [color-scheme:light] sm:p-6">
+            <div className="landing-ds portal-ui mx-auto flex min-h-screen max-w-[1680px] gap-6 p-4 font-jakarta text-neutral-900 [color-scheme:light] sm:p-6">
                 <aside className={cn('glassy sticky top-6 from-white/95 via-white/85 to-white/75 hidden h-[calc(100vh-3rem)] shrink-0 rounded-[1.75rem] p-4 transition-[width] duration-300 lg:block', collapsed ? 'w-[84px] px-3' : 'w-[268px]')}>
                     <SidebarNav collapsed={collapsed} pillId="portal-pill" onToggle={toggle} />
                 </aside>

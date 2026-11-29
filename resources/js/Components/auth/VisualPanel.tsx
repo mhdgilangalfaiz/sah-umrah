@@ -11,13 +11,15 @@ interface VisualPanelProps {
     plane: PlaneState;
     planeKey: number;
     onPlaneDone: () => void;
+    /** HP: pesawat sedang dianimasikan di tengah layar (AuthScreen), yang di panel disembunyikan */
+    planeHidden?: boolean;
 }
 
 /** Awan lembut dari radial-gradient (tanpa blur). */
 const CLOUD = 'radial-gradient(closest-side, rgba(255,255,255,0.95), rgba(255,255,255,0.6) 55%, rgba(255,255,255,0) 100%)';
 
 /** Panel kiri: logo, judul slide, foto Masjidil Haram memudar ke atas, awan, pesawat & titik carousel. */
-export default function VisualPanel({ slides, mode, plane, planeKey, onPlaneDone }: VisualPanelProps) {
+export default function VisualPanel({ slides, mode, plane, planeKey, onPlaneDone, planeHidden = false }: VisualPanelProps) {
     const [index, setIndex] = useState(0);
     const [paused, setPaused] = useState(false);
     const slide = slides[index];
@@ -46,7 +48,7 @@ export default function VisualPanel({ slides, mode, plane, planeKey, onPlaneDone
 
             <div className="relative z-10 p-6 sm:p-7">
                 <Link href={route('home')} className="hidden w-fit rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 lg:block">
-                    <img src="/images/logo-sah.png" alt="SAH - kembali ke beranda" className="h-12 w-auto" />
+                    <img src="/images/logo-sah.webp" alt="SAH - kembali ke beranda" className="h-12 w-auto" />
                 </Link>
                 <span className="mt-0 inline-flex rounded-full border border-white bg-white/80 px-3.5 py-1 text-xs font-bold text-primary-700 shadow-sm lg:mt-5">PT. Sumatera Andalan Haramain</span>
                 <AnimatePresence mode="wait" initial={false}>
@@ -60,7 +62,7 @@ export default function VisualPanel({ slides, mode, plane, planeKey, onPlaneDone
             </div>
 
             <AuthPlane key={planeKey} state={plane} mode={mode} onDone={onPlaneDone}
-                className="relative z-20 mx-auto -mt-2 w-[78%] max-w-[380px] lg:absolute lg:left-[18%] lg:top-[53%] lg:mt-0 lg:w-[68%]" />
+                className={cn('relative z-20 mx-auto -mt-2 w-[78%] max-w-[380px] transition-opacity lg:absolute lg:left-[18%] lg:top-[53%] lg:mt-0 lg:w-[68%]', planeHidden && 'opacity-0')} />
 
             <div className="relative z-10 mt-auto flex justify-center gap-2 pb-5 pt-16" role="tablist" aria-label="Pilih slide">
                 {slides.map((s, i) => (

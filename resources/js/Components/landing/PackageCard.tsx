@@ -34,7 +34,7 @@ export default function PackageCard({ p, badge }: PackageCardProps) {
                         className="aspect-[4/5] w-full object-cover object-top transition duration-500 group-hover/poster:scale-105" />
                 ) : (
                     <div className="grid aspect-[4/5] place-items-center bg-gradient-to-br from-primary-700 to-primary-900">
-                        <img src="/images/logo-sah-footer.png" alt="" className="h-16 w-auto opacity-90" />
+                        <img src="/images/logo-sah-footer.webp" alt="" className="h-16 w-auto opacity-90" />
                     </div>
                 )}
             </Link>
