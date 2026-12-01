@@ -70,6 +70,17 @@ class AdminServiceFilterTest extends TestCase
             ->where('invoices.data.0.history.0.number', $first->number) // riwayat: invoice awal → terbaru
             ->where('invoices.data.0.history.1.current', true));
 
+        // halaman riwayat invoice pesanan: invoice awal → terbaru
+        $this->actingAs($this->admin)->get(route('admin.invoices.history', $r1))->assertInertia(fn (Assert $p) => $p
+            ->component('Admin/InvoiceHistory')
+            ->has('invoices', 2)
+            ->where('invoices.0.number', $first->number)
+            ->where('invoices.1.current', true)
+            ->where('invoices.1.revision', 1)
+            ->where('order.code', 'SAH-T-FLT1'));
+        $this->actingAs(User::factory()->admin('super_admin', true)->create())->get(route('admin.invoices.history', $first))->assertOk();
+        $this->actingAs(User::factory()->create())->get(route('admin.invoices.history', $first))->assertForbidden();
+
         // ekspor rekap: urut No. Invoice, invoice terbaru per pesanan
         $rows = app(\App\Services\InvoiceReportExport::class)->rows(Invoice::with('invoiceable', 'user')->where('type', 'invoice')->where('status', '!=', 'direvisi')->orderBy('number')->get());
         $this->assertSame([$r1->number, $rows[1]['number']], array_column($rows, 'number'));

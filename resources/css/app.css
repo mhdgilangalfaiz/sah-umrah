@@ -28,7 +28,9 @@
     .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500; }
     .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
 
-    .input { @apply block w-full rounded-xl border-slate-300 bg-white text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-600 focus:ring-brand-600; }
+    .input { @apply block w-full text-ellipsis rounded-xl border-slate-300 bg-white text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-600 focus:ring-brand-600; }
+    /* teks/placeholder yang tidak muat diakhiri "…" (bukan terpotong di tengah huruf) */
+    select.input, input.input { @apply overflow-hidden whitespace-nowrap; }
     .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
     .hint { @apply mt-1 text-xs text-slate-500; }
     .error { @apply mt-1 text-xs font-medium text-red-600; }

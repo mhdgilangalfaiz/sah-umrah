@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Ban, BedDouble, CalendarDays, CheckCircle2, Download, FileCheck2, FilePenLine, History, Hotel, Mail, MessageSquare, Plane, Plus, Repeat, Star, Trash2, UserMinus, Users, X, XCircle } from 'lucide-react';
 import { ProofLink } from '@/Components/PaymentProof';
+import InvoiceVersionList from '@/Components/admin/InvoiceVersionList';
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Card, DefList, PageHeader, Progress, StatusBadge, Textarea } from '@/Components/ui';
@@ -39,10 +40,10 @@ export default function Show({ booking: b, customer, passengers, payments, outst
                     <Card title="Tagihan & invoice" actions={editable && !revising && (
                         <button type="button" onClick={() => setRevising(true)} className="btn-outline btn-sm"><FilePenLine className="h-4 w-4" />Revisi invoice</button>
                     )}>
-                        <div className="grid grid-cols-3 gap-3 text-center text-sm">
-                            <div className="rounded-xl bg-sand-100 p-3"><p className="text-slate-500">Total</p><p className="font-bold">{rupiah(b.total_amount)}</p></div>
-                            <div className="rounded-xl bg-emerald-50 p-3"><p className="text-slate-500">Dibayar</p><p className="font-bold text-emerald-700">{rupiah(b.paid_amount)}</p></div>
-                            <div className="rounded-xl bg-amber-50 p-3"><p className="text-slate-500">Sisa</p><p className="font-bold text-amber-700">{rupiah(outstanding)}</p></div>
+                        <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 sm:gap-3 sm:text-center">
+                            <div className="flex items-center justify-between gap-3 rounded-xl bg-sand-100 p-3 sm:block"><p className="text-slate-500">Total</p><p className="font-bold">{rupiah(b.total_amount)}</p></div>
+                            <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 p-3 sm:block"><p className="text-slate-500">Dibayar</p><p className="font-bold text-emerald-700">{rupiah(b.paid_amount)}</p></div>
+                            <div className="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 sm:block"><p className="text-slate-500">Sisa</p><p className="font-bold text-amber-700">{rupiah(outstanding)}</p></div>
                         </div>
                         <Progress className="mt-3" value={(b.paid_amount / b.total_amount) * 100} />
                         <p className="mt-3 text-sm text-slate-600">
@@ -51,19 +52,7 @@ export default function Show({ booking: b, customer, passengers, payments, outst
                                 : <>Skema bayar lunas.</>}
                         </p>
                         {revising && <BookingRevisionForm b={b} lines={invoiceLines} extras={invoiceExtras} terms={terms} defaultTerms={defaultTerms} onClose={() => setRevising(false)} />}
-                        <ul className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
-                            {invoiceHistory.map((i) => (
-                                <li key={i.id} className="flex flex-wrap items-start gap-3 p-3 text-sm">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-900">{i.number}</span><StatusBadge status={i.status} />{i.revision > 0 && <span className="text-xs text-slate-500">Revisi ke-{i.revision}</span>}</p>
-                                        <p className="text-xs text-slate-500">{i.issued_at}{i.refund > 0 && ` · dikembalikan ${rupiah(i.refund)}`}</p>
-                                        {i.notes && <p className="mt-1 text-slate-600 [overflow-wrap:anywhere]">{i.notes}</p>}
-                                    </div>
-                                    <span className="font-bold text-slate-900">{rupiah(i.amount)}</span>
-                                    <a href={route('invoices.pdf', i.id)} target="_blank" rel="noopener" className="btn-ghost btn-sm"><Download className="h-4 w-4 text-red-600" />PDF</a>
-                                </li>
-                            ))}
-                        </ul>
+                        <InvoiceVersionList invoices={invoiceHistory} />
                     </Card>
                     <Card title="Transaksi" pad={false}>
                         <div className="overflow-x-auto"><table className="table-app">
@@ -324,7 +313,7 @@ function BookingSummary({ b, customer, passengers, categories, invoiceNumber, ro
     const female = count('gender', 'P');
 
     const Item = ({ icon: Icon, label, children }) => (
-        <div className="flex min-w-0 gap-3 rounded-xl bg-slate-50 p-3">
+        <div className="flex min-w-0 gap-2 rounded-xl bg-slate-50 p-2.5 sm:gap-3 sm:p-3">
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
             <div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p><div className="mt-0.5 text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">{children}</div></div>
         </div>
@@ -343,7 +332,7 @@ function BookingSummary({ b, customer, passengers, categories, invoiceNumber, ro
                             {invoiceNumber && <> · <span className="font-medium text-slate-700">{invoiceNumber}</span></>}
                         </p>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
                         <Item icon={CalendarDays} label="Berangkat">
                             {date(dep.departure_date)}
                             {h !== null && !['dibatalkan', 'refund', 'kedaluwarsa'].includes(b.status) && (

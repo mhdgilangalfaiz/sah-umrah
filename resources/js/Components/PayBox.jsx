@@ -77,11 +77,11 @@ export default function PayBox({ box, title = 'Pembayaran' }) {
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-sand-50 p-4 text-sm">
                     <div>
                         <p className="text-slate-500">Sisa tagihan</p>
-                        <p className="text-lg font-bold text-slate-900">{rupiah(box.outstanding)}</p>
+                        <p className="text-base font-bold text-slate-900 sm:text-lg">{rupiah(box.outstanding)}</p>
                     </div>
                     <div>
                         <p className="text-slate-500">{box.custom_amount ? 'Minimal bayar' : 'Harus dibayar'}</p>
-                        <p className="text-lg font-bold text-brand-700">{rupiah(box.minimum)}</p>
+                        <p className="text-base font-bold text-brand-700 sm:text-lg">{rupiah(box.minimum)}</p>
                     </div>
                 </div>
 

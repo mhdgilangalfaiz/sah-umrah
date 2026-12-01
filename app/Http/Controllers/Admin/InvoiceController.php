@@ -96,6 +96,7 @@ class InvoiceController extends Controller
                 'order_code' => $i->invoiceable?->code,
                 'order_url' => $this->orderUrl($i),
                 'pdf_url' => route('invoices.pdf', $i),
+                'history_url' => route('admin.invoices.history', $i),
                 // seluruh invoice pesanan ini, dari yang pertama terbit sampai yang terbaru
                 'history' => $i->getAttribute('history') ?? [],
             ]),
@@ -139,6 +140,61 @@ class InvoiceController extends Controller
         });
 
         return $page;
+    }
+
+    /** Halaman riwayat invoice sebuah pesanan: dari invoice pertama sampai yang terbaru */
+    public function history(Request $request, Invoice $invoice)
+    {
+        // kembali ke Laporan Invoice dengan filter (tanggal, layanan, …) yang sedang dipakai
+        $back = (string) $request->query('kembali', '');
+        $back = str_starts_with($back, '/admin/invoice') && ! str_contains($back, '//') ? $back : route('admin.invoices.index');
+
+        abort_unless($invoice->type === 'invoice' && $invoice->invoiceable, 404);
+        $order = $invoice->invoiceable;
+        $order->loadMissing($order instanceof Booking ? ['departure.package'] : ($order instanceof FlightOrder ? ['flight'] : ['service']));
+
+        $list = Invoice::with('reviser:id,name')->where('type', 'invoice')
+            ->where('invoiceable_type', $invoice->invoiceable_type)->where('invoiceable_id', $invoice->invoiceable_id)
+            ->orderBy('issued_at')->orderBy('id')->get();
+        $latest = $list->whereNotIn('status', ['direvisi'])->last() ?? $list->last();
+        $prev = null;
+
+        return Inertia::render('Admin/InvoiceHistory', [
+            'backUrl' => $back,
+            'order' => [
+                'code' => $order->code,
+                'service' => self::SERVICES[$order::class] ?? '-',
+                'name' => match (true) {
+                    $order instanceof Booking => $order->departure?->package?->name,
+                    $order instanceof FlightOrder => trim(($order->flight?->airline ?? '').' · '.($order->flight?->route_label ?? ''), ' ·'),
+                    $order instanceof VisaApplication => $order->service?->name,
+                    default => null,
+                },
+                'customer' => $order instanceof FlightOrder && $order->bill_company ? $order->bill_company : $invoice->user?->name,
+                'email' => $invoice->user?->email,
+                'qty' => (int) ($order->pax_count ?? 0),
+                'total' => (int) $order->total_amount,
+                'paid' => (int) $order->paid_amount,
+                'status' => $order->status,
+                'url' => $this->orderUrl($invoice),
+                ...$this->schedule($order),
+            ],
+            'invoices' => $list->map(function (Invoice $h) use ($latest, $order, &$prev) {
+                $h->setRelation('invoiceable', $order);
+                $row = [
+                    'id' => $h->id, 'number' => $h->number, 'revision' => (int) $h->revision, 'status' => $h->display_status,
+                    'amount' => (int) $h->amount, 'diff' => $prev === null ? null : (int) $h->amount - $prev,
+                    'issued_at' => $h->issued_at?->format('Y-m-d H:i'), 'notes' => $h->notes, 'by' => $h->reviser?->name,
+                    'refund' => (int) ($h->details['refund'] ?? 0),
+                    'items' => collect($h->items ?? [])->map(fn ($it) => ['description' => $it['description'] ?? '', 'qty' => $it['qty'] ?? 0, 'total' => (int) ($it['total'] ?? 0)])->values(),
+                    'current' => $latest && $h->id === $latest->id,
+                    'pdf_url' => route('invoices.pdf', $h),
+                ];
+                $prev = (int) $h->amount;
+
+                return $row;
+            })->values(),
+        ]);
     }
 
     /** Tanggal keberangkatan, batas pelunasan, dan sisa tagihan pesanan */

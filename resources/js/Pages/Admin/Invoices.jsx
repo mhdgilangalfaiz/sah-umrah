@@ -1,7 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { FileDown, FileSpreadsheet, History, Receipt, X } from 'lucide-react';
-import { useState } from 'react';
-import Modal from '@/Components/Modal';
+import { FileDown, FileSpreadsheet, History, Receipt } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FilterBar from '@/Components/FilterBar';
 import IllustratedStat from '@/Components/admin/IllustratedStat';
@@ -25,10 +23,9 @@ const daysUntil = (iso) => {
 /**
  * Laporan invoice (Admin & Super Admin): satu baris per pesanan = invoice terbaru, urut No. Invoice dari yang pertama.
  * Kolom tanggal = tanggal keberangkatan + batas pelunasan, agar terlihat tagihan mana yang mendesak.
- * Tombol "Riwayat" → semua invoice pesanan itu, dari invoice pertama sampai yang terbaru.
+ * Tombol "Riwayat" → halaman riwayat invoice pesanan itu (invoice pertama sampai terbaru).
  */
 export default function Invoices({ invoices, summary, filters }) {
-    const [history, setHistory] = useState(null);
     return (
         <AdminLayout title="Laporan Invoice" icon={Receipt}>
             <PageHeader title="Laporan Invoice" subtitle={`Invoice terbaru tiap pesanan, terbit ${date(filters.dari)} – ${date(filters.sampai)}`} actions={<>
@@ -81,7 +78,7 @@ export default function Invoices({ invoices, summary, filters }) {
                                         <td className="whitespace-nowrap text-right font-semibold">{rupiah(i.amount)}{i.outstanding > 0 && <p className="text-xs font-normal text-amber-700">sisa {rupiah(i.outstanding)}</p>}</td>
                                         <td><Badge className={tone}>{label}</Badge></td>
                                         <td className="whitespace-nowrap text-right">
-                                            <button type="button" onClick={() => setHistory(i)} className="btn-outline btn-sm"><History className="h-4 w-4" />Riwayat</button>
+                                            <Link href={`${i.history_url}?kembali=${encodeURIComponent(window.location.pathname + window.location.search)}`} className="btn-outline btn-sm"><History className="h-4 w-4" />Riwayat</Link>
                                             <a href={i.pdf_url} target="_blank" rel="noreferrer" className="btn-ghost btn-sm"><FileDown className="h-4 w-4 text-red-600" />PDF</a>
                                         </td>
                                     </tr>
@@ -93,41 +90,6 @@ export default function Invoices({ invoices, summary, filters }) {
                 <Pagination meta={invoices} />
             </Card>
 
-            <Modal show={!!history} onClose={() => setHistory(null)} maxWidth="2xl">
-                {history && (
-                    <div className="p-5 sm:p-6">
-                        <div className="mb-4 flex items-start justify-between gap-3">
-                            <div>
-                                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-brand-800"><History className="h-4 w-4" />Riwayat invoice</p>
-                                <h2 className="mt-1 font-sans text-lg font-bold text-slate-900">{history.order_code} · {history.service}</h2>
-                                <p className="text-sm text-slate-500">{history.customer}{history.departure_date && ` · berangkat ${date(history.departure_date)}`} · {history.history.length} versi</p>
-                            </div>
-                            <button type="button" onClick={() => setHistory(null)} className="btn-ghost btn-sm" aria-label="Tutup"><X className="h-4 w-4" /></button>
-                        </div>
-                        <ol className="space-y-2">
-                            {history.history.map((h, n) => {
-                                const [hl, ht] = STATUS[h.status] ?? [h.status, 'bg-slate-100 text-slate-600 ring-slate-200'];
-                                return (
-                                    <li key={h.id} className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${h.current ? 'border-brand-300 bg-brand-50/40 ring-1 ring-brand-200' : 'border-slate-200 bg-white'}`}>
-                                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{n + 1}</span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                <b className="text-slate-900">{h.number}</b>
-                                                <Badge className={ht}>{hl}</Badge>
-                                                {h.current && <span className="text-xs font-semibold text-brand-700">terbaru</span>}
-                                            </span>
-                                            <span className="block text-xs text-slate-500">Terbit {h.issued_at ? dateTime(h.issued_at) : '-'}{h.revision > 0 ? ` · revisi ke-${h.revision}` : ' · invoice awal'}</span>
-                                            {h.notes && <span className="mt-1 block text-xs text-slate-600 [overflow-wrap:anywhere]">{h.notes}</span>}
-                                        </span>
-                                        <span className="font-semibold text-slate-900">{rupiah(h.amount)}</span>
-                                        <a href={h.pdf_url} target="_blank" rel="noreferrer" className="btn-ghost btn-sm"><FileDown className="h-4 w-4 text-red-600" />PDF</a>
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    </div>
-                )}
-            </Modal>
         </AdminLayout>
     );
 }

@@ -15,29 +15,29 @@ export default function FilterBar({ routeName, routeParams, filters = {}, fields
     };
 
     return (
-        <form onSubmit={(e) => { e.preventDefault(); apply(f); }} className="card mb-4 flex flex-wrap items-end gap-3 p-3">
+        <form onSubmit={(e) => { e.preventDefault(); apply(f); }} className="card mb-4 flex flex-wrap items-end gap-2 p-3 sm:gap-2.5">
             {fields.map((fd) => {
                 if (fd.type === 'search') return (
-                    <div key={fd.name} className="relative min-w-[200px] flex-1">
+                    <div key={fd.name} className="relative min-w-[120px] flex-1 basis-[120px]">
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                         <input className="input pl-9" placeholder={fd.label ?? 'Cari…'} value={f[fd.name] ?? ''} onChange={(e) => set(fd.name, e.target.value)} />
                     </div>
                 );
                 if (fd.type === 'select') return (
-                    <select key={fd.name} className="input w-auto" value={f[fd.name] ?? ''} onChange={(e) => set(fd.name, e.target.value, true)}>
+                    <select key={fd.name} className="input w-auto max-w-[220px] pr-9" value={f[fd.name] ?? ''} onChange={(e) => set(fd.name, e.target.value, true)}>
                         <option value="">{fd.label}</option>
                         {Object.entries(fd.options).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
                 );
                 if (fd.type === 'date') return (
-                    <div key={fd.name}><label className="mb-0.5 block text-[11px] text-slate-500">{fd.label}</label><input type="date" className="input w-auto py-2" value={f[fd.name] ?? ''} onChange={(e) => set(fd.name, e.target.value, true)} /></div>
+                    <div key={fd.name}><label className="mb-0.5 block text-[11px] text-slate-500">{fd.label}</label><input type="date" className="input w-[140px] px-2.5 py-2" value={f[fd.name] ?? ''} onChange={(e) => set(fd.name, e.target.value, true)} /></div>
                 );
                 if (fd.type === 'checkbox') return (
                     <label key={fd.name} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><input type="checkbox" checked={!!f[fd.name]} onChange={(e) => set(fd.name, e.target.checked ? 1 : '', true)} />{fd.label}</label>
                 );
                 return null;
             })}
-            <button className="btn-primary">Terapkan</button>
+            <button className="btn-primary shrink-0">Terapkan</button>
             {children}
         </form>
     );

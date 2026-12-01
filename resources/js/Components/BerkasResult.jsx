@@ -7,7 +7,7 @@ export default function BerkasResult({ doc }) {
     return (
         <div className="rounded-xl border border-slate-100 p-3">
             <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-0 flex-1"><a href={doc.url} className="flex items-center gap-1.5 font-medium text-brand-700 hover:underline"><Download className="h-4 w-4" />{doc.file_name}</a><p className="text-xs text-slate-500">{doc.size ? `${fileSize(doc.size)} · ` : ''}{doc.created_at}</p></div>
+                <div className="min-w-0 flex-1"><a href={doc.url} className="flex items-start gap-1.5 font-medium text-brand-700 hover:underline"><Download className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{doc.file_name}</span></a><p className="text-xs text-slate-500">{doc.size ? `${fileSize(doc.size)} · ` : ''}{doc.created_at}</p></div>
                 <StatusBadge status={doc.status} />
             </div>
             {doc.review?.length > 0 ? (

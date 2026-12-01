@@ -154,7 +154,7 @@ export function Stepper({ steps, current, failed = false }) {
                             </div>
                             <div className={cx('h-0.5 flex-1', i === steps.length - 1 ? 'opacity-0' : done ? 'bg-brand-600' : 'bg-slate-200')} />
                         </div>
-                        <span className={cx('mt-1.5 break-words px-0.5 text-[10px] font-medium leading-tight sm:mt-2 sm:px-1 sm:text-xs', active ? (failed ? 'text-red-600' : 'text-brand-800') : done ? 'text-slate-700' : 'text-slate-400')}>
+                        <span className={cx('mt-1.5 break-words px-0.5 text-[10px] font-medium leading-tight sm:mt-2 sm:block sm:px-1 sm:text-xs', steps.length > 4 && !active && 'hidden', active ? (failed ? 'text-red-600' : 'text-brand-800') : done ? 'text-slate-700' : 'text-slate-400')}>
                             {s}
                         </span>
                     </li>

@@ -29,7 +29,7 @@ export default function IllustratedStat({ label, value, sub, image, tone = 'gree
             <div className="relative z-10 min-w-0 sm:max-w-[58%]">
                 <p className="text-xs font-bold leading-tight text-slate-700 sm:text-sm">{label}</p>
                 <p className="mt-1 whitespace-nowrap font-jakarta text-[clamp(0.9rem,4.2vw,1.2rem)] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[clamp(1.35rem,1.7vw,1.85rem)]">{value}</p>
-                {sub && <p className="mt-1 max-w-[62%] text-[11px] leading-snug text-slate-500 sm:max-w-none sm:text-xs">{sub}</p>}
+                {sub && <p className="mt-1 max-w-[72%] text-[11px] leading-snug text-slate-500 sm:max-w-none sm:text-xs">{sub}</p>}
             </div>
         </Tag>
     );

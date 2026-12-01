@@ -71,7 +71,7 @@ export function MissingProofs({ items = [] }) {
             <ul className="mt-3 space-y-2">
                 {items.map((p) => (
                     <li key={p.code} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/70 px-3 py-2">
-                        <span className="min-w-0"><b>{rupiah(p.amount)}</b> <span className="text-xs text-amber-700">· {p.code}{p.paid_at && ` · ${p.paid_at}`}</span></span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]"><b>{rupiah(p.amount)}</b> <span className="text-xs text-amber-700">· {p.code}{p.paid_at && ` · ${p.paid_at}`}</span></span>
                         <Link href={route('payments.show', p.code)} className="btn-gold btn-sm"><Upload className="h-3.5 w-3.5" />Unggah</Link>
                     </li>
                 ))}
