@@ -26,7 +26,7 @@ const TABS = [
 const SWAP = { duration: 0.6, ease: [0.65, 0, 0.35, 1] as const };
 
 function useDesktop(): boolean {
-    const query = '(min-width: 1024px)';
+    const query = '(min-width: 768px)'; // tablet/iPad ikut tampilan 2 kolom (muat satu layar)
     const [desktop, setDesktop] = useState(() => window.matchMedia(query).matches);
     useEffect(() => {
         const mq = window.matchMedia(query);
@@ -85,18 +85,18 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
 
     const onPlaneDone = () => { if (plane === 'fly' && redirectTo.current) router.visit(redirectTo.current); };
 
-    // HP: panel pesawat ada di atas form dan sering sudah tergulir keluar layar saat tombol ditekan,
+    // HP: banner di atas form terlalu kecil untuk animasi pesawat,
     // jadi animasi jatuh/terbang ditampilkan di tengah layar (di depan form) — lihat overlay di bawah.
     const centerPlane = !desktop && plane !== 'idle';
     const visual = (
         <VisualPanel slides={slides} mode={mode} plane={desktop ? plane : 'idle'} planeKey={planeKey}
-            onPlaneDone={onPlaneDone} planeHidden={centerPlane} />
+            onPlaneDone={onPlaneDone} planeHidden={centerPlane} compact={!desktop} />
     );
     const formPanel = (
-        <div className="flex h-full flex-col justify-center rounded-[1.4rem] border border-white bg-gradient-to-br from-white/80 via-white/65 to-white/50 p-5 shadow-[inset_0_1px_0_#fff] sm:p-7">
+        <div className="flex h-full flex-col justify-center rounded-[1.4rem] border border-white bg-gradient-to-br from-white/80 via-white/65 to-white/50 p-4 shadow-[inset_0_1px_0_#fff] sm:p-7">
             <AuthTabs mode={mode} onChange={switchMode} tabs={TABS} />
             <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={mode} className="mt-5"
+                <motion.div key={mode} className="mt-4 sm:mt-5"
                     initial={{ opacity: 0, x: mode === 'register' ? 28 : -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: mode === 'register' ? -28 : 28 }}
                     transition={{ duration: 0.3, ease: 'easeOut' }}>
                     {mode === 'login'
@@ -115,13 +115,10 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
             </Head>
             <AuthBackground />
 
-            <main className="landing-ds flex min-h-screen items-center justify-center px-4 py-6 font-jakarta text-neutral-900 [color-scheme:light] sm:px-6">
+            <main className="landing-ds flex min-h-[100dvh] items-center justify-center px-3 py-3 font-jakarta sm:px-6 sm:py-6 text-neutral-900 [color-scheme:light]">
                 <div className="auth-fit w-full max-w-[940px]">
-                    <Link href={route('home')} className="mx-auto mb-4 block w-fit lg:hidden">
-                        <img src="/images/logo-sah.webp" alt="SAH - kembali ke beranda" className="h-14 w-auto" />
-                    </Link>
 
-                    <div className="glassy relative grid gap-[10px] rounded-[1.75rem] p-[10px] lg:grid-cols-2">
+                    <div className="glassy relative grid gap-[10px] rounded-[1.75rem] p-[10px] md:grid-cols-2">
                         {/* panel visual di atas: pesawat yang terbang melintas di depan form */}
                         <motion.div className="relative z-30" initial={false} animate={{ x: swapped ? 'calc(100% + 10px)' : '0%' }} transition={SWAP}>
                             {visual}
@@ -131,7 +128,7 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
                         </motion.div>
                     </div>
 
-                    <p className="mt-4 text-center text-xs text-neutral-600">
+                    <p className="mt-4 hidden text-center text-xs text-neutral-600 md:block">
                         <Link href={route('home')} className="font-semibold text-primary-700 hover:underline">← Kembali ke beranda</Link>
                     </p>
                 </div>

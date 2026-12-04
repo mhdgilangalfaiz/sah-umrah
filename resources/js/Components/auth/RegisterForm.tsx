@@ -31,20 +31,20 @@ export default function RegisterForm({ busy, onResult, onSwitch }: RegisterFormP
     };
 
     return (
-        <form onSubmit={submit} noValidate className="space-y-3">
+        <form onSubmit={submit} noValidate className="space-y-2.5 sm:space-y-3">
             <div className="text-center">
-                <h1 className="font-jakarta text-2xl font-extrabold tracking-tight text-neutral-900">Buat Akun Baru</h1>
-                <p className="mt-1 text-sm text-neutral-600">Daftar untuk memesan paket umrah, tiket, dan visa</p>
+                <h1 className="font-jakarta text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">Buat Akun Baru</h1>
+                <p className="mt-0.5 text-xs text-neutral-600 sm:mt-1 sm:text-sm">Daftar untuk memesan paket umrah, tiket, dan visa</p>
             </div>
 
             <IconInput icon={User} label="Nama lengkap" name="name" autoComplete="name" value={data.name}
                 onChange={(e) => form.setData('name', e.target.value)} error={errors.name} />
             <IconInput icon={Mail} label="Email (nama@gmail.com)" name="email" type="email" autoComplete="username" value={data.email}
                 onChange={(e) => form.setData('email', e.target.value)} error={errors.email ?? gmailWarn} />
-            <div className="grid gap-3 sm:grid-cols-2">
-                <PasswordInput icon={Lock} label="Kata sandi" name="password" autoComplete="new-password" value={data.password}
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                <PasswordInput icon={Lock} label="Kata sandi" placeholder="Sandi" name="password" autoComplete="new-password" value={data.password}
                     onChange={(e) => form.setData('password', e.target.value)} error={errors.password} />
-                <PasswordInput icon={LockKeyhole} label="Ulangi sandi" name="password_confirmation" autoComplete="new-password" value={data.password_confirmation}
+                <PasswordInput icon={LockKeyhole} label="Ulangi kata sandi" placeholder="Ulangi" name="password_confirmation" autoComplete="new-password" value={data.password_confirmation}
                     onChange={(e) => form.setData('password_confirmation', e.target.value)} error={errors.password_confirmation ?? mismatch} />
             </div>
             <PasswordStrength password={data.password} />

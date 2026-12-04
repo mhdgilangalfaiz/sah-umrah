@@ -45,10 +45,10 @@ export default function LoginForm({ status, canResetPassword, captchaEnabled, bu
     };
 
     return (
-        <form onSubmit={submit} noValidate className="space-y-3">
+        <form onSubmit={submit} noValidate className="space-y-2.5 sm:space-y-3">
             <div className="text-center">
-                <h1 className="font-jakarta text-2xl font-extrabold tracking-tight text-neutral-900">Selamat Datang Kembali!</h1>
-                <p className="mt-1 text-sm text-neutral-600">Silakan masuk ke akun SAH Anda</p>
+                <h1 className="font-jakarta text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">Selamat Datang Kembali!</h1>
+                <p className="mt-0.5 text-xs text-neutral-600 sm:mt-1 sm:text-sm">Silakan masuk ke akun SAH Anda</p>
             </div>
 
             {status && <p className="rounded-xl bg-primary-100 px-3 py-2 text-sm text-primary-900" role="status">{status}</p>}
