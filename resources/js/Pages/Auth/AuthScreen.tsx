@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, LogIn, UserPlus } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import AuthBackground from '@/Components/auth/AuthBackground';
@@ -24,6 +24,13 @@ const TABS = [
     { key: 'register' as const, label: 'Registrasi', icon: UserPlus },
 ];
 const SWAP = { duration: 0.6, ease: [0.65, 0, 0.35, 1] as const };
+
+/** Kembali ke halaman terakhir sebelum membuka login/daftar (dicatat di app.jsx), atau ke beranda. */
+function goBack() {
+    let last: string | null = null;
+    try { last = sessionStorage.getItem('sah.lastPage'); } catch { /* abaikan */ }
+    router.visit(last || route('home'));
+}
 
 function useDesktop(): boolean {
     const query = '(min-width: 768px)'; // tablet/iPad ikut tampilan 2 kolom (muat satu layar)
@@ -117,6 +124,11 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
 
             <main className="landing-ds flex min-h-[100dvh] items-center justify-center px-3 py-3 font-jakarta sm:px-6 sm:py-6 text-neutral-900 [color-scheme:light]">
                 <div className="auth-fit w-full max-w-[940px]">
+                    {/* HP: tombol kembali di atas kartu (di desktop ada tautan "Kembali ke beranda" di bawah kartu) */}
+                    <button type="button" onClick={goBack}
+                        className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/90 py-2 pl-3 pr-4 text-sm font-bold text-primary-800 shadow-md ring-1 ring-black/5 backdrop-blur transition active:scale-95 md:hidden">
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Kembali
+                    </button>
 
                     <div className="glassy relative grid gap-[10px] rounded-[1.75rem] p-[10px] md:grid-cols-2">
                         {/* panel visual di atas: pesawat yang terbang melintas di depan form */}

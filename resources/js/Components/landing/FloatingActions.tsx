@@ -1,6 +1,6 @@
-import { ArrowUp, Bot, X } from 'lucide-react';
+import { Bot, X } from 'lucide-react';
 import { router } from '@inertiajs/react';
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
+import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import ChatWidget from '@/Components/ChatWidget';
 
@@ -13,11 +13,11 @@ let entered = false;
 let chatOpen = false;
 
 /**
- * Kanan bawah: tombol "Kembali ke atas" (setelah 600px) dan pill "Chat Bot" yang membuka chatbot internal.
+ * Kanan bawah: pill "Chat Bot" yang membuka chatbot internal.
  * Bisa digeser (mouse/sentuh) ke mana saja di layar agar tidak menutupi isi halaman.
  * Setiap pindah halaman kembali ke posisi awal di kanan bawah.
  */
-export default function FloatingActions({ showTop, chat }: { showTop: boolean; chat: boolean }) {
+export default function FloatingActions({ chat }: { chat: boolean }) {
     const reduce = useReducedMotion();
     const firstEntrance = useRef(!entered).current; // true hanya pada tampilan pertama
     const [open, setOpenState] = useState(chatOpen);
@@ -59,7 +59,6 @@ export default function FloatingActions({ showTop, chat }: { showTop: boolean; c
         if (dy) animate(y, y.get() + dy, { duration: 0.2 });
     };
     const guard = (fn: () => void) => () => { if (moved.current) return; fn(); };
-    const toTop = () => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
 
     return (
         <>
@@ -68,16 +67,6 @@ export default function FloatingActions({ showTop, chat }: { showTop: boolean; c
                 onDragEnd={() => { keepInside(); setTimeout(() => { moved.current = false; }, 80); }}
                 title="Geser untuk memindahkan"
                 className="fixed bottom-[7.5rem] right-4 z-50 flex cursor-grab flex-col items-end gap-3 active:cursor-grabbing sm:right-6 lg:bottom-6">
-                <AnimatePresence>
-                    {showTop && !open && (
-                        <motion.button type="button" onClick={guard(toTop)} aria-label="Kembali ke atas"
-                            initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.25 }}
-                            className="grid h-12 w-12 place-items-center rounded-full border border-primary-100 bg-white text-primary-700 shadow-lg transition-colors hover:bg-primary-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
-                            <ArrowUp className="h-5 w-5" />
-                        </motion.button>
-                    )}
-                </AnimatePresence>
-
                 {chat && (
                     <motion.button type="button" onClick={guard(() => setOpen((o) => !o))} aria-label={open ? 'Tutup Chat Bot' : 'Buka Chat Bot'} aria-expanded={open}
                         initial={reduce || !firstEntrance ? false : { opacity: 0, y: 80, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }}

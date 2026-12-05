@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react';
 import AuthBackground from '@/Components/auth/AuthBackground';
 import BottomNav from '@/Components/landing/BottomNav';
 import FloatingActions from '@/Components/landing/FloatingActions';
-import { useScrollState } from '@/Components/landing/hooks';
 import { cn } from '@/Components/landing/lib';
 import { Sheet } from '@/Components/landing/ui/sheet';
 import SidebarNav from '@/Components/portal/Sidebar';
@@ -34,7 +33,6 @@ const isCurrent = (m: { route: string; match?: string }) => route().current(m.ro
 export default function PortalLayout({ title, children }: { title?: string; children: ReactNode }) {
     const [collapsed, setCollapsed] = useState(readCollapsed);
     const [sheet, setSheet] = useState(false);
-    const scroll = useScrollState();
 
     const toggle = () => setCollapsed((c) => {
         try { window.localStorage.setItem(KEY, c ? '0' : '1'); } catch { /* penyimpanan tidak tersedia */ }
@@ -60,7 +58,7 @@ export default function PortalLayout({ title, children }: { title?: string; chil
 
             {/* Chat Bot (chatbot internal) + kembali ke atas, sama seperti di situs */}
             <div className="landing-ds font-jakarta">
-                <FloatingActions showTop={scroll.far} chat />
+                <FloatingActions chat />
                 {/* HP/tablet: 4 menu utama + "Lainnya" (membuka daftar menu lengkap) di bar kaca bawah */}
                 <BottomNav label="Menu portal jamaah" idPrefix="portal-bnav" items={[
                     ...MOBILE_MENU.map((m) => ({ key: m.route, label: m.label, icon: m.icon, href: route(m.route), active: !sheet && isCurrent(m) })),

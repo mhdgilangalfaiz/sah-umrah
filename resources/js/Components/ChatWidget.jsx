@@ -102,11 +102,11 @@ export default function ChatWidget({ open: openProp, onOpenChange, launcher = tr
             </button>}
 
             {open && (
-                <div className="fixed inset-x-2 bottom-[11.5rem] z-50 flex max-h-[calc(100dvh-13.5rem)] animate-pop flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[390px] lg:bottom-24 lg:max-h-[78vh]">
+                <div role="dialog" aria-label="Pusat Bantuan SAH" className="fixed inset-x-3 bottom-[11rem] z-50 flex h-[min(520px,calc(100dvh-15rem))] animate-pop flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:bottom-[11.5rem] sm:right-6 sm:h-auto sm:max-h-[calc(100dvh-13.5rem)] sm:w-[390px] lg:bottom-24 lg:max-h-[78vh]">
                     <div className="relative shrink-0 overflow-hidden bg-brand-800 px-4 py-3 text-white">
                         <div className="absolute inset-0 bg-pattern opacity-40" />
                         <div className="relative flex items-center gap-3">
-                            <div className="grid h-10 w-10 place-items-center rounded-full bg-white/10">
+                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10">
                                 {['menunggu_admin', 'ditangani'].includes(status) ? <Headset className="h-5 w-5 text-gold-300" /> : <Bot className="h-5 w-5 text-gold-300" />}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -115,12 +115,15 @@ export default function ChatWidget({ open: openProp, onOpenChange, launcher = tr
                                     {status === 'ditangani' ? 'Terhubung dengan admin' : status === 'menunggu_admin' ? 'Menunggu admin bergabung…' : 'Asisten otomatis · 24 jam'}
                                 </p>
                             </div>
-                            <button onClick={restart} title="Percakapan baru" className="rounded-lg p-1.5 text-brand-100 hover:bg-white/10">
+                            <button onClick={restart} title="Percakapan baru" aria-label="Percakapan baru" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-brand-100 hover:bg-white/10">
                                 <RotateCcw className="h-4 w-4" />
+                            </button>
+                            <button onClick={() => setOpen(false)} title="Tutup" aria-label="Tutup chat" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white hover:bg-white/10">
+                                <X className="h-5 w-5" />
                             </button>
                         </div>
                         {(data.ticket || data.customer_code) && (
-                            <p className="relative mt-2 text-[11px] text-brand-200">
+                            <p className="relative mt-2 text-[11px] text-brand-200 [overflow-wrap:anywhere]">
                                 Tiket <b className="text-white">{data.ticket?.code}</b>
                                 {data.customer_code && <> · Kode pelanggan <b className="text-white">{data.customer_code}</b></>}
                             </p>
@@ -163,9 +166,9 @@ export default function ChatWidget({ open: openProp, onOpenChange, launcher = tr
                             onChange={(e) => setText(e.target.value)}
                             maxLength={2000}
                             placeholder="Ketik pertanyaan Anda…"
-                            className="input flex-1 border-transparent bg-slate-50 focus:bg-white"
+                            className="input min-w-0 flex-1 border-transparent bg-slate-50 !text-base focus:bg-white sm:!text-sm"
                         />
-                        <button disabled={!text.trim() || sending} className="btn-primary h-10 w-10 shrink-0 !p-0" aria-label="Kirim">
+                        <button disabled={!text.trim() || sending} className="btn-primary h-11 w-11 shrink-0 !p-0 sm:h-10 sm:w-10" aria-label="Kirim">
                             <Send className="h-4 w-4" />
                         </button>
                     </form>
@@ -188,7 +191,7 @@ function Message({ m }) {
             {m.sender_type === 'admin' && <span className="mb-0.5 ml-1 text-[11px] font-semibold text-brand-700">{m.sender_name} · Admin</span>}
             <div
                 className={cx(
-                    'max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm shadow-soft',
+                    'max-w-[85%] whitespace-pre-line rounded-2xl [overflow-wrap:anywhere] px-3.5 py-2 text-sm shadow-soft',
                     mine ? 'rounded-br-md bg-brand-700 text-white' : m.sender_type === 'admin' ? 'rounded-bl-md bg-white ring-1 ring-brand-200' : 'rounded-bl-md bg-white text-slate-700',
                 )}
             >
