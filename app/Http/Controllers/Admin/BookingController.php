@@ -99,6 +99,41 @@ class BookingController extends Controller
     private const CLOSED = ['dibatalkan', 'refund', 'selesai', 'kedaluwarsa'];
 
     /**
+     * Kirim (atau perbarui) info keberangkatan ke jamaah setelah pesanan lunas:
+     * waktu & lokasi berkumpul, tautan peta, penerbangan, catatan. Jamaah menerima notifikasi in-app, email & WhatsApp,
+     * dan langkah di halaman "Umrah Saya" maju ke "Berangkat".
+     */
+    public function departureInfo(Request $request, Booking $booking)
+    {
+        abort_unless($booking->status === 'lunas', 422, 'Info keberangkatan hanya dapat dikirim untuk pesanan yang sudah lunas.');
+        $data = $request->validate([
+            'meeting_at' => 'required|date',
+            'meeting_point' => 'required|string|max:200',
+            'maps_url' => 'nullable|url|max:500',
+            'flight_info' => 'nullable|string|max:200',
+            'notes' => 'nullable|string|max:1000',
+        ], [
+            'meeting_at.required' => 'Isi tanggal & jam berkumpul.',
+            'meeting_point.required' => 'Isi lokasi berkumpul.',
+            'maps_url.url' => 'Tautan peta harus berupa alamat web lengkap (https://…).',
+        ]);
+        $update = ! empty($booking->departure_info['sent_at']);
+        $booking->update(['departure_info' => $data + ['sent_at' => now()->toIso8601String(), 'sent_by' => $request->user()->name]]);
+
+        $at = \Illuminate\Support\Carbon::parse($data['meeting_at'])->locale('id');
+        $message = 'Berkumpul: '.$at->translatedFormat('l, d F Y').' pukul '.$at->format('H:i').' WIB di '.$data['meeting_point'].'.'
+            .($data['flight_info'] ? ' Penerbangan: '.$data['flight_info'].'.' : '')
+            .($data['notes'] ? ' Catatan: '.$data['notes'] : '')
+            .($data['maps_url'] ? ' Lokasi di peta: '.$data['maps_url'] : '');
+        $booking->user->notify(new SystemNotification('keberangkatan',
+            ($update ? 'Info Keberangkatan Diperbarui — ' : 'Info Keberangkatan — ').$booking->departure->package->name,
+            $message, $booking->customerUrl(), 'Lihat Detail Keberangkatan', true, true, 'success'));
+        Audit::log('pesanan.info_keberangkatan', ($update ? 'Perbarui' : 'Kirim')." info keberangkatan {$booking->code}", $booking);
+
+        return back()->with('success', $update ? 'Info keberangkatan diperbarui & dikirim ulang ke jamaah.' : 'Info keberangkatan terkirim ke jamaah (notifikasi, email & WhatsApp).');
+    }
+
+    /**
      * Batalkan seluruh pesanan. Bila ada dana dikembalikan → status pesanan "Refund" dan refund tercatat (disetujui),
      * tanpa dana dikembalikan → status "Dibatalkan".
      */

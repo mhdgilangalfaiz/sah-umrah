@@ -88,7 +88,8 @@ class ChatbotService
         if ($intent = $this->match($norm)) {
             $intent->increment('hits');
             $options = array_values(array_unique(array_merge($intent->quick_replies ?? [], [self::OPT_MENU, self::OPT_ADMIN])));
-            $out[] = $this->bot($ticket, $intent->answer."\n\nApakah jawaban ini membantu? Bila masih ada yang ingin ditanyakan, silakan ketik kembali.", $options);
+            $out[] = $this->bot($ticket, $intent->answer."\n\nApakah jawaban ini membantu? Bila masih ada yang ingin ditanyakan, silakan ketik kembali.", $options,
+                ($links = $this->links($intent, $ticket)) ? ['links' => $links] : []);
 
             return $out;
         }
@@ -242,7 +243,48 @@ class ChatbotService
         $text = $lines ? "Berikut status pesanan terakhir Anda:\n".implode("\n", $lines)."\n\nDetail lengkap tersedia di menu Dashboard › Pesanan Saya."
             : 'Anda belum memiliki pesanan. Silakan lihat paket umrah kami terlebih dahulu. 😊';
 
-        return $this->bot($ticket, $text, [self::OPT_MENU, self::OPT_ADMIN]);
+        return $this->bot($ticket, $text, [self::OPT_MENU, self::OPT_ADMIN], ['links' => [$lines
+            ? ['label' => 'Buka Dashboard', 'url' => route('dashboard')]
+            : ['label' => 'Lihat Paket Umrah', 'url' => route('packages.index')]]]);
+    }
+
+    /**
+     * Tombol tautan di bawah jawaban bot → langsung ke halaman yang dibahas (mis. "Informasi paket umrah" → halaman Paket Umrah).
+     * Ditentukan dari kategori topik (dan judul untuk topik khusus), jadi topik baru buatan admin otomatis ikut punya tautan.
+     * Halaman portal (tagihan, dokumen, refund) hanya ditawarkan ke jamaah yang sudah login.
+     *
+     * @return array<int, array{label: string, url: string}>
+     */
+    private function links(ChatbotIntent $intent, SupportTicket $ticket): array
+    {
+        $user = (bool) $ticket->user_id;
+        $title = Str::lower($intent->title);
+        $link = fn (string $label, string $url) => ['label' => $label, 'url' => $url];
+
+        if (Str::contains($title, ['refund', 'reschedule', 'batal'])) {
+            return array_values(array_filter([
+                $link('Kebijakan Refund', route('pages.show', 'kebijakan-refund')),
+                $user ? $link('Ajukan Refund', route('customer.refunds.index')) : null,
+            ]));
+        }
+        if (Str::contains($title, 'mahram')) {
+            return [$user ? $link('Isi Data Jamaah', route('customer.jamaah.index')) : $link('Lihat Paket Umrah', route('packages.index'))];
+        }
+        if (Str::contains($title, ['alamat', 'kantor', 'kontak'])) {
+            return [$link('Lihat Kontak & Lokasi', route('home').'#kontak')];
+        }
+
+        return match ($intent->category) {
+            'umrah' => [$link('Lihat Paket Umrah', route('packages.index'))],
+            'tiket' => [$link('Cari Tiket Pesawat', route('flights.index'))],
+            'visa' => array_values(array_filter([
+                $link('Layanan Visa Umrah', route('visa.index')),
+                $user ? $link('Pengajuan Visa Saya', route('customer.visa.index')) : null,
+            ])),
+            'pembayaran' => [$user ? $link('Lihat Tagihan Saya', route('customer.billing')) : $link('Lihat Paket Umrah', route('packages.index'))],
+            'dokumen' => [$user ? $link('Unggah Dokumen', route('customer.documents.index')) : $link('Daftar Akun', route('register'))],
+            default => [],
+        };
     }
 
     private function bot(SupportTicket $ticket, string $text, array $options = [], array $meta = []): TicketMessage

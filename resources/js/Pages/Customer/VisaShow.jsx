@@ -1,15 +1,14 @@
-import { useForm } from '@inertiajs/react';
-import { Download, FileArchive, Hourglass, Stamp, Upload } from 'lucide-react';
+import { Download, Hourglass, Stamp } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
 import { Card, DefList, PageHeader, StatusBadge, Stepper } from '@/Components/ui';
-import { dateTime, fileSize, rupiah, usd } from '@/lib/format';
+import { dateTime, rupiah, usd } from '@/lib/format';
 import BerkasResult from '@/Components/BerkasResult';
+import BerkasUpload from '@/Components/BerkasUpload';
 import { VISA_STEPS, visaStep } from '@/lib/visa';
 
 
-export default function VisaShow({ application: v, statuses, payments, documents, payBox, canUpload }) {
-    const upload = useForm({ file: null });
+export default function VisaShow({ application: v, statuses, payments, documents, payBox, canUpload, maxUpload = 50 * 1024 * 1024, chunkSize = 1024 * 1024 }) {
     const visaDocs = documents.filter((d) => d.type === 'visa_terbit');
     const berkas = documents.filter((d) => d.type === 'berkas_visa');
 
@@ -36,16 +35,9 @@ export default function VisaShow({ application: v, statuses, payments, documents
                     )}
 
                     {(canUpload || berkas.length > 0) && (
-                        <Card title={v.status === 'ditolak' ? 'Ajukan ulang — unggah berkas baru (ZIP/RAR)' : 'Berkas pemohon (ZIP/RAR)'}>
+                        <Card title={v.status === 'ditolak' ? 'Ajukan ulang — unggah berkas baru' : 'Berkas pemohon'}>
                             {canUpload && (
-                                <form onSubmit={(e) => { e.preventDefault(); upload.post(route('customer.visa.upload', v.code), { forceFormData: true, onSuccess: () => upload.reset() }); }} className="mb-4 rounded-xl border-2 border-dashed border-brand-200 bg-brand-50/50 p-5 text-center">
-                                    <FileArchive className="mx-auto h-8 w-8 text-brand-600" />
-                                    <p className="mt-2 text-sm">Kompres seluruh dokumen pemohon (paspor, foto, KTP, KK, dll.) menjadi <b>satu file .zip atau .rar</b> (maks. 50 MB).</p>
-                                    <input type="file" accept=".zip,.rar" onChange={(e) => upload.setData('file', e.target.files[0])} className="mx-auto mt-3 block text-sm" />
-                                    {upload.errors.file && <p className="error">{upload.errors.file}</p>}
-                                    {upload.progress && <p className="mt-2 text-xs text-slate-500">Mengunggah {upload.progress.percentage}%</p>}
-                                    <button disabled={!upload.data.file || upload.processing} className="btn-primary mt-3"><Upload className="h-4 w-4" />{v.status === 'ditolak' ? 'Ajukan Ulang' : 'Unggah Berkas'}</button>
-                                </form>
+                                <BerkasUpload chunkUrl={route('customer.visa.upload.chunk', v.code)} maxUpload={maxUpload} chunkSize={chunkSize} resubmit={v.status === 'ditolak'} />
                             )}
                             {berkas[0]?.status === 'ditolak' && canUpload && (
                                 <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200">Beberapa dokumen perlu diperbaiki (tanda ✗ di bawah). Perbaiki dokumen tersebut, lalu unggah ulang <b>berkas lengkap</b>.</p>

@@ -53,7 +53,7 @@ class ServicesFlowTest extends TestCase
         $this->assertSame('menunggu_dokumen', $v->fresh()->status);
 
         // upload berkas zip → nama file sesuai nama pengguna
-        $this->actingAs($u)->post("/akun/visa/{$v->code}/berkas", ['file' => UploadedFile::fake()->create('dokumen.zip', 100, 'application/zip')])->assertSessionHasNoErrors();
+        $this->actingAs($u)->post("/akun/visa/{$v->code}/berkas", ['file' => $this->realZip('dokumen.zip')])->assertSessionHasNoErrors();
         $doc = Document::where('type', 'berkas_visa')->first();
         $this->assertSame('berkas_visa_jaya.zip', $doc->file_name);
         $this->assertTrue($doc->is_encrypted);

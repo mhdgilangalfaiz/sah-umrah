@@ -23,12 +23,12 @@ class Booking extends Model implements Payable
     protected $fillable = [
         'code', 'user_id', 'package_departure_id', 'room_type', 'pax_count', 'unit_price', 'total_amount',
         'paid_amount', 'payment_scheme', 'status', 'seats_confirmed', 'hold_expires_at', 'payment_deadline',
-        'notes', 'cancelled_at', 'cancel_reason', 'invoice_meta',
+        'notes', 'cancelled_at', 'cancel_reason', 'invoice_meta', 'departure_info',
     ];
 
     protected function casts(): array
     {
-        return ['invoice_meta' => 'array', 
+        return ['invoice_meta' => 'array', 'departure_info' => 'array', 
             'hold_expires_at' => 'datetime', 'payment_deadline' => 'date:Y-m-d', 'cancelled_at' => 'datetime',
             'seats_confirmed' => 'boolean', 'unit_price' => 'integer', 'total_amount' => 'integer',
             'paid_amount' => 'integer', 'pax_count' => 'integer',

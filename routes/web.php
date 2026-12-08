@@ -122,6 +122,8 @@ Route::middleware(['auth', 'verified', 'customer'])->group(function () {
         Route::get('/visa', [Customer\OrderController::class, 'visas'])->name('visa.index');
         Route::get('/visa/{visaApplication}', [Customer\OrderController::class, 'visa'])->name('visa.show');
         Route::post('/visa/{visaApplication}/berkas', [Customer\OrderController::class, 'uploadVisaFiles'])->middleware('throttle:10,1')->name('visa.upload');
+        // unggah per potongan 1 MB (berkas s.d. 50 MB = 50 potongan) → tidak terhalang batas upload server
+        Route::post('/visa/{visaApplication}/berkas/potongan', [Customer\OrderController::class, 'uploadVisaChunk'])->middleware('throttle:180,1')->name('visa.upload.chunk');
 
         Route::get('/tagihan', [Customer\BillingController::class, 'index'])->name('billing');
 
@@ -195,6 +197,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::post('/pesanan-umrah/{booking}/kurangi', [Admin\BookingController::class, 'reduce'])->name('bookings.reduce');
         Route::post('/pesanan-umrah/{booking}/ubah-jamaah', [Admin\BookingController::class, 'change'])->name('bookings.change');
         Route::post('/pesanan-umrah/{booking}/revisi-invoice', [Admin\BookingController::class, 'reviseInvoice'])->name('bookings.revise');
+        Route::post('/pesanan-umrah/{booking}/info-keberangkatan', [Admin\BookingController::class, 'departureInfo'])->name('bookings.departure-info');
         Route::post('/pembayaran/{payment}/tunai/verifikasi', [Admin\BookingController::class, 'approveCash'])->name('payments.cash.approve');
         Route::post('/pembayaran/{payment}/tunai/tolak', [Admin\BookingController::class, 'rejectCash'])->name('payments.cash.reject');
         Route::post('/pesanan-tiket/{flightOrder}/terbitkan', [Admin\FlightOrderController::class, 'issue'])->name('flight-orders.issue');

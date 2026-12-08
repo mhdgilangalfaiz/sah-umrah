@@ -24,7 +24,7 @@ class ResubmitAndNotificationTest extends TestCase
             'status' => 'ditolak', 'rejection_reason' => 'Paspor kedaluwarsa', 'unit_price' => 2_000_000, 'total_amount' => 2_000_000, 'paid_amount' => 2_000_000]);
 
         $this->actingAs($customer)->get(route('customer.visa.show', $visa))->assertInertia(fn ($p) => $p->where('canUpload', true));
-        $this->post(route('customer.visa.upload', $visa), ['file' => UploadedFile::fake()->create('baru.zip', 50, 'application/zip')])->assertSessionHasNoErrors();
+        $this->post(route('customer.visa.upload', $visa), ['file' => $this->realZip('baru.zip')])->assertSessionHasNoErrors();
 
         $visa->refresh();
         $this->assertSame('menunggu_dokumen', $visa->status);

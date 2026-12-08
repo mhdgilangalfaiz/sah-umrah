@@ -12,6 +12,11 @@ use App\Services\FileStorage;
 use App\Support\AdminNotifier;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class OrderController extends Controller
@@ -187,6 +192,15 @@ class OrderController extends Controller
         ]);
     }
 
+    /** Batas ukuran berkas visa (ZIP/RAR) */
+    public const BERKAS_MAX = 50 * 1024 * 1024;
+
+    /** Ukuran potongan unggahan: 1 MB, atau lebih kecil bila batas PHP server lebih kecil */
+    public static function berkasChunkSize(): int
+    {
+        return max(64 * 1024, min(1024 * 1024, self::maxUploadBytes(1024 * 1024)));
+    }
+
     public function visa(VisaApplication $visaApplication)
     {
         $this->ensureOwner($visaApplication);
@@ -200,21 +214,155 @@ class OrderController extends Controller
             'payBox' => self::payBox($v, 'visa'),
             // ditolak → pelanggan boleh mengajukan ulang dengan berkas baru (admin memeriksa lagi)
             'canUpload' => in_array($v->status, ['menunggu_dokumen', 'ditolak'], true),
+            // berkas dikirim per potongan kecil → tidak terhalang batas upload PHP/Nginx server (error 413 / "failed to upload")
+            'maxUpload' => self::BERKAS_MAX,
+            'chunkSize' => self::berkasChunkSize(),
         ]);
     }
 
-    /** Unggah berkas visa (ZIP/RAR) setelah invoice lunas */
-    public function uploadVisaFiles(Request $request, VisaApplication $visaApplication)
+    /** Batas unggah efektif: nilai terkecil antara aturan aplikasi dan konfigurasi PHP server */
+    public static function maxUploadBytes(int $appLimit): int
+    {
+        $toBytes = function (string $v): int {
+            $v = trim($v);
+            if ($v === '' || $v === '0' || $v === '-1') return PHP_INT_MAX;
+            $n = (int) $v;
+
+            return match (strtolower(substr($v, -1))) { 'g' => $n * 1024 ** 3, 'm' => $n * 1024 ** 2, 'k' => $n * 1024, default => $n };
+        };
+        // sisakan sedikit ruang untuk data form lain di dalam post_max_size
+        return max(0, min($appLimit, $toBytes((string) ini_get('upload_max_filesize')), $toBytes((string) ini_get('post_max_size')) - 64 * 1024));
+    }
+
+    private function ensureCanUploadBerkas(VisaApplication $visaApplication): void
     {
         $this->ensureOwner($visaApplication);
         abort_unless(in_array($visaApplication->status, ['menunggu_dokumen', 'ditolak'], true), 422, 'Berkas hanya dapat diunggah setelah invoice lunas.');
+    }
+
+    /** Unggah berkas visa (ZIP/RAR) sekaligus dalam satu kiriman (dipakai bila file kecil / klien lama) */
+    public function uploadVisaFiles(Request $request, VisaApplication $visaApplication)
+    {
+        $this->ensureCanUploadBerkas($visaApplication);
+        $request->validate(['file' => self::berkasRules()], self::berkasMessages());
+
+        return back()->with('success', $this->saveVisaBerkas($request->file('file'), $request, $visaApplication));
+    }
+
+    /**
+     * Unggah berkas visa per potongan (1 MB): potongan disimpan sementara di penyimpanan privat, lalu disatukan
+     * setelah potongan terakhir masuk, diperiksa (ukuran, format asli ZIP/RAR, ZIP tidak rusak), baru disimpan terenkripsi.
+     * Isi arsip TIDAK pernah diekstrak di server.
+     */
+    public function uploadVisaChunk(Request $request, VisaApplication $visaApplication)
+    {
+        $this->ensureCanUploadBerkas($visaApplication);
+        $chunkSize = self::berkasChunkSize();
+        $data = $request->validate([
+            'upload_id' => 'required|uuid',
+            'index' => 'required|integer|min:0',
+            'total' => 'required|integer|min:1|max:'.(int) ceil(self::BERKAS_MAX / $chunkSize),
+            'name' => ['required', 'string', 'max:200', 'regex:/\.(zip|rar)$/i'],
+            'size' => 'required|integer|min:1|max:'.self::BERKAS_MAX,
+            'chunk' => 'required|file|max:'.((int) ceil($chunkSize / 1024) + 1),
+        ], self::berkasMessages() + [
+            'name.regex' => 'Berkas harus berformat .zip atau .rar',
+            'size.max' => 'Ukuran berkas maksimal 50 MB.',
+            'total.max' => 'Ukuran berkas maksimal 50 MB.',
+            'chunk.uploaded' => 'Koneksi terputus saat mengunggah. Silakan coba lagi.',
+        ]);
+        abort_unless($data['index'] < $data['total'], 422, 'Potongan berkas tidak valid.');
+
+        $disk = Storage::disk('local');
+        $userDir = 'berkas-potongan/'.$request->user()->id;
+        $dir = $userDir.'/'.Str::lower($data['upload_id']);
+        if ((int) $data['index'] === 0) {
+            // unggahan lama yang terputus / ditinggalkan dibersihkan
+            foreach ($disk->directories($userDir) as $old) {
+                if ($old !== $dir) $disk->deleteDirectory($old);
+            }
+        }
+        $request->file('chunk')->storeAs($dir, sprintf('%05d', $data['index']), 'local');
+
+        if (count($disk->files($dir)) < $data['total']) {
+            return response()->json(['done' => false]);
+        }
+
+        // semua potongan lengkap → satukan berurutan ke file sementara
+        $tmp = tempnam(sys_get_temp_dir(), 'berkas');
+        $out = fopen($tmp, 'wb');
+        try {
+            for ($i = 0; $i < $data['total']; $i++) {
+                $part = $disk->path($dir.'/'.sprintf('%05d', $i));
+                abort_unless(is_file($part), 422, 'Sebagian berkas hilang saat diunggah. Silakan unggah ulang.');
+                $in = fopen($part, 'rb');
+                stream_copy_to_stream($in, $out);
+                fclose($in);
+            }
+        } finally {
+            fclose($out);
+            $disk->deleteDirectory($dir);
+        }
+        if (filesize($tmp) !== (int) $data['size']) {
+            @unlink($tmp);
+            throw ValidationException::withMessages(['file' => 'Berkas tidak terunggah utuh. Silakan unggah ulang.']);
+        }
+
+        $file = new UploadedFile($tmp, $data['name'], null, null, true);
+        try {
+            Validator::make(['file' => $file], ['file' => self::berkasRules()], self::berkasMessages())->validate();
+            $message = $this->saveVisaBerkas($file, $request, $visaApplication);
+        } finally {
+            @unlink($tmp);
+        }
+        session()->flash('success', $message);
+
+        return response()->json(['done' => true, 'message' => $message]);
+    }
+
+    private static function berkasRules(): array
+    {
+        return ['required', 'file', 'max:'.(self::BERKAS_MAX / 1024), 'mimes:zip,rar',
+            'mimetypes:application/zip,application/x-zip-compressed,application/x-rar-compressed,application/vnd.rar,application/x-rar,application/octet-stream'];
+    }
+
+    private static function berkasMessages(): array
+    {
+        return ['file.mimes' => 'Berkas harus berformat .zip atau .rar', 'file.mimetypes' => 'Berkas harus berformat .zip atau .rar',
+            'file.max' => 'Ukuran berkas maksimal 50 MB.', 'file.uploaded' => 'Berkas gagal terunggah. Silakan coba lagi.'];
+    }
+
+    /** Pastikan isi file benar-benar ZIP/RAR (bukan file lain yang diganti namanya) dan ZIP tidak rusak */
+    private static function assertRealArchive(UploadedFile $file): void
+    {
+        $head = (string) file_get_contents($file->getRealPath(), false, null, 0, 8);
+        $isZip = str_starts_with($head, "PK\x03\x04") || str_starts_with($head, "PK\x05\x06");
+        $isRar = str_starts_with($head, "Rar!\x1a\x07");
+        if (! $isZip && ! $isRar) {
+            throw ValidationException::withMessages(['file' => 'Berkas bukan file .zip/.rar yang asli. Kompres ulang dokumen Anda menjadi .zip lalu unggah kembali.']);
+        }
+        if ($isZip) {
+            $zip = new \ZipArchive;
+            $ok = $zip->open($file->getRealPath(), \ZipArchive::CHECKCONS) === true && $zip->numFiles > 0;
+            if ($ok) $zip->close();
+            if (! $ok) {
+                throw ValidationException::withMessages(['file' => 'File ZIP rusak atau kosong. Kompres ulang dokumen Anda menjadi .zip lalu unggah kembali.']);
+            }
+        }
+    }
+
+    /** Simpan berkas (terenkripsi) + catat status, audit & notifikasi admin. Mengembalikan pesan sukses. */
+    private function saveVisaBerkas(UploadedFile $file, Request $request, VisaApplication $visaApplication): string
+    {
+        self::assertRealArchive($file);
+        // enkripsi berkas besar (s.d. 50 MB) butuh memori ±3x ukuran berkas
+        $memory = ini_parse_quantity((string) ini_get('memory_limit'));
+        if ($memory !== -1 && $memory < 512 * 1024 * 1024) {
+            @ini_set('memory_limit', '512M');
+        }
         $resubmit = $visaApplication->status === 'ditolak';
 
-        $request->validate([
-            'file' => ['required', 'file', 'max:51200', 'mimes:zip,rar', 'mimetypes:application/zip,application/x-zip-compressed,application/x-rar-compressed,application/vnd.rar,application/x-rar,application/octet-stream'],
-        ], ['file.mimes' => 'Berkas harus berformat .zip atau .rar', 'file.max' => 'Ukuran berkas maksimal 50 MB.']);
-
-        $doc = FileStorage::storeDocument($request->file('file'), $request->user(), 'berkas_visa', [
+        $doc = FileStorage::storeDocument($file, $request->user(), 'berkas_visa', [
             'documentable_type' => $visaApplication->getMorphClass(), 'documentable_id' => $visaApplication->id,
         ]);
         if ($resubmit) {
@@ -231,6 +379,6 @@ class OrderController extends Controller
         AdminNotifier::notify('dokumen', ($resubmit ? 'Pengajuan ulang visa — ' : 'Berkas visa masuk — ').$visaApplication->code,
             'Mohon verifikasi berkas '.$doc->file_name, route('admin.visa.show', $visaApplication));
 
-        return back()->with('success', $resubmit ? 'Pengajuan ulang terkirim. Admin akan memeriksa berkas baru Anda.' : 'Berkas berhasil diunggah. Admin akan segera memverifikasi.');
+        return $resubmit ? 'Pengajuan ulang terkirim. Admin akan memeriksa berkas baru Anda.' : 'Berkas berhasil diunggah. Admin akan segera memverifikasi.';
     }
 }

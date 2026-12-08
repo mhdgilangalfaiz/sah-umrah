@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { Bot, Headset, MessageCircle, RotateCcw, Send, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Bot, Headset, MessageCircle, RotateCcw, Send, ShieldCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cx } from './ui';
 
@@ -132,7 +132,7 @@ export default function ChatWidget({ open: openProp, onOpenChange, launcher = tr
 
                     <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-sand-50 px-3 py-4">
                         {data.messages.map((m) => (
-                            <Message key={m.id} m={m} />
+                            <Message key={m.id} m={m} onNavigate={() => setOpen(false)} />
                         ))}
                         {sending && <div className="w-16 rounded-2xl bg-white px-3 py-2 text-center text-slate-400 shadow-soft">•••</div>}
                     </div>
@@ -181,7 +181,7 @@ export default function ChatWidget({ open: openProp, onOpenChange, launcher = tr
     );
 }
 
-function Message({ m }) {
+function Message({ m, onNavigate }) {
     if (m.sender_type === 'system') {
         return <div className="mx-auto max-w-[90%] rounded-xl bg-gold-50 px-3 py-2 text-center text-xs text-gold-800 ring-1 ring-gold-200">{m.message}</div>;
     }
@@ -197,6 +197,17 @@ function Message({ m }) {
             >
                 {m.message}
             </div>
+            {/* tautan langsung ke halaman yang dibahas (mis. Paket Umrah) — chat ditutup agar halaman tujuan terlihat */}
+            {m.options?.links?.length > 0 && (
+                <div className="mt-1.5 flex max-w-[85%] flex-wrap gap-1.5">
+                    {m.options.links.map((l) => (
+                        <Link key={l.url} href={l.url} onClick={onNavigate}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1">
+                            {l.label} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                    ))}
+                </div>
+            )}
             <span className="mx-1 mt-0.5 text-[10px] text-slate-400">{m.created_at}</span>
         </div>
     );

@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import axios from 'axios';
 import { Bell, ChevronDown, Globe, LogOut, User } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
@@ -20,6 +21,7 @@ const linkCls = 'block whitespace-nowrap rounded-full px-4 py-2 text-sm font-sem
  */
 export default function Topbar() {
     const { auth, unreadNotifications } = usePage<Props>().props;
+    const unread = useUnreadCount(unreadNotifications);
 
     return (
         <header className="flex items-center gap-3">
@@ -39,12 +41,12 @@ export default function Topbar() {
             </nav>
 
             <div className="ml-auto flex items-center gap-3">
-                <Link href={route('notifications.index')} aria-label={`Notifikasi, ${unreadNotifications} belum dibaca`}
+                <Link href={route('notifications.index')} aria-label={`Notifikasi, ${unread} belum dibaca`}
                     className="relative grid h-11 w-11 place-items-center rounded-full border border-white bg-white text-neutral-900 shadow-md shadow-primary-900/5 transition hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                     <Bell className="h-5 w-5" />
-                    {unreadNotifications > 0 && (
+                    {unread > 0 && (
                         <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                            {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                            {unread > 9 ? '9+' : unread}
                         </span>
                     )}
                 </Link>
@@ -52,6 +54,31 @@ export default function Topbar() {
             </div>
         </header>
     );
+}
+
+/**
+ * Jumlah notifikasi belum dibaca: dari server saat pindah halaman, lalu dicek ulang tiap 30 detik
+ * dan saat tab/aplikasi dibuka kembali, sehingga notifikasi baru (mis. visa terbit) langsung tampil di lonceng.
+ */
+function useUnreadCount(initial: number): number {
+    const [count, setCount] = useState(initial);
+    useEffect(() => setCount(initial), [initial]);
+    useEffect(() => {
+        const check = () => {
+            if (document.visibilityState !== 'visible') return;
+            axios.get(route('notifications.latest')).then(({ data }) => setCount(Number(data.unread) || 0)).catch(() => undefined);
+        };
+        const timer = window.setInterval(check, 30000);
+        document.addEventListener('visibilitychange', check);
+        window.addEventListener('focus', check);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', check);
+            window.removeEventListener('focus', check);
+        };
+    }, []);
+
+    return count;
 }
 
 function AccountMenu({ name, email, avatar }: { name: string; email: string; avatar: string | null }) {

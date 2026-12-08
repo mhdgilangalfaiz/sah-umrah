@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, Ban, Clock, Download, FileCheck2, FileText, History, Receipt, Upload, UserMinus } from 'lucide-react';
+import { AlertTriangle, Ban, BellRing, CalendarClock, Clock, MapPin, Plane, PartyPopper, Download, FileCheck2, FileText, History, Receipt, Upload, UserMinus } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
 import { Card, DefList, Input, PageHeader, Progress, StatusBadge, Stepper, Textarea } from '@/Components/ui';
@@ -7,7 +7,9 @@ import { date, dateTime, rupiah } from '@/lib/format';
 
 export default function BookingShow({ booking: b, outstanding, overdue, deposit, payments, payBox, canCancel, canRequest, requests = [], changes = [], categories = {}, canPayCash = false, cashPayments = [], settlementDays = 40 }) {
     const pkg = b.departure.package;
-    const stepIdx = { menunggu_pembayaran: 1, cicilan_berjalan: 2, lunas: 3, selesai: 4 }[b.status] ?? 1;
+    const info = b.departure_info;
+    // Lunas → "Berangkat" aktif setelah admin mengirim info keberangkatan (jadwal & lokasi berkumpul)
+    const stepIdx = { menunggu_pembayaran: 1, cicilan_berjalan: 2, lunas: info ? 4 : 3, selesai: 4 }[b.status] ?? 1;
 
     return (
         <CustomerLayout title={b.code}>
@@ -33,6 +35,7 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
                     <Clock className="h-5 w-5 shrink-0" />Kursi Anda ditahan hingga <b>{dateTime(b.hold_expires_at)}</b>. Bayar {b.payment_scheme === 'cicilan' ? `deposit minimal ${rupiah(deposit)}` : 'pelunasan'} sebelum batas waktu agar kursi tidak dilepas.
                 </div>
             )}
+            {b.status === 'lunas' && (info ? <DepartureInfo info={info} /> : <WaitingDepartureInfo departureDate={b.departure.departure_date} />)}
             {overdue && (
                 <div className="mb-6 flex gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
                     <AlertTriangle className="h-5 w-5 shrink-0" />Batas pelunasan ({date(b.payment_deadline)}) telah terlewati. Pengingat otomatis akan terus dikirim melalui email & WhatsApp hingga tagihan lunas.
@@ -107,7 +110,7 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
                 </div>
 
                 <div className="space-y-6">
-                    <PayBox box={payBox} title={b.paid_amount === 0 && b.payment_scheme === 'cicilan' ? 'Bayar Deposit Awal' : 'Bayar Cicilan / Pelunasan'} />
+                    <PayBox box={payBox} paidNote={b.status === 'lunas' && !info ? 'Langkah berikutnya: menunggu info keberangkatan dari admin (lihat di atas).' : null} title={b.paid_amount === 0 && b.payment_scheme === 'cicilan' ? 'Bayar Deposit Awal' : 'Bayar Cicilan / Pelunasan'} />
                     {(canPayCash || cashPayments.length > 0) && <CashPaymentCard b={b} outstanding={outstanding} canPay={canPayCash} items={cashPayments} />}
                     <Card title="Invoice">
                         <ul className="space-y-2">
@@ -210,5 +213,52 @@ function CashPaymentCard({ b, outstanding, canPay, items }) {
                 </form>
             )}
         </Card>
+    );
+}
+
+/** Lunas, info keberangkatan belum dikirim admin: jelaskan apa yang ditunggu & kapan paling lambat. */
+function WaitingDepartureInfo({ departureDate }) {
+    const latest = new Date(String(departureDate).slice(0, 10) + 'T00:00:00');
+    latest.setDate(latest.getDate() - 7);
+
+    return (
+        <div className="mb-6 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200 sm:p-5">
+            <p className="flex items-center gap-2 font-semibold"><PartyPopper className="h-5 w-5 shrink-0" />Alhamdulillah, pembayaran Anda sudah lunas.</p>
+            <p className="mt-2">
+                <b>Langkah berikutnya: menunggu info keberangkatan dari tim SAH.</b> Paling lambat <b>{date(latest)}</b> (7 hari sebelum berangkat),
+                kami akan mengirimkan jadwal dan lokasi berkumpul, info penerbangan, serta perlengkapan yang perlu dibawa.
+            </p>
+            <p className="mt-2 flex items-start gap-2 text-emerald-800">
+                <BellRing className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Info dikirim melalui notifikasi di website, email, dan WhatsApp. Pastikan nomor WhatsApp di <Link href={route('profile.edit')} className="font-semibold underline">profil</Link> Anda aktif.</span>
+            </p>
+        </div>
+    );
+}
+
+/** Info keberangkatan dari admin: kapan & di mana berkumpul, peta, penerbangan, catatan. */
+function DepartureInfo({ info }) {
+    const at = new Date(info.meeting_at);
+
+    return (
+        <section className="card mb-6 overflow-hidden ring-2 ring-brand-300">
+            <div className="flex items-center gap-2 bg-gradient-to-r from-brand-700 to-brand-900 px-5 py-3 text-white">
+                <Plane className="h-5 w-5" /><h2 className="font-sans text-base font-bold text-white">Info Keberangkatan</h2>
+            </div>
+            <div className="space-y-3 p-5 text-sm">
+                <p className="flex items-start gap-3"><CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                    <span><span className="block text-xs text-slate-500">Waktu berkumpul</span>
+                        <b className="text-base">{date(at, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, pukul {at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB</b></span>
+                </p>
+                <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                    <span className="min-w-0"><span className="block text-xs text-slate-500">Lokasi berkumpul</span>
+                        <b className="[overflow-wrap:anywhere]">{info.meeting_point}</b>
+                        {info.maps_url && <a href={info.maps_url} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm mt-2 flex w-fit"><MapPin className="h-3.5 w-3.5" />Buka di Google Maps</a>}</span>
+                </p>
+                {info.flight_info && <p className="flex items-start gap-3"><Plane className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" /><span><span className="block text-xs text-slate-500">Penerbangan</span><b>{info.flight_info}</b></span></p>}
+                {info.notes && <p className="whitespace-pre-line rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200"><b className="block">Catatan dari tim SAH</b>{info.notes}</p>}
+                <p className="text-xs text-slate-500">Dikirim {dateTime(info.sent_at)}. Bila ada pertanyaan, hubungi kami lewat Chat Bot atau WhatsApp.</p>
+            </div>
+        </section>
     );
 }

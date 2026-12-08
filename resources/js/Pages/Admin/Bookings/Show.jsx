@@ -1,10 +1,10 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { Ban, BedDouble, CalendarDays, CheckCircle2, Download, FileCheck2, FilePenLine, History, Hotel, Mail, MessageSquare, Plane, Plus, Repeat, Star, Trash2, UserMinus, Users, X, XCircle } from 'lucide-react';
+import { Ban, BedDouble, Send, CalendarDays, CheckCircle2, Download, FileCheck2, FilePenLine, History, Hotel, Mail, MessageSquare, Plane, Plus, Repeat, Star, Trash2, UserMinus, Users, X, XCircle } from 'lucide-react';
 import { ProofLink } from '@/Components/PaymentProof';
 import InvoiceVersionList from '@/Components/admin/InvoiceVersionList';
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Card, DefList, PageHeader, Progress, StatusBadge, Textarea } from '@/Components/ui';
+import { Card, DefList, Input, PageHeader, Progress, StatusBadge, Textarea } from '@/Components/ui';
 import { date, dateTime, rupiah } from '@/lib/format';
 
 const CLOSED = ['dibatalkan', 'refund', 'selesai', 'kedaluwarsa'];
@@ -36,6 +36,7 @@ export default function Show({ booking: b, customer, passengers, payments, outst
             <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
                     <BookingSummary b={b} customer={customer} passengers={passengers} categories={categories} invoiceNumber={invoiceNumber} roomLabel={roomLabel} />
+                    {b.status === 'lunas' && <DepartureInfoCard b={b} canOps={canOps} />}
                     {cashPending.length > 0 && <CashPendingCard items={cashPending} canOps={canOps} />}
                     <Card title="Tagihan & invoice" actions={editable && !revising && (
                         <button type="button" onClick={() => setRevising(true)} className="btn-outline btn-sm"><FilePenLine className="h-4 w-4" />Revisi invoice</button>
@@ -497,5 +498,59 @@ function BookingRevisionForm({ b, lines, extras, terms, defaultTerms, onClose })
                 <button disabled={form.processing} className="btn-primary"><FilePenLine className="h-4 w-4" />Terbitkan invoice revisi</button>
             </div>
         </form>
+    );
+}
+
+/**
+ * Pesanan lunas → admin mengirim info keberangkatan (jadwal & lokasi berkumpul, peta, penerbangan, catatan).
+ * Jamaah mendapat notifikasi in-app, email & WhatsApp; langkah di portal jamaah maju ke "Berangkat".
+ */
+function DepartureInfoCard({ b, canOps }) {
+    const info = b.departure_info;
+    const [editing, setEditing] = useState(!info);
+    const form = useForm({
+        meeting_at: info?.meeting_at ?? `${b.departure.departure_date.slice(0, 10)}T05:00`,
+        meeting_point: info?.meeting_point ?? '',
+        maps_url: info?.maps_url ?? '',
+        flight_info: info?.flight_info ?? (b.departure.package.airline || ''),
+        notes: info?.notes ?? '',
+    });
+    const submit = (e) => {
+        e.preventDefault();
+        if (!confirm(info ? 'Kirim ulang info keberangkatan yang sudah diubah ke jamaah?' : 'Kirim info keberangkatan ke jamaah? Jamaah akan menerima notifikasi, email & WhatsApp.')) return;
+        form.post(route('admin.bookings.departure-info', b.code), { preserveScroll: true, onSuccess: () => setEditing(false) });
+    };
+
+    return (
+        <Card title="Info keberangkatan untuk jamaah" className={info ? '' : 'ring-2 ring-brand-300'}
+            actions={info && canOps && !editing && <button type="button" onClick={() => setEditing(true)} className="btn-outline btn-sm">Ubah</button>}>
+            {info && !editing ? (
+                <>
+                    <DefList items={[
+                        ['Berkumpul', dateTime(info.meeting_at)], ['Lokasi', info.meeting_point],
+                        info.maps_url && ['Peta', <a key="m" href={info.maps_url} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">Buka peta</a>],
+                        info.flight_info && ['Penerbangan', info.flight_info], info.notes && ['Catatan', info.notes],
+                    ].filter(Boolean)} />
+                    <p className="mt-3 flex items-center gap-1.5 text-xs text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />Terkirim ke jamaah {dateTime(info.sent_at)}{info.sent_by && ` oleh ${info.sent_by}`}</p>
+                </>
+            ) : !canOps ? (
+                <p className="text-sm text-slate-500">Pesanan sudah lunas. Info keberangkatan belum dikirim ke jamaah.</p>
+            ) : (
+                <form onSubmit={submit} className="space-y-4">
+                    {!info && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900">Pesanan sudah <b>lunas</b>. Kirim jadwal & lokasi berkumpul agar jamaah tahu langkah berikutnya. Jamaah mendapat notifikasi, email & WhatsApp, dan status di portalnya berubah menjadi <b>Berangkat</b>.</p>}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <Input type="datetime-local" label="Tanggal & jam berkumpul (WIB)" required value={form.data.meeting_at} onChange={(e) => form.setData('meeting_at', e.target.value)} error={form.errors.meeting_at} />
+                        <Input label="Lokasi berkumpul" required placeholder="mis. Terminal Keberangkatan Internasional Bandara Kualanamu, depan pintu 3" value={form.data.meeting_point} onChange={(e) => form.setData('meeting_point', e.target.value)} error={form.errors.meeting_point} />
+                        <Input type="url" label="Tautan Google Maps (opsional)" placeholder="https://maps.app.goo.gl/…" value={form.data.maps_url} onChange={(e) => form.setData('maps_url', e.target.value)} error={form.errors.maps_url} />
+                        <Input label="Info penerbangan (opsional)" placeholder="mis. Saudia SV 821, take off 10.30 WIB" value={form.data.flight_info} onChange={(e) => form.setData('flight_info', e.target.value)} error={form.errors.flight_info} />
+                    </div>
+                    <Textarea label="Catatan untuk jamaah (opsional)" rows={3} placeholder="mis. Gunakan seragam batik SAH, bawa paspor asli & koper maks. 23 kg. Manasik terakhir Sabtu pukul 09.00 di kantor." value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} error={form.errors.notes} />
+                    <div className="flex flex-wrap justify-end gap-2">
+                        {info && <button type="button" onClick={() => { form.reset(); form.clearErrors(); setEditing(false); }} className="btn-ghost">Batal</button>}
+                        <button disabled={form.processing} className="btn-primary"><Send className="h-4 w-4" />{form.processing ? 'Mengirim…' : info ? 'Simpan & Kirim Ulang' : 'Kirim ke Jamaah'}</button>
+                    </div>
+                </form>
+            )}
+        </Card>
     );
 }

@@ -11,14 +11,15 @@ const BANK_COLOR = { va_mandiri: 'text-[#003d79]', va_bsi: 'text-[#00a39d]', va_
 /**
  * Kotak pembayaran untuk semua pesanan.
  * Cicilan fleksibel: pelanggan mengisi nominal (≥ minimum, ≤ sisa tagihan); sisa setelah bayar ditampilkan langsung.
+ * choices: pilihan nominal tetap berupa kartu besar (mis. "Bayar DP" atau "Bayar Lunas") menggantikan isian nominal bebas.
  */
-export default function PayBox({ box, title = 'Pembayaran' }) {
+export default function PayBox({ box, title = 'Pembayaran', paidNote = null, choices = null }) {
     const idem = useMemo(() => uuid(), []);
     const { data, setData, post, processing, errors } = useForm({
         payable_type: box.type,
         code: box.code,
         method: '',
-        amount: box.custom_amount ? box.minimum : box.outstanding,
+        amount: choices?.[0]?.amount ?? (box.custom_amount ? box.minimum : box.outstanding),
         idempotency_key: idem,
     });
 
@@ -33,6 +34,7 @@ export default function PayBox({ box, title = 'Pembayaran' }) {
                 <div>
                     <p className="font-semibold">Tagihan sudah lunas</p>
                     <p className="text-sm">Terima kasih, seluruh pembayaran telah kami terima.</p>
+                    {paidNote && <p className="mt-1 text-sm font-semibold">{paidNote}</p>}
                 </div>
             </div>
             </>
@@ -85,7 +87,23 @@ export default function PayBox({ box, title = 'Pembayaran' }) {
                     </div>
                 </div>
 
-                {box.custom_amount && (
+                {choices ? (
+                    <div>
+                        <p className="label">Pilih pembayaran</p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {choices.map((c) => (
+                                <label key={c.key} className={cx('flex cursor-pointer gap-3 rounded-xl border p-3.5 transition', Number(data.amount) === c.amount ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200 hover:border-slate-300')}>
+                                    <input type="radio" name="choice" checked={Number(data.amount) === c.amount} onChange={() => setData('amount', c.amount)} className="mt-0.5 text-brand-700 focus:ring-brand-600" />
+                                    <span className="min-w-0">
+                                        <span className="block text-sm font-semibold">{c.label}</span>
+                                        <span className="block text-base font-bold text-brand-700">{rupiah(c.amount)}</span>
+                                        <span className="block text-xs text-slate-500">{c.description}</span>
+                                    </span>
+                                </label>
+                            ))}
+                        </div>
+                    </div>
+                ) : box.custom_amount && (
                     <div>
                         <label className="label">Nominal yang ingin dibayar</label>
                         <div className="relative">
