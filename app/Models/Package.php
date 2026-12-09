@@ -12,8 +12,15 @@ class Package extends Model
     public const TYPES = ['hemat' => 'Hemat', 'reguler' => 'Reguler', 'plus' => 'Plus (Turki/Dubai)', 'vip' => 'VIP'];
     public const ROOM_TYPES = ['quad' => 'Quad (4 orang)', 'triple' => 'Triple (3 orang)', 'double' => 'Double (2 orang)'];
 
+    /** Kategori paket — dipilih admin di awal form paket. Fasilitas tiap paket tetap diatur admin per paket. */
+    public const CATEGORIES = ['grup' => 'Umrah Grup', 'mandiri' => 'Umrah Mandiri'];
+    public const CATEGORY_DESCRIPTIONS = [
+        'grup' => 'Berangkat bersama rombongan jamaah lain, didampingi tour leader & muthawwif dari keberangkatan hingga kembali ke tanah air.',
+        'mandiri' => 'Berangkat hanya bersama keluarga atau tim Anda sendiri, tanpa digabung dengan rombongan jamaah lain.',
+    ];
+
     protected $fillable = [
-        'name', 'slug', 'type', 'summary', 'description', 'duration_days', 'airline', 'departure_city',
+        'name', 'slug', 'category', 'type', 'summary', 'description', 'duration_days', 'airline', 'departure_city',
         'hotel_makkah', 'hotel_makkah_star', 'hotel_makkah_distance', 'hotel_madinah', 'hotel_madinah_star',
         'hotel_madinah_distance', 'price_quad', 'price_triple', 'price_double', 'min_deposit', 'cover_image',
         'gallery', 'itinerary', 'facilities', 'excludes', 'document_requirements', 'is_featured', 'is_active',

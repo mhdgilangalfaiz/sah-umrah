@@ -80,7 +80,7 @@ class BookingService
             $booking->hold_expires_at->translatedFormat('d M Y H:i').' WIB. Segera lakukan pembayaran '.($scheme === 'cicilan' ? 'deposit awal' : 'pelunasan').'.',
             $booking->customerUrl(), 'Bayar Sekarang'));
         AdminNotifier::notify('pesanan', 'Booking umrah baru '.$booking->code,
-            $user->name.' — '.$booking->departure->package->name.' ('.$pax.' pax)', route('admin.bookings.show', $booking));
+            $user->name.' — '.$booking->departure->package->name.' ('.$pax.' pax)', route('admin.bookings.show', $booking), true);
 
         return $booking;
     }

@@ -7,7 +7,9 @@ use App\Notifications\SystemNotification;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Kirim notifikasi in-app ke admin.
+ * Kirim notifikasi in-app ke admin. Semua notifikasi masuk lonceng; email ($mail = true) HANYA untuk yang penting /
+ * perlu tindakan: booking umrah & order tiket baru, pengajuan visa, pembayaran masuk / gagal, bukti bayar & bayar tunai,
+ * refund, permintaan bantuan, keamanan rekening. Sisanya (pendaftar baru, dokumen, manifest, ulasan, ringkasan harian) cukup lonceng.
  * Semua notifikasi masuk ke peran Admin; Super Admin ikut menerima kategori pembelian (pesanan & pembayaran)
  * karena hanya itu yang bisa ia lihat.
  */

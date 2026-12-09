@@ -33,7 +33,7 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
     return (
         <PublicLayout title={p.name}>
             <div className="container-app py-8">
-                <nav className="mb-4 text-sm text-slate-500"><Link href={route('packages.index')} className="hover:text-brand-700">Paket Umrah</Link> / <span className="text-slate-800">{p.name}</span></nav>
+                <nav className="mb-4 text-sm text-slate-500"><Link href={route('packages.index')} className="hover:text-brand-700">Paket Umrah</Link> / <Link href={route('packages.index', { kategori: p.category })} className="hover:text-brand-700">{p.category === 'mandiri' ? 'Umrah Mandiri' : 'Umrah Grup'}</Link> / <span className="text-slate-800">{p.name}</span></nav>
                 <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
                     <div className="min-w-0 space-y-6">
                         {/* Poster paket — ukuran kartu mengikuti rasio poster (potret, persegi, maupun lanskap) */}
@@ -57,7 +57,7 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                         {zoom && images[img] && <Lightbox src={images[img]} alt={`Poster ${p.name}`} onClose={() => setZoom(false)} />}
 
                         <div>
-                            <div className="flex flex-wrap gap-2"><Badge className="bg-gold-50 text-gold-800 ring-gold-200">{p.type.toUpperCase()}</Badge><Badge className="bg-brand-50 text-brand-800 ring-brand-200">{p.duration_days} Hari</Badge></div>
+                            <div className="flex flex-wrap gap-2"><Badge className={p.category === 'mandiri' ? 'bg-sky-50 text-sky-700 ring-sky-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}>{p.category === 'mandiri' ? 'UMRAH MANDIRI' : 'UMRAH GRUP'}</Badge><Badge className="bg-gold-50 text-gold-800 ring-gold-200">{p.type.toUpperCase()}</Badge><Badge className="bg-brand-50 text-brand-800 ring-brand-200">{p.duration_days} Hari</Badge></div>
                             <h1 className="mt-3 text-3xl sm:text-4xl">{p.name}</h1>
                             <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-600">{p.description || p.summary}</p>
                         </div>

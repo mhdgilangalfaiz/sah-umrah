@@ -46,10 +46,10 @@ class OldImageCleanupTest extends TestCase
         Storage::fake('public');
         $admin = User::factory()->admin()->create();
         $package = Package::create([
-            'name' => 'Umrah Uji', 'slug' => 'umrah-uji', 'type' => 'hemat', 'duration_days' => 12, 'airline' => 'Saudia',
+            'name' => 'Umrah Uji', 'slug' => 'umrah-uji', 'category' => 'grup', 'type' => 'hemat', 'duration_days' => 12, 'airline' => 'Saudia',
             'departure_city' => 'Medan', 'hotel_makkah' => 'A', 'hotel_makkah_star' => 5, 'hotel_madinah' => 'B', 'hotel_madinah_star' => 4, 'price_quad' => 1, 'price_triple' => 1, 'price_double' => 1, 'min_deposit' => 1, 'is_active' => true,
         ]);
-        $form = fn (array $extra) => array_merge($package->only('name', 'type', 'duration_days', 'airline', 'departure_city', 'hotel_makkah', 'hotel_makkah_star', 'hotel_madinah', 'hotel_madinah_star', 'price_quad', 'price_triple', 'price_double', 'min_deposit'), ['is_active' => 1], $extra);
+        $form = fn (array $extra) => array_merge($package->only('name', 'category', 'type', 'duration_days', 'airline', 'departure_city', 'hotel_makkah', 'hotel_makkah_star', 'hotel_madinah', 'hotel_madinah_star', 'price_quad', 'price_triple', 'price_double', 'min_deposit'), ['is_active' => 1], $extra);
 
         $this->actingAs($admin)->put(route('admin.packages.update', $package), $form([
             'cover' => UploadedFile::fake()->image('c1.jpg'),

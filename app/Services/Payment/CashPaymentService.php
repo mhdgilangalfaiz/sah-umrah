@@ -60,7 +60,7 @@ class CashPaymentService
         });
 
         AdminNotifier::notify('pembayaran', 'Verifikasi pembayaran tunai '.$payable->code,
-            $user->name.' — Rp'.number_format($amount, 0, ',', '.').' (kwitansi kantor)', route('admin.bookings.show', $payable->code));
+            $user->name.' — Rp'.number_format($amount, 0, ',', '.').' (kwitansi kantor)', route('admin.bookings.show', $payable->code), true);
 
         return $payment;
     }

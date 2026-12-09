@@ -25,8 +25,8 @@ class Jamaah extends Model
     protected function casts(): array
     {
         return [
-            'nik' => 'encrypted',
-            'passport_number' => 'encrypted',
+            'nik' => \App\Casts\SafeEncrypted::class,
+            'passport_number' => \App\Casts\SafeEncrypted::class,
             'passport_issued_at' => 'date:Y-m-d',
             'passport_expiry' => 'date:Y-m-d',
             'birth_date' => 'date:Y-m-d',

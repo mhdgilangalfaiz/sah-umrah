@@ -22,7 +22,7 @@ class Refund extends Model
     protected function casts(): array
     {
         return [
-            'account_number' => 'encrypted', 'reviewed_at' => 'datetime',
+            'account_number' => \App\Casts\SafeEncrypted::class, 'reviewed_at' => 'datetime',
             'requested_amount' => 'integer', 'approved_amount' => 'integer', 'passenger_ids' => 'array',
         ];
     }

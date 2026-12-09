@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Plus, Save, Trash2, X } from 'lucide-react';
+import { Plus, Save, Trash2, User, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Card, Input, PageHeader, Select, StatusBadge, Textarea } from '@/Components/ui';
@@ -42,13 +42,13 @@ function AirlinePicker({ value, onChange, airlines, error }) {
     );
 }
 
-export default function Form({ package: p, types, airlines = [] }) {
+export default function Form({ package: p, types, categories = {}, airlines = [] }) {
     const editing = !!p;
     const [facilities, setFacilities] = useState(lines(p?.facilities));
     const [excludes, setExcludes] = useState(lines(p?.excludes));
     const [docs, setDocs] = useState(lines(p?.document_requirements));
     const { data, setData, post, processing, errors, transform } = useForm({
-        name: p?.name ?? '', type: p?.type ?? 'reguler', summary: p?.summary ?? '', description: p?.description ?? '',
+        name: p?.name ?? '', category: p?.category ?? 'grup', type: p?.type ?? 'reguler', summary: p?.summary ?? '', description: p?.description ?? '',
         duration_days: p?.duration_days ?? 9, airline: p?.airline ?? '', departure_city: p?.departure_city ?? 'Medan (KNO)',
         hotel_makkah: p?.hotel_makkah ?? '', hotel_makkah_star: p?.hotel_makkah_star ?? 5, hotel_makkah_distance: p?.hotel_makkah_distance ?? '',
         hotel_madinah: p?.hotel_madinah ?? '', hotel_madinah_star: p?.hotel_madinah_star ?? 5, hotel_madinah_distance: p?.hotel_madinah_distance ?? '',
@@ -70,6 +70,26 @@ export default function Form({ package: p, types, airlines = [] }) {
             <PageHeader back={route('admin.packages.index')} title={editing ? p.name : 'Paket Umrah Baru'} subtitle="Perubahan harga tercatat otomatis di audit log." />
             <form onSubmit={submit} className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
+                    <Card title="Kategori paket">
+                        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Kategori paket">
+                            {Object.entries(categories).map(([k, label]) => {
+                                const Icon = k === 'mandiri' ? User : Users;
+                                const on = data.category === k;
+                                return (
+                                    <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setData('category', k)}
+                                        className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${on ? 'border-brand-600 bg-brand-50' : 'border-slate-200 hover:border-brand-300'}`}>
+                                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${on ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500'}`}><Icon className="h-5 w-5" /></span>
+                                        <span>
+                                            <span className="block font-bold text-slate-900">{label}</span>
+                                            <span className="block text-xs text-slate-600">{k === 'mandiri' ? 'Jamaah berangkat hanya bersama keluarga / timnya sendiri.' : 'Jamaah berangkat bersama rombongan jamaah lain.'}</span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {errors.category && <p className="error">{errors.category}</p>}
+                        <p className="hint mt-2">Fasilitas yang didapat diatur di bagian <b>Fasilitas</b> di bawah, sesuai kategori paket ini.</p>
+                    </Card>
                     <Card title="Informasi paket">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Input className="sm:col-span-2" label="Nama paket" {...f('name')} required />

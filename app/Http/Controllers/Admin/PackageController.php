@@ -20,25 +20,28 @@ class PackageController extends Controller
         return Inertia::render('Admin/Packages/Index', [
             'packages' => Package::withCount('departures')->with('upcomingDepartures')
                 ->when($request->q, fn ($q, $s) => $q->where('name', 'like', "%$s%"))
+                ->when($request->kategori, fn ($q, $c) => $q->where('category', $c))
                 ->latest()->paginate(15)->withQueryString(),
-            'filters' => $request->only('q'),
+            'filters' => $request->only('q', 'kategori'),
+            'categories' => Package::CATEGORIES,
         ]);
     }
 
     public function create()
     {
-        return Inertia::render('Admin/Packages/Form', ['package' => null, 'types' => Package::TYPES, 'airlines' => Airline::orderBy('name')->get(['id', 'name', 'logo'])]);
+        return Inertia::render('Admin/Packages/Form', ['package' => null, 'types' => Package::TYPES, 'categories' => Package::CATEGORIES, 'airlines' => Airline::orderBy('name')->get(['id', 'name', 'logo'])]);
     }
 
     public function edit(Package $package)
     {
-        return Inertia::render('Admin/Packages/Form', ['package' => $package->load('departures'), 'types' => Package::TYPES, 'airlines' => Airline::orderBy('name')->get(['id', 'name', 'logo'])]);
+        return Inertia::render('Admin/Packages/Form', ['package' => $package->load('departures'), 'types' => Package::TYPES, 'categories' => Package::CATEGORIES, 'airlines' => Airline::orderBy('name')->get(['id', 'name', 'logo'])]);
     }
 
     private function validated(Request $request, ?Package $package = null): array
     {
         $data = $request->validate([
             'name' => 'required|string|max:150',
+            'category' => ['required', Rule::in(array_keys(Package::CATEGORIES))],
             'type' => ['required', Rule::in(array_keys(Package::TYPES))],
             'summary' => 'nullable|string|max:500',
             'description' => 'nullable|string|max:20000',

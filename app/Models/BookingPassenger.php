@@ -19,7 +19,7 @@ class BookingPassenger extends Model
     protected function casts(): array
     {
         return [
-            'nik' => 'encrypted', 'passport_number' => 'encrypted',
+            'nik' => \App\Casts\SafeEncrypted::class, 'passport_number' => \App\Casts\SafeEncrypted::class,
             'birth_date' => 'date:Y-m-d', 'passport_expiry' => 'date:Y-m-d', 'price' => 'integer',
         ];
     }

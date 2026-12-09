@@ -112,7 +112,7 @@ class PaymentController extends Controller
 
         Audit::log('pembayaran.bukti', "Bukti pembayaran {$payment->code} diunggah", $payment);
         AdminNotifier::notify('pembayaran', 'Bukti bayar diunggah '.$payment->code,
-            $owner->name.' — Rp'.number_format($payment->amount, 0, ',', '.').' ('.$payment->payable?->code.')', route('admin.payments.index', ['q' => $payment->code]));
+            $owner->name.' — Rp'.number_format($payment->amount, 0, ',', '.').' ('.$payment->payable?->code.')', route('admin.payments.index', ['q' => $payment->code]), true);
 
         return back()->with('success', 'Bukti pembayaran tersimpan. Terima kasih.');
     }

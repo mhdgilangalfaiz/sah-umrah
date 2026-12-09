@@ -4,12 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** Status kirim siaran per agen: antri → terkirim / simulasi (token WA kosong) / gagal. */
+/**
+ * Status kirim siaran per agen per saluran (wa | email): antri → terkirim / simulasi (WA token kosong atau mailer "log")
+ * / dilewati (alamat di luar MAIL_ALLOWLIST saat uji coba lokal) / gagal.
+ */
 class AgentBroadcastRecipient extends Model
 {
-    public const STATUSES = ['antri' => 'Dalam antrean', 'terkirim' => 'Terkirim', 'simulasi' => 'Simulasi (WA belum aktif)', 'gagal' => 'Gagal'];
+    public const STATUSES = ['antri' => 'Dalam antrean', 'terkirim' => 'Terkirim', 'simulasi' => 'Simulasi (belum aktif)', 'dilewati' => 'Dilewati (uji coba lokal)', 'gagal' => 'Gagal'];
+    public const CHANNELS = ['wa' => 'WhatsApp', 'email' => 'Email'];
 
-    protected $fillable = ['agent_broadcast_id', 'user_id', 'name', 'phone', 'status', 'error', 'sent_at'];
+    protected $fillable = ['agent_broadcast_id', 'user_id', 'name', 'channel', 'phone', 'email', 'status', 'error', 'sent_at'];
 
     protected function casts(): array
     {

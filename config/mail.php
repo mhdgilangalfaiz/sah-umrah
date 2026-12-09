@@ -113,4 +113,7 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    // Uji coba lokal: hanya kirim ke alamat ini (pisahkan koma, boleh pakai *). Kosong = kirim ke semua (produksi).
+    'allowlist' => env('MAIL_ALLOWLIST'),
+
 ];

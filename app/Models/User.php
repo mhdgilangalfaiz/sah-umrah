@@ -49,7 +49,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_login_at' => 'datetime',
             'birth_date' => 'date',
             'password' => 'hashed',
-            'nik' => 'encrypted',
+            'nik' => \App\Casts\SafeEncrypted::class,
             'is_primary_admin' => 'boolean',
             'is_active' => 'boolean',
             'is_agent' => 'boolean',

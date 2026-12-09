@@ -23,7 +23,19 @@ class PublicController extends Controller
 
     public function packages(Request $request)
     {
-        $q = Package::active()->with('upcomingDepartures');
+        $category = $request->string('kategori')->toString();
+        $category = array_key_exists($category, Package::CATEGORIES) ? $category : null;
+        $categories = collect(Package::CATEGORIES)->map(fn ($label, $k) => [
+            'key' => $k, 'label' => $label, 'description' => Package::CATEGORY_DESCRIPTIONS[$k],
+            'count' => Package::active()->where('category', $k)->count(),
+        ])->values();
+
+        // Tanpa kategori → halaman pilihan: Umrah Grup / Umrah Mandiri
+        if (! $category) {
+            return Inertia::render('Public/Packages', ['category' => null, 'categories' => $categories, 'packages' => null, 'filters' => [], 'types' => Package::TYPES]);
+        }
+
+        $q = Package::active()->where('category', $category)->with('upcomingDepartures');
 
         if ($m = $request->integer('bulan')) {
             $q->whereHas('upcomingDepartures', fn ($d) => $d->whereMonth('departure_date', $m));
@@ -42,8 +54,10 @@ class PublicController extends Controller
 
         return Inertia::render('Public/Packages', [
             'packages' => $q->paginate(12)->withQueryString(),
-            'filters' => $request->only('bulan', 'durasi', 'jenis', 'harga_maks', 'urut'),
+            'filters' => $request->only('kategori', 'bulan', 'durasi', 'jenis', 'harga_maks', 'urut'),
             'types' => Package::TYPES,
+            'category' => $category,
+            'categories' => $categories,
         ]);
     }
 

@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ChevronDown, FlaskConical, Globe, KeyRound, LayoutDashboard, LogOut, Menu, User } from 'lucide-react';
+import { ChevronDown, Globe, KeyRound, LayoutDashboard, LogOut, Menu, User } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import AdminSidebar from '@/Components/admin/AdminSidebar';
@@ -15,7 +15,7 @@ const readCollapsed = () => { try { return localStorage.getItem(KEY) === '1'; } 
 
 /** Layout panel admin: latar mint, sidebar kaca yang bisa dilipat (diingat browser), topbar ringkas. */
 export default function AdminLayout({ title, icon: TitleIcon = LayoutDashboard, children }) {
-    const { auth, paymentMode } = usePage().props;
+    const { auth } = usePage().props;
     const user = auth.user;
     const [collapsed, setCollapsed] = useState(readCollapsed);
     const [sheet, setSheet] = useState(false);
@@ -45,11 +45,6 @@ export default function AdminLayout({ title, icon: TitleIcon = LayoutDashboard, 
                         <h1 className="flex min-w-0 flex-1 items-center gap-2.5 font-jakarta text-[15px] font-extrabold leading-tight tracking-tight text-neutral-900 sm:text-xl">
                             <TitleIcon className="hidden h-6 w-6 shrink-0 text-primary-700 sm:block" aria-hidden="true" /><span className="line-clamp-2 break-words sm:line-clamp-1">{title}</span>
                         </h1>
-                        {paymentMode === 'simulator' && (
-                            <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 md:inline-flex" title="Pembayaran tidak sungguhan">
-                                <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> Mode Simulasi
-                            </span>
-                        )}
                         <Link href={route('home')} className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-neutral-900 hover:bg-primary-50 hover:text-primary-700 sm:inline-flex">
                             <Globe className="h-4 w-4" aria-hidden="true" /> Situs
                         </Link>

@@ -6,7 +6,7 @@ import { cn } from './lib';
 
 /** Isi dropdown "Layanan Kami": masing-masing ke halaman layanannya. */
 export const SERVICE_LINKS: Array<{ label: string; route: string; icon: LucideIcon; image: string; text: string }> = [
-    { label: 'Paket Umrah', route: 'packages.index', icon: Landmark, image: '/images/landing/layanan/kaabah.webp', text: 'Pilihan paket lengkap & terjadwal' },
+    { label: 'Paket Umrah', route: 'packages.index', icon: Landmark, image: '/images/landing/layanan/kaabah.webp', text: 'Umrah Grup & Umrah Mandiri' },
     { label: 'Tiket Pesawat', route: 'flights.index', icon: Plane, image: '/images/landing/layanan/pesawat.webp', text: 'Tiket keberangkatan umrah' },
     { label: 'Layanan Visa', route: 'visa.index', icon: Stamp, image: '/images/landing/layanan/paspor.webp', text: 'Pengurusan visa cepat & resmi' },
 ];

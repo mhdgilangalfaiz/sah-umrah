@@ -165,7 +165,7 @@ class SmokeTest extends TestCase
         $this->get('/admin/pesanan-umrah/ekspor')->assertOk();
 
         // aksi admin: ubah harga paket tercatat sebagai harga_ubah di audit log
-        $this->put("/admin/paket/{$pkg->id}", array_merge($pkg->only('name', 'type', 'duration_days', 'departure_city', 'hotel_makkah_star', 'hotel_madinah_star', 'price_triple', 'price_double', 'min_deposit'), ['price_quad' => 33000000, 'is_active' => true, 'is_featured' => true]))
+        $this->put("/admin/paket/{$pkg->id}", array_merge($pkg->only('name', 'category', 'type', 'duration_days', 'departure_city', 'hotel_makkah_star', 'hotel_madinah_star', 'price_triple', 'price_double', 'min_deposit'), ['price_quad' => 33000000, 'is_active' => true, 'is_featured' => true]))
             ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('audit_logs', ['action' => 'paket.harga_ubah', 'user_id' => $admin->id]);
 

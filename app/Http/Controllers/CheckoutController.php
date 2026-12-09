@@ -238,7 +238,7 @@ class CheckoutController extends Controller
             $order->pax_count.' seat ditahan sampai '.$order->expires_at->translatedFormat('d M Y H:i').' WIB. Bayar DP minimal Rp'.number_format($order->minimumPayment(), 0, ',', '.').' untuk mengunci seat, sisanya dapat dicicil sampai lunas.',
             $order->customerUrl(), 'Bayar Sekarang'));
         AdminNotifier::notify('pesanan', 'Order tiket baru '.$order->code,
-            ($order->bill_company ?: $order->bill_name).' — '.$order->pax_count.' seat', route('admin.flight-orders.show', $order));
+            ($order->bill_company ?: $order->bill_name).' — '.$order->pax_count.' seat', route('admin.flight-orders.show', $order), true);
 
         return redirect()->route('customer.flight-orders.show', $order)->with('success', 'Pesanan seat dibuat dan invoice terbit. Silakan bayar DP untuk mengunci seat.');
     }

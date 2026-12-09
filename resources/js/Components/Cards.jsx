@@ -31,6 +31,7 @@ export function PackageCard({ p }) {
             <div className="flex flex-1 flex-col p-4">
                 {p.cover_url && (
                     <div className="mb-2 flex gap-2">
+                        {p.category === 'mandiri' ? <Badge className="bg-sky-50 text-sky-700 ring-sky-200">Mandiri</Badge> : <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-200">Grup</Badge>}
                         <Badge className="bg-gold-50 text-gold-800 ring-gold-200">{TYPE_LABEL[p.type] ?? p.type}</Badge>
                         <Badge className="bg-brand-50 text-brand-800 ring-brand-200">{p.duration_days} Hari</Badge>
                     </div>

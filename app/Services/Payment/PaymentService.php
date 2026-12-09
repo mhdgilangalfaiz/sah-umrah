@@ -170,6 +170,9 @@ class PaymentService
             }
             if ($data->status === 'failed') {
                 $payment->update(['status' => 'gagal']);
+                \App\Support\AdminNotifier::notify('pembayaran', 'Pembayaran gagal '.$payment->code,
+                    ($payment->user?->name ?? 'Pelanggan').' — Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label.' ('.$payment->payable?->code.') ditolak oleh payment gateway.',
+                    route('admin.payments.index', ['q' => $payment->code]), true, 'danger');
                 return 'gagal';
             }
             if ($data->status !== 'paid') return 'diabaikan';
@@ -227,7 +230,7 @@ class PaymentService
         ));
 
         \App\Support\AdminNotifier::notify('pembayaran', 'Pembayaran masuk '.$payable->code,
-            'Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label, route('admin.payments.index', ['q' => $payment->code]));
+            'Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label, route('admin.payments.index', ['q' => $payment->code]), true, 'success');
     }
 
     /** Cron: tandai transaksi yang lewat batas waktu sebagai kedaluwarsa */

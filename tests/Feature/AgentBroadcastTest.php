@@ -7,7 +7,9 @@ use App\Models\Package;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Notifications\AgentBroadcastMail;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /** Penanda agen (tersembunyi dari pengguna) & siaran WhatsApp serentak ke semua agen. */
@@ -112,5 +114,50 @@ class AgentBroadcastTest extends TestCase
 
         $this->post(route('admin.agents.test'), ['phone' => '085658000000'])->assertSessionHas('success');
         Http::assertSent(fn ($req) => $req['target'] === '6285658000000');
+    }
+
+    public function test_broadcast_via_email_and_both_channels(): void
+    {
+        config(['services.whatsapp.token' => 'token-uji', 'mail.default' => 'smtp', 'mail.allowlist' => null]);
+        Http::fake(['api.fonnte.com/*' => Http::response(['status' => true])]);
+        Notification::fake();
+
+        $withPhone = User::factory()->create(['name' => 'Agen WA', 'phone' => '081200000011', 'email' => 'agen.wa@gmail.com']);
+        $emailOnly = User::factory()->create(['name' => 'Agen Email', 'phone' => null, 'email' => 'agen.email@gmail.com']);
+        foreach ([$withPhone, $emailOnly] as $a) $a->forceFill(['is_agent' => true])->save();
+        $msg = ['item_type' => 'bebas', 'title' => 'Promo Desember', 'message' => "Assalamualaikum {nama},\n\n*Promo* umrah akhir tahun."];
+
+        // Email saja: kedua agen menerima email, tidak ada WA
+        $this->actingAs($this->admin())->post(route('admin.agents.send'), $msg + ['channel' => 'email'])->assertSessionHasNoErrors();
+        $b = AgentBroadcast::latest('id')->first();
+        $this->assertSame(['email' => 2], $b->recipientsList()->get()->countBy('channel')->all());
+        $this->assertSame(['terkirim'], $b->recipientsList()->pluck('status')->unique()->values()->all());
+        Http::assertSentCount(0);
+        Notification::assertSentOnDemand(AgentBroadcastMail::class, fn ($n, $ch, $notifiable) => $notifiable->routes['mail'] === ['agen.email@gmail.com' => 'Agen Email']
+            && str_contains($n->message, 'Assalamualaikum Agen Email') && $n->title === 'Promo Desember');
+
+        // WA + Email: agen tanpa nomor WA tetap terjangkau lewat email (3 pesan, bukan 4)
+        $this->post(route('admin.agents.send'), $msg + ['channel' => 'keduanya'])->assertSessionHasNoErrors();
+        $b = AgentBroadcast::latest('id')->first();
+        $this->assertSame(3, $b->recipients);
+        $this->assertSame(['email' => 2, 'wa' => 1], $b->recipientsList()->get()->countBy('channel')->sortKeys()->all());
+        Http::assertSentCount(1);
+        $this->getJson(route('admin.agents.status', $b))->assertOk()->assertJsonCount(3)->assertJsonFragment(['target' => 'agen.email@gmail.com', 'channel_label' => 'Email']);
+
+        // format WA → HTML email
+        $this->assertSame('<strong>Promo</strong> umrah', AgentBroadcastMail::waToHtml('*Promo* umrah'));
+    }
+
+    public function test_email_outside_allowlist_is_skipped_during_local_testing(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.allowlist' => 'saya*@gmail.com']);
+        Notification::fake();
+        $ok = User::factory()->create(['name' => 'Agen Saya', 'email' => 'saya+agen@gmail.com']);
+        $other = User::factory()->create(['name' => 'Agen Lain', 'email' => 'orang.lain@gmail.com']);
+        foreach ([$ok, $other] as $a) $a->forceFill(['is_agent' => true])->save();
+
+        $this->actingAs($this->admin())->post(route('admin.agents.send'), ['item_type' => 'bebas', 'channel' => 'email', 'title' => 'Info', 'message' => 'Assalamualaikum {nama}, info'])->assertSessionHasNoErrors();
+        $this->assertSame(['Agen Lain' => 'dilewati', 'Agen Saya' => 'terkirim'], AgentBroadcast::sole()->recipientsList()->orderBy('name')->pluck('status', 'name')->all());
+        Notification::assertSentOnDemandTimes(AgentBroadcastMail::class, 1);
     }
 }
