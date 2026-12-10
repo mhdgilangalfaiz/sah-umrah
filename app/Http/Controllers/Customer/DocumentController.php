@@ -55,6 +55,8 @@ class DocumentController extends Controller
     public function destroy(Request $request, Document $document)
     {
         $this->ensureOwner($document);
+        // hanya dokumen jamaah dari menu Dokumen — berkas visa yang sedang diperiksa / e-ticket / visa terbit tidak boleh dihapus dari sini
+        abort_unless(in_array($document->type, self::USER_TYPES, true) && ! $document->documentable_type, 404);
         abort_if($document->status === 'diverifikasi', 422, 'Dokumen yang sudah diverifikasi tidak dapat dihapus.');
         Storage::disk($document->disk)->delete($document->path);
         Audit::log('dokumen.hapus', "Menghapus dokumen {$document->file_name}", $document);

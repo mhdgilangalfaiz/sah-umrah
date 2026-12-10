@@ -20,7 +20,7 @@ class ContentController extends Controller
     public function updatePage(Request $request, Page $page)
     {
         $data = $request->validate(['title' => 'required|string|max:150', 'content' => 'required|string|max:100000']);
-        $data['content'] = strip_tags($data['content'], '<p><br><b><strong><i><em><ul><ol><li><h2><h3><h4><blockquote><a><table><tr><td><th>');
+        $data['content'] = \App\Support\SafeHtml::clean($data['content'], '<p><br><b><strong><i><em><ul><ol><li><h2><h3><h4><blockquote><a><table><tr><td><th>');
         $page->update($data);
         Audit::log('konten.halaman_ubah', "Mengubah halaman {$page->title}", $page);
 

@@ -5,14 +5,14 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import { NewDot, useUnread } from '@/lib/unread';
 import FilterBar from '@/Components/FilterBar';
 import Modal from '@/Components/Modal';
-import { Card, DefList, Empty, Input, PageHeader, Pagination, StatusBadge, Textarea } from '@/Components/ui';
+import { Card, DefList, Empty, PageHeader, Pagination, StatusBadge, Textarea } from '@/Components/ui';
 import { rupiah } from '@/lib/format';
 
 export default function Refunds({ refunds, filters }) {
     const isNew = useUnread();
     const [sel, setSel] = useState(null);
-    const form = useForm({ action: '', approved_amount: '', admin_note: '', cancel_order: false, transfer_proof: null });
-    const open = (r) => { setSel(r); form.setData({ action: '', approved_amount: r.requested_amount, admin_note: r.admin_note ?? '', cancel_order: false, transfer_proof: null }); form.clearErrors(); };
+    const form = useForm({ action: '', admin_note: '', cancel_order: false, transfer_proof: null });
+    const open = (r) => { setSel(r); form.setData({ action: '', admin_note: r.admin_note ?? '', cancel_order: false, transfer_proof: null }); form.clearErrors(); };
     const submit = (action) => { form.transform((d) => ({ ...d, action, _method: 'put' })); form.post(route('admin.refunds.update', sel.id), { forceFormData: true, preserveScroll: true, onSuccess: () => setSel(null) }); };
 
     return (
@@ -59,12 +59,20 @@ export default function Refunds({ refunds, filters }) {
 
                         {sel.status === 'diajukan' && (
                             <div className="mt-6 space-y-3 border-t border-slate-100 pt-5">
-                                <Input label="Nominal disetujui" type="number" value={form.data.approved_amount} onChange={(e) => form.setData('approved_amount', e.target.value)} error={form.errors.approved_amount} hint="Sesuaikan dengan potongan pada Kebijakan Refund" />
+                                {sel.order_closed ? (
+                                    <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"><b>Pesanan {sel.order} sudah dibatalkan / dananya sudah dikembalikan.</b> Tidak ada dana yang bisa dikembalikan lagi — tolak pengajuan ini.</p>
+                                ) : (
+                                    <div className="rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200">
+                                        <p className="text-xs text-emerald-800">Dana yang dikembalikan (ditetapkan sistem)</p>
+                                        <p className="text-2xl font-bold text-emerald-900">{rupiah(sel.payout)}</p>
+                                        <p className="mt-1 text-xs text-emerald-800">{sel.type === 'pembatalan' ? 'Pembatalan: seluruh dana yang sudah dibayar dikembalikan.' : 'Sesuai nominal pengajuan, maksimal dana yang sudah dibayar.'} Nominal tidak dapat diubah agar tidak terjadi salah ketik.</p>
+                                    </div>
+                                )}
                                 <Textarea rows={2} label="Catatan untuk pelanggan" value={form.data.admin_note} onChange={(e) => form.setData('admin_note', e.target.value)} />
                                 {sel.type === 'pembatalan' && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Disetujui → pesanan <b>dibatalkan</b>, kursi dilepas, status pesanan menjadi <b>Refund</b> (atau Dibatalkan bila nominal 0).</p>}
                                 {sel.type === 'pengurangan' && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">Disetujui → jamaah di atas <b>dikeluarkan dari pesanan</b>, total & jadwal cicilan dihitung ulang, total dibayar dikurangi nominal disetujui.</p>}
                                 {sel.is_booking && sel.type === 'refund' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.cancel_order} onChange={(e) => form.setData('cancel_order', e.target.checked)} />Batalkan pesanan umrah & lepas kursi</label>}
-                                <div className="flex gap-2"><button onClick={() => submit('setujui')} disabled={form.processing} className="btn-primary">Setujui</button><button onClick={() => submit('tolak')} disabled={form.processing} className="btn-danger">Tolak</button></div>
+                                <div className="flex gap-2"><button onClick={() => submit('setujui')} disabled={form.processing || sel.order_closed} className="btn-primary">Setujui</button><button onClick={() => submit('tolak')} disabled={form.processing} className="btn-danger">Tolak</button></div>
                             </div>
                         )}
                         {sel.status === 'disetujui' && (

@@ -71,7 +71,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                                             <button key={d.id} type="button" disabled={d.remaining <= 0} onClick={() => setData('departure_id', d.id)}
                                                 className={cx('rounded-xl border p-3 text-left transition disabled:opacity-40', Number(data.departure_id) === d.id ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200 hover:border-slate-300')}>
                                                 <p className="flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-gold-500" />{date(d.departure_date)}</p>
-                                                <p className="mt-1 text-xs text-slate-500">Pulang {date(d.return_date)} · <span className={d.remaining <= 10 ? 'font-semibold text-red-600' : 'text-emerald-700'}>sisa {d.remaining} kursi</span></p>
+                                                <p className="mt-1 text-xs text-slate-500">Pulang {date(d.return_date)} · {d.unlimited ? <span className="text-emerald-700">kuota fleksibel</span> : <span className={d.remaining <= 10 ? 'font-semibold text-red-600' : 'text-emerald-700'}>sisa {d.remaining} kursi</span>}</p>
                                             </button>
                                         ))}
                                     </div>

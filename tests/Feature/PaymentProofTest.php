@@ -50,11 +50,10 @@ class PaymentProofTest extends TestCase
     public function test_pelanggan_unggah_bukti_lalu_admin_dapat_melihat(): void
     {
         $p = $this->payment();
-        $this->assertTrue($p->needs_proof);
-
-        // halaman pesanan mengingatkan pembayaran yang belum ada buktinya
+        // VA/QRIS dikonfirmasi otomatis oleh gateway → tidak diminta bukti, tetapi tetap boleh diunggah (opsional)
+        $this->assertFalse($p->needs_proof);
         $this->actingAs($this->customer)->get(route('customer.flight-orders.show', $p->payable))
-            ->assertInertia(fn ($page) => $page->where('payBox.missing_proofs.0.code', $p->code));
+            ->assertInertia(fn ($page) => $page->where('payBox.missing_proofs', []));
 
         $this->actingAs($this->customer)->post(route('payments.proof.store', $p), [
             'file' => UploadedFile::fake()->image('struk-transfer.jpg'), 'note' => 'Transfer a.n. Budi, ref 123456',

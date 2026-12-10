@@ -66,6 +66,10 @@ class ChatController extends Controller
     public function show(Request $request)
     {
         $ticket = $this->current($request);
+        // chatbox dibuka (bukan polling) pada percakapan admin yang sudah lama diam → sapaan "Assalamu'alaikum" otomatis
+        if ((int) $request->query('after', 0) === 0) {
+            $this->bot->welcomeBack($ticket->loadMissing('user'));
+        }
         // tandai pesan admin sudah dibaca
         $ticket->messages()->where('sender_type', 'admin')->whereNull('read_at')->update(['read_at' => now()]);
 

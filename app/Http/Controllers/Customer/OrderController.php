@@ -34,7 +34,7 @@ class OrderController extends Controller
             'minimum' => $payable->canBePaid() ? $payable->minimumPayment() : 0,
             'custom_amount' => $payable->allowsCustomAmount(),
             'methods' => collect(config('payment.methods'))->map(fn ($m) => ['value' => $m, 'label' => Payment::METHODS[$m]])->values(),
-            'missing_proofs' => $payable->payments()->where('status', 'dibayar')->whereNull('proof_path')->get()
+            'missing_proofs' => $payable->payments()->where('status', 'dibayar')->where('method', 'tunai')->whereNull('proof_path')->get()
                 ->map(fn ($p) => ['code' => $p->code, 'amount' => $p->amount, 'paid_at' => $p->paid_at?->format('d/m/Y H:i')])->values(),
             'pending' => $pending ? ['code' => $pending->code, 'amount' => $pending->amount, 'method_label' => $pending->method_label, 'expires_at' => $pending->expires_at->toIso8601String()] : null,
         ];
@@ -57,6 +57,7 @@ class OrderController extends Controller
                     // keterangan singkat di daftar: perubahan terakhir & pengajuan yang masih ditinjau
                     'last_change' => ($c = $b->changes()->first()) ? ['type' => $c->type, 'label' => \App\Models\BookingChange::TYPES[$c->type] ?? $c->type,
                         'text' => \Illuminate\Support\Str::before($c->description, '. Alasan:'), 'at' => $c->created_at->format('d/m/Y')] : null,
+                    'closure' => $b->closureInfo(),
                     'pending_request' => ($r = $b->refunds()->where('status', 'diajukan')->latest()->first()) ? \App\Models\Refund::TYPES[$r->type] ?? $r->type : null,
                 ]),
         ]);
@@ -69,6 +70,7 @@ class OrderController extends Controller
 
         return Inertia::render('Customer/BookingShow', [
             'booking' => $booking,
+            'closure' => $booking->closureInfo(),
             'outstanding' => $booking->outstandingAmount(),
             'overdue' => $booking->isOverdue(),
             'deposit' => $booking->requiredDeposit(),
@@ -125,7 +127,8 @@ class OrderController extends Controller
     public function flightOrders(Request $request)
     {
         return Inertia::render('Customer/FlightOrders', [
-            'orders' => FlightOrder::with('flight')->where('user_id', $request->user()->id)->latest()->paginate(10),
+            'orders' => FlightOrder::with('flight')->where('user_id', $request->user()->id)->latest()->paginate(10)
+                ->through(fn (FlightOrder $o) => $o->toArray() + ['closure' => $o->closureInfo()]),
         ]);
     }
 
@@ -138,6 +141,8 @@ class OrderController extends Controller
 
         return Inertia::render('Customer/FlightOrderShow', [
             'order' => $flightOrder,
+            // pesanan batal / refund / kedaluwarsa → halaman berhenti dengan keterangan akhir
+            'closure' => $flightOrder->closureInfo(),
             // Detail penerbangan & catatan revisi terbaru (bila admin merevisi invoice)
             'flightDetails' => $active?->details['flight'] ?? null,
             'revisionNote' => $active && $active->revision > 0 ? ['number' => $active->number, 'notes' => $active->notes, 'at' => $active->issued_at->format('d/m/Y H:i')] : null,
@@ -187,7 +192,8 @@ class OrderController extends Controller
     public function visas(Request $request)
     {
         return Inertia::render('Customer/Visas', [
-            'applications' => VisaApplication::with('service:id,name')->where('user_id', $request->user()->id)->latest()->paginate(10),
+            'applications' => VisaApplication::with('service:id,name')->where('user_id', $request->user()->id)->latest()->paginate(10)
+                ->through(fn (VisaApplication $v) => $v->toArray() + ['closure' => $v->closureInfo()]),
             'statuses' => VisaApplication::STATUSES,
         ]);
     }
@@ -208,6 +214,7 @@ class OrderController extends Controller
 
         return Inertia::render('Customer/VisaShow', [
             'application' => $v,
+            'closure' => $v->closureInfo(),
             'statuses' => VisaApplication::STATUSES,
             'payments' => $v->payments()->get(),
             'documents' => self::documentsOf($v),

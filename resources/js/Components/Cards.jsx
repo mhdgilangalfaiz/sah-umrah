@@ -23,8 +23,8 @@ export function PackageCard({ p }) {
                     </div>
                 )}
                 {next && (
-                    <div className={cx('absolute bottom-3 right-3 rounded-lg px-2.5 py-1 text-xs font-semibold shadow', remaining <= 10 ? 'bg-red-600 text-white' : 'bg-white/95 text-slate-700')}>
-                        Sisa {remaining} kursi
+                    <div className={cx('absolute bottom-3 right-3 rounded-lg px-2.5 py-1 text-xs font-semibold shadow', !next.unlimited && remaining <= 10 ? 'bg-red-600 text-white' : 'bg-white/95 text-slate-700')}>
+                        {next.unlimited ? 'Kuota fleksibel' : `Sisa ${remaining} kursi`}
                     </div>
                 )}
             </div>

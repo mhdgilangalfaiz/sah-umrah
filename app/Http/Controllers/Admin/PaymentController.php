@@ -72,8 +72,9 @@ class PaymentController extends Controller
             ],
             'missingWebhook' => $gatewayPaid->reject(fn ($p) => in_array($p->code, $webhookCodes, true))->values()
                 ->map(fn ($p) => ['code' => $p->code, 'amount' => $p->amount, 'paid_at' => $p->paid_at->format('d/m/Y H:i'), 'gateway' => $p->gateway]),
+            // result NULL = event tercatat tetapi pemrosesannya gagal (data lama sebelum perbaikan webhook) → ikut ditampilkan
             'problems' => WebhookEvent::whereNotIn('result', ['dibayar', 'duplikat', 'sudah_dibayar', 'diabaikan'])
-                ->orWhere('signature_valid', false)->latest()->take(50)->get()
+                ->orWhereNull('result')->orWhere('signature_valid', false)->latest()->take(50)->get()
                 ->map(fn ($e) => ['id' => $e->id, 'gateway' => $e->gateway, 'event_type' => $e->event_type, 'result' => $e->result, 'signature_valid' => $e->signature_valid, 'created_at' => $e->created_at->format('d/m/Y H:i')]),
             'daily' => Payment::where('status', 'dibayar')->whereBetween('paid_at', [$from, $to])
                 ->selectRaw('DATE(paid_at) as tanggal, COUNT(*) as jumlah, SUM(amount) as total')->groupBy(DB::raw('DATE(paid_at)'))->orderBy('tanggal')->toBase()->get(),

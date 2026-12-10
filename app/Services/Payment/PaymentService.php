@@ -11,7 +11,7 @@ use App\Notifications\SystemNotification;
 use App\Services\InvoiceService;
 use App\Support\Audit;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -149,47 +149,55 @@ class PaymentService
             return 'diabaikan';
         }
 
-        // Idempotensi tingkat event: event_id unik
+        // Idempotensi tingkat event: event_id unik.
+        // Pencatatan event & pemrosesan pembayaran berada dalam SATU transaksi: bila pemrosesan gagal (error/DB putus),
+        // catatan event ikut dibatalkan sehingga kiriman ulang dari gateway diproses lagi — bukan dianggap "duplikat"
+        // dan pembayaran pelanggan hilang tanpa jejak.
         try {
-            $event = WebhookEvent::create([
-                'gateway' => $gatewayName, 'event_id' => $gatewayName.':'.$data->eventId, 'event_type' => $data->eventType,
-                'signature_valid' => true, 'payload' => $data->raw,
-            ]);
-        } catch (QueryException) {
+            return DB::transaction(function () use ($gatewayName, $data) {
+                $event = WebhookEvent::create([
+                    'gateway' => $gatewayName, 'event_id' => $gatewayName.':'.$data->eventId, 'event_type' => $data->eventType,
+                    'signature_valid' => true, 'payload' => $data->raw,
+                ]);
+
+                $result = $this->processWebhook($data);
+                $event->update(['result' => $result, 'processed_at' => now()]);
+
+                return $result;
+            });
+        } catch (UniqueConstraintViolationException) {
             return 'duplikat'; // sudah pernah diproses
         }
+    }
 
-        $result = DB::transaction(function () use ($data) {
-            $payment = Payment::where('code', $data->paymentCode)->lockForUpdate()->first();
-            if (! $payment) return 'payment_tidak_ditemukan';
-            if ($payment->status === 'dibayar') return 'sudah_dibayar'; // idempotensi tingkat transaksi
+    /** Terapkan hasil webhook ke transaksi. Dipanggil di dalam transaksi DB. */
+    private function processWebhook(WebhookData $data): string
+    {
+        $payment = Payment::where('code', $data->paymentCode)->lockForUpdate()->first();
+        if (! $payment) return 'payment_tidak_ditemukan';
+        if ($payment->status === 'dibayar') return 'sudah_dibayar'; // idempotensi tingkat transaksi
 
-            if ($data->status === 'expired') {
-                $payment->update(['status' => 'kedaluwarsa']);
-                return 'kedaluwarsa';
-            }
-            if ($data->status === 'failed') {
-                $payment->update(['status' => 'gagal']);
-                \App\Support\AdminNotifier::notify('pembayaran', 'Pembayaran gagal '.$payment->code,
-                    ($payment->user?->name ?? 'Pelanggan').' — Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label.' ('.$payment->payable?->code.') ditolak oleh payment gateway.',
-                    route('admin.payments.index', ['q' => $payment->code]), true, 'danger');
-                return 'gagal';
-            }
-            if ($data->status !== 'paid') return 'diabaikan';
+        if ($data->status === 'expired') {
+            $payment->update(['status' => 'kedaluwarsa']);
+            return 'kedaluwarsa';
+        }
+        if ($data->status === 'failed') {
+            $payment->update(['status' => 'gagal']);
+            \App\Support\AdminNotifier::notify('pembayaran', 'Pembayaran gagal '.$payment->code,
+                ($payment->user?->name ?? 'Pelanggan').' — Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label.' ('.$payment->payable?->code.') ditolak oleh payment gateway.',
+                route('admin.payments.index', ['q' => $payment->code]), true, 'danger');
+            return 'gagal';
+        }
+        if ($data->status !== 'paid') return 'diabaikan';
 
-            if ($data->amount !== (int) $payment->amount) {
-                Log::error('Nominal webhook tidak cocok', ['payment' => $payment->code, 'webhook' => $data->amount]);
-                return 'nominal_tidak_cocok';
-            }
+        if ($data->amount !== (int) $payment->amount) {
+            Log::error('Nominal webhook tidak cocok', ['payment' => $payment->code, 'webhook' => $data->amount]);
+            return 'nominal_tidak_cocok';
+        }
 
-            $this->markPaid($payment);
+        $this->markPaid($payment);
 
-            return 'dibayar';
-        });
-
-        $event->update(['result' => $result, 'processed_at' => now()]);
-
-        return $result;
+        return 'dibayar';
     }
 
     /** Tandai lunas + terapkan ke pesanan + perbarui status invoice + notifikasi. Harus dipanggil di dalam transaksi DB. */
@@ -199,24 +207,24 @@ class PaymentService
 
         /** @var Model&Payable $payable */
         $payable = $payment->payable()->lockForUpdate()->first();
-        $before = $payable->outstandingAmount();
 
-        if ($before <= 0) {
-            // Pembayaran ganda (sudah lunas sebelumnya) → otomatis ajukan refund untuk ditinjau admin
-            Refund::create([
-                'code' => 'RF-'.now()->format('ymd').'-'.strtoupper(Str::random(4)),
-                'user_id' => $payment->user_id,
-                'refundable_type' => $payable->getMorphClass(), 'refundable_id' => $payable->getKey(),
-                'requested_amount' => $payment->amount,
-                'reason' => "Pembayaran ganda terdeteksi otomatis ({$payment->code}).",
-                'bank_name' => '-', 'account_number' => '-', 'account_holder' => '-',
-            ]);
-            Audit::log('pembayaran.ganda', "Pembayaran ganda {$payment->code} pada {$payable->code}, refund otomatis diajukan", $payment, [], [], null);
+        // Hanya bagian yang menutup sisa tagihan yang dihitung ke pesanan. Sisanya (pembayaran ganda setelah lunas,
+        // kelebihan dari sisa tagihan, atau uang masuk untuk pesanan yang sudah batal/kedaluwarsa) TIDAK diterapkan
+        // — kalau diterapkan, pesanan batal "hidup lagi" dan kursi terhitung dobel — melainkan otomatis diajukan refund.
+        $open = $payable->acceptsPayment();
+        $apply = $open ? min($payable->outstandingAmount(), (int) $payment->amount) : 0;
+        $excess = (int) $payment->amount - $apply;
 
+        if ($excess > 0) {
+            $this->recordExcess($payment, $payable, $excess, $apply === 0
+                ? ($open ? "Pembayaran ganda terdeteksi otomatis ({$payment->code}): tagihan sudah lunas." : "Pembayaran {$payment->code} masuk setelah pesanan berstatus {$payable->status}.")
+                : "Kelebihan pembayaran {$payment->code} dari sisa tagihan.");
+        }
+        if ($apply <= 0) {
             return;
         }
 
-        $payable->applyPayment($payment);
+        $payable->applyPayment($payment, $apply);
         $this->invoices->syncPaidStatus($payable);
 
         Audit::log('pembayaran.diterima', "Pembayaran {$payment->code} Rp".number_format($payment->amount, 0, ',', '.')." diterima untuk {$payable->code}", $payment, [], ['status' => 'dibayar'], null);
@@ -224,13 +232,70 @@ class PaymentService
         $remaining = $payable->outstandingAmount();
         $payment->user->notify(new SystemNotification(
             'pembayaran', 'Pembayaran Diterima — '.$payable->code,
-            'Terima kasih, pembayaran Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label.' telah kami terima dan tercatat di invoice.'.($payment->proof_path ? '' : ' Langkah berikutnya: unggah bukti pembayaran (resi/struk) sebagai arsip.').
+            // VA/QRIS sudah terverifikasi otomatis oleh gateway → pelanggan tidak perlu mengunggah bukti
+            'Terima kasih, pembayaran Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label.' telah kami terima dan tercatat di invoice.'.
             ($remaining > 0 ? ' Sisa tagihan: Rp'.number_format($remaining, 0, ',', '.').'.' : ' Tagihan Anda telah LUNAS.'),
-            $payment->proof_path ? $payable->customerUrl() : route('payments.show', $payment->code), $payment->proof_path ? 'Lihat Pesanan' : 'Unggah Bukti Bayar'
+            $payable->customerUrl(), 'Lihat Pesanan'
         ));
 
+        $rp = 'Rp'.number_format($payment->amount, 0, ',', '.');
+        if ($remaining <= 0) {
+            // Lunas → admin harus segera menindaklanjuti (email + lonceng), langsung ke halaman pesanan
+            \App\Support\AdminNotifier::notify('pembayaran', 'LUNAS — '.$payable->code.' siap diproses',
+                "{$payment->user->name} melunasi tagihan ({$rp} via {$payment->method_label}, total Rp".number_format((int) $payable->total_amount, 0, ',', '.').'). '.$this->nextAdminStep($payable),
+                $this->adminUrl($payable), true, 'success');
+
+            return;
+        }
         \App\Support\AdminNotifier::notify('pembayaran', 'Pembayaran masuk '.$payable->code,
-            'Rp'.number_format($payment->amount, 0, ',', '.').' via '.$payment->method_label, route('admin.payments.index', ['q' => $payment->code]), true, 'success');
+            "{$rp} via {$payment->method_label} · sisa tagihan Rp".number_format($remaining, 0, ',', '.'), route('admin.payments.index', ['q' => $payment->code]), true, 'success');
+    }
+
+    /** Tindakan admin setelah pesanan lunas */
+    private function nextAdminStep(Model $payable): string
+    {
+        return match (true) {
+            $payable instanceof \App\Models\Booking => 'Langkah berikutnya: periksa dokumen jamaah dan kirim info keberangkatan.',
+            $payable instanceof \App\Models\FlightOrder => 'Langkah berikutnya: periksa manifest penumpang lalu terbitkan e-ticket.',
+            $payable instanceof \App\Models\VisaApplication => 'Langkah berikutnya: tunggu berkas visa dari pelanggan lalu verifikasi.',
+            default => 'Segera tindak lanjuti pesanan ini.',
+        };
+    }
+
+    private function adminUrl(Model $payable): string
+    {
+        return match (true) {
+            $payable instanceof \App\Models\Booking => route('admin.bookings.show', $payable),
+            $payable instanceof \App\Models\FlightOrder => route('admin.flight-orders.show', $payable),
+            $payable instanceof \App\Models\VisaApplication => route('admin.visa.show', $payable),
+            default => route('admin.payments.index'),
+        };
+    }
+
+    /**
+     * Dana yang masuk tetapi tidak dihitung ke pesanan → refund otomatis (diajukan, ditinjau admin).
+     * Ditandai excess_payment agar persetujuannya tidak mengurangi total dibayar pesanan.
+     */
+    private function recordExcess(Payment $payment, Model&Payable $payable, int $amount, string $reason): void
+    {
+        $refund = Refund::create([
+            'code' => 'RF-'.now()->format('ymd').'-'.strtoupper(Str::random(4)),
+            'type' => 'refund', 'excess_payment' => true,
+            'user_id' => $payment->user_id,
+            'refundable_type' => $payable->getMorphClass(), 'refundable_id' => $payable->getKey(),
+            'requested_amount' => $amount,
+            'reason' => $reason,
+            'bank_name' => '-', 'account_number' => '-', 'account_holder' => '-',
+        ]);
+        $rp = 'Rp'.number_format($amount, 0, ',', '.');
+        Audit::log('pembayaran.kelebihan', "Dana {$rp} dari {$payment->code} tidak dihitung ke {$payable->code}, refund {$refund->code} diajukan otomatis. {$reason}", $payment, [], [], null);
+
+        \App\Support\AdminNotifier::notify('refund', 'Kelebihan dana '.$payable->code,
+            "{$rp} dari {$payment->code} perlu dikembalikan ({$refund->code}). {$reason}",
+            route('admin.refunds.index', ['q' => $refund->code]), true, 'danger');
+        $payment->user?->notify(new SystemNotification('refund', 'Kelebihan Pembayaran — '.$payable->code,
+            "Kami menerima {$rp} yang melebihi tagihan pesanan {$payable->code}. Dana ini akan dikembalikan; admin akan menghubungi Anda untuk data rekening.",
+            route('customer.refunds.index'), 'Lihat Refund', true, false, 'warning'));
     }
 
     /** Cron: tandai transaksi yang lewat batas waktu sebagai kedaluwarsa */

@@ -128,7 +128,9 @@ class BookingAdjustmentTest extends TestCase
         $this->actingAs($this->admin)->put(route('admin.refunds.update', $refund), ['action' => 'setujui', 'approved_amount' => 4_000_000])->assertSessionHasNoErrors();
         $b->refresh();
         $this->assertSame(1, $b->pax_count);
-        $this->assertSame(6_000_000, $b->paid_amount);
+        // nominal ditetapkan sistem sesuai pengajuan (5 jt); angka yang dikirim admin diabaikan
+        $this->assertSame(5_000_000, $refund->fresh()->approved_amount);
+        $this->assertSame(5_000_000, $b->paid_amount);
         $this->assertSame('disetujui', $refund->fresh()->status);
         $this->assertScheduleMatches($b);
     }

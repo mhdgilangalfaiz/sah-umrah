@@ -73,9 +73,17 @@ class FlightOrder extends Model implements Payable
         return now()->addHours((int) config('payment.expiry_hours', 24));
     }
 
-    public function applyPayment(Payment $payment): void
+    /** Status pesanan yang sudah ditutup — seat sudah dikembalikan ke stok, tidak menerima dana lagi */
+    public const CLOSED = ['dibatalkan', 'refund', 'kedaluwarsa'];
+
+    public function acceptsPayment(): bool
     {
-        $this->paid_amount = (int) $this->paid_amount + (int) $payment->amount;
+        return ! in_array($this->status, self::CLOSED, true);
+    }
+
+    public function applyPayment(Payment $payment, ?int $amount = null): void
+    {
+        $this->paid_amount = (int) $this->paid_amount + ($amount ?? (int) $payment->amount);
         // Pelunasan sisa tagihan revisi tidak boleh menurunkan status "tiket_terbit"
         if (in_array($this->status, ['menunggu_pembayaran', 'cicilan_berjalan'], true) && $this->outstandingAmount() <= 0) {
             $this->status = 'dibayar';
@@ -92,6 +100,29 @@ class FlightOrder extends Model implements Payable
             $this->status = 'cicilan_berjalan';
         }
         $this->save();
+    }
+
+    /**
+     * Tutup pesanan ($status: dibatalkan | refund | kedaluwarsa): seat dikembalikan ke stok penerbangan
+     * (kecuali e-ticket sudah terbit — seat sudah terpakai di maskapai), VA aktif dinonaktifkan,
+     * invoice yang belum lunas dibatalkan. Mengembalikan false bila pesanan ternyata sudah ditutup.
+     */
+    public function cancelOrder(string $status): bool
+    {
+        return DB::transaction(function () use ($status) {
+            $order = self::lockForUpdate()->findOrFail($this->id);
+            if (! $order->acceptsPayment()) return false;
+
+            if ($order->status !== 'tiket_terbit') {
+                Flight::whereKey($order->flight_id)->lockForUpdate()->first()?->increment('seats_available', $order->pax_count);
+            }
+            $order->update(['status' => $status]);
+            $order->invoices()->where('type', 'invoice')->where('status', 'belum_lunas')->update(['status' => 'batal']);
+            $order->cancelPendingPayments('Pesanan tiket ditutup');
+            $this->setRawAttributes($order->getAttributes(), true);
+
+            return true;
+        });
     }
 
     /** Invoice tagihan yang sedang berlaku (revisi terbaru) */

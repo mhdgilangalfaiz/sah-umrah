@@ -1,6 +1,7 @@
 import { Download, Hourglass, Stamp } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
+import ClosureNotice from '@/Components/ClosureNotice';
 import { Card, DefList, PageHeader, StatusBadge, Stepper } from '@/Components/ui';
 import { dateTime, rupiah, usd } from '@/lib/format';
 import BerkasResult from '@/Components/BerkasResult';
@@ -8,7 +9,19 @@ import BerkasUpload from '@/Components/BerkasUpload';
 import { VISA_STEPS, visaStep } from '@/lib/visa';
 
 
-export default function VisaShow({ application: v, statuses, payments, documents, payBox, canUpload, maxUpload = 50 * 1024 * 1024, chunkSize = 1024 * 1024 }) {
+export default function VisaShow({ application: v, statuses, payments, documents, payBox, canUpload, maxUpload = 50 * 1024 * 1024, chunkSize = 1024 * 1024, closure = null }) {
+    // Pengajuan dibatalkan: berhenti di sini dengan keterangan akhir (tanpa langkah & tindakan)
+    if (closure) {
+        return (
+            <CustomerLayout title={v.code}>
+                <PageHeader back={route('customer.visa.index')} title={v.service.name} subtitle={`${v.code} · ${v.pax_count} pemohon`} actions={<StatusBadge status={v.status} label={closure.label} />} />
+                <ClosureNotice closure={closure} />
+                <Card title="Ringkasan pengajuan">
+                    <DefList items={[['Layanan', v.service.name], ['Jumlah pemohon', `${v.pax_count} orang`], ['Total tagihan', rupiah(v.total_amount)], ['Dibayar', rupiah(v.paid_amount)]]} />
+                </Card>
+            </CustomerLayout>
+        );
+    }
     const visaDocs = documents.filter((d) => d.type === 'visa_terbit');
     const berkas = documents.filter((d) => d.type === 'berkas_visa');
 

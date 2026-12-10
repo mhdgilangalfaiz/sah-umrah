@@ -33,7 +33,7 @@ export default function Departures({ departures, range }) {
                                         <td><span className={cx('rounded-lg px-2 py-1 text-xs font-bold', badge)}>{d.days_left >= 0 ? `H-${d.days_left}` : label}</span></td>
                                         <td><p className="font-medium">{d.package}</p><p className="text-xs text-slate-500">{d.airline}</p></td>
                                         <td>{date(d.departure_date)}<p className="text-xs text-slate-500">pulang {date(d.return_date)}</p></td>
-                                        <td>{d.quota}</td><td className="font-semibold">{d.booked}</td><td>{d.held}</td><td>{d.remaining}</td>
+                                        <td>{d.unlimited ? 'Tanpa batas' : d.quota}</td><td className="font-semibold">{d.booked}</td><td>{d.held}</td><td>{d.unlimited ? '∞' : d.remaining}</td>
                                         <td>{d.unpaid > 0 ? <span className="font-semibold text-red-600">{d.unpaid} pesanan</span> : '—'}</td>
                                         <td><StatusBadge status={d.status} /></td>
                                         <td className="whitespace-nowrap">

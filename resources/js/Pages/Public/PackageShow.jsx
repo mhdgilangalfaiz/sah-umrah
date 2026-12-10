@@ -98,7 +98,7 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                                         {p.upcoming_departures.map((d) => (
                                             <div key={d.id} className="flex items-center justify-between rounded-xl border border-slate-100 p-3 text-sm">
                                                 <span className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-gold-500" />{date(d.departure_date)} – {date(d.return_date)}</span>
-                                                <span className={cx('font-semibold', d.remaining <= 10 ? 'text-red-600' : 'text-emerald-700')}>{d.remaining > 0 ? `Sisa ${d.remaining} / ${d.quota}` : 'Penuh'}</span>
+                                                <span className={cx('font-semibold', !d.unlimited && d.remaining <= 10 ? 'text-red-600' : 'text-emerald-700')}>{d.unlimited ? 'Kuota fleksibel' : d.remaining > 0 ? `Sisa ${d.remaining} / ${d.quota}` : 'Penuh'}</span>
                                             </div>
                                         ))}
                                     </div>
@@ -117,7 +117,7 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                                     <p className="label">Jadwal keberangkatan</p>
                                     <select className="input" value={depId ?? ''} onChange={(e) => setDepId(Number(e.target.value))}>
                                         {p.upcoming_departures.length === 0 && <option>Belum ada jadwal</option>}
-                                        {p.upcoming_departures.map((d) => <option key={d.id} value={d.id} disabled={d.remaining <= 0}>{date(d.departure_date)} — {d.remaining > 0 ? `sisa ${d.remaining} kursi` : 'penuh'}</option>)}
+                                        {p.upcoming_departures.map((d) => <option key={d.id} value={d.id} disabled={d.remaining <= 0}>{date(d.departure_date)} — {d.unlimited ? 'kuota fleksibel' : d.remaining > 0 ? `sisa ${d.remaining} kursi` : 'penuh'}</option>)}
                                     </select>
                                 </div>
                                 <div>

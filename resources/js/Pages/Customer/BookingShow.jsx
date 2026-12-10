@@ -2,11 +2,24 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, Ban, BellRing, CalendarClock, Clock, MapPin, Plane, PartyPopper, Download, FileCheck2, FileText, History, Receipt, Upload, UserMinus } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
+import ClosureNotice from '@/Components/ClosureNotice';
 import { Card, DefList, Input, PageHeader, Progress, StatusBadge, Stepper, Textarea } from '@/Components/ui';
 import { date, dateTime, rupiah } from '@/lib/format';
 
-export default function BookingShow({ booking: b, outstanding, overdue, deposit, payments, payBox, canCancel, canRequest, requests = [], changes = [], categories = {}, canPayCash = false, cashPayments = [], settlementDays = 40 }) {
+export default function BookingShow({ booking: b, outstanding, overdue, deposit, payments, payBox, canCancel, canRequest, requests = [], changes = [], categories = {}, canPayCash = false, cashPayments = [], settlementDays = 40, closure = null }) {
     const pkg = b.departure.package;
+    // Pesanan dibatalkan / di-refund / kedaluwarsa: berhenti di sini dengan keterangan akhir (tanpa langkah & tindakan)
+    if (closure) {
+        return (
+            <CustomerLayout title={b.code}>
+                <PageHeader back={route('customer.bookings.index')} title={pkg.name} subtitle={`${b.code} · dipesan ${dateTime(b.created_at)}`} actions={<StatusBadge status={b.status} label={closure.label} />} />
+                <ClosureNotice closure={closure} />
+                <Card title="Ringkasan pesanan">
+                    <DefList items={[['Paket', pkg.name], ['Keberangkatan', date(b.departure.departure_date)], ['Jumlah jamaah', `${b.pax_count} orang`], ['Total pesanan', rupiah(b.total_amount)], ['Dibayar', rupiah(b.paid_amount)]]} />
+                </Card>
+            </CustomerLayout>
+        );
+    }
     const info = b.departure_info;
     // Lunas → "Berangkat" aktif setelah admin mengirim info keberangkatan (jadwal & lokasi berkumpul)
     const stepIdx = { menunggu_pembayaran: 1, cicilan_berjalan: 2, lunas: info ? 4 : 3, selesai: 4 }[b.status] ?? 1;

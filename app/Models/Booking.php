@@ -77,9 +77,18 @@ class Booking extends Model implements Payable
         return $default;
     }
 
-    public function applyPayment(Payment $payment): void
+    /** Status pesanan yang sudah ditutup — tidak menerima dana lagi */
+    public const CLOSED = ['dibatalkan', 'refund', 'selesai', 'kedaluwarsa'];
+
+    public function acceptsPayment(): bool
     {
-        $this->paid_amount = (int) $this->paid_amount + (int) $payment->amount;
+        return ! in_array($this->status, self::CLOSED, true);
+    }
+
+    public function applyPayment(Payment $payment, ?int $amount = null): void
+    {
+        $amount ??= (int) $payment->amount;
+        $this->paid_amount = (int) $this->paid_amount + $amount;
 
         // Konfirmasi kursi: kursi yang ditahan menjadi terkonfirmasi setelah DP/lunas dibayar
         if (! $this->seats_confirmed) {
@@ -92,7 +101,7 @@ class Booking extends Model implements Payable
         }
 
         // Alokasikan nominal ke termin berurutan (DP → Termin 1 → ...)
-        $remaining = (int) $payment->amount;
+        $remaining = $amount;
         foreach ($this->installments()->where('status', '!=', 'lunas')->get() as $inst) {
             if ($remaining <= 0) break;
             $need = $inst->amount - $inst->paid_amount;

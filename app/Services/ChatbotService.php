@@ -40,8 +40,29 @@ class ChatbotService
         return $this->bot($ticket, "Assalamu'alaikum{$name} 🙏\nSelamat datang di Pusat Bantuan PT. Sumatera Andalan Haramain.\n\nAda yang dapat kami bantu hari ini? Silakan pilih topik di bawah ini atau ketikkan pertanyaan Anda.", self::MAIN_MENU);
     }
 
+    /** Jeda tanpa pesan pelanggan sebelum pesan berikutnya dianggap "datang lagi" (notifikasi + email ke admin) */
+    public const RETURN_AFTER_MINUTES = 30;
+
+    /**
+     * Pelanggan membuka kembali chatbox yang sudah terhubung dengan admin setelah lama tidak aktif →
+     * sapaan otomatis, supaya pelanggan tahu admin siap membalas.
+     */
+    public function welcomeBack(SupportTicket $ticket): ?TicketMessage
+    {
+        if (! $ticket->user_id || ! in_array($ticket->status, ['menunggu_admin', 'ditangani'], true)) return null;
+        if ($ticket->last_message_at && $ticket->last_message_at->gt(now()->subMinutes(self::RETURN_AFTER_MINUTES))) return null;
+
+        $name = Str::words($ticket->user->name, 2, '');
+
+        return $this->bot($ticket, "Assalamu'alaikum, {$name} 🙏\nSelamat datang kembali di Pusat Bantuan. Silakan tuliskan pesan Anda — admin kami akan menerima notifikasi dan segera membalas di percakapan ini.");
+    }
+
     public function handleUserMessage(SupportTicket $ticket, string $text): array
     {
+        // Pesan pelanggan sebelumnya (untuk menentukan apakah admin perlu diberi tahu lagi)
+        $previous = $ticket->messages()->where('sender_type', 'user')->reorder('id', 'desc')->first();
+        $lastAdmin = $ticket->messages()->where('sender_type', 'admin')->reorder('id', 'desc')->first();
+
         $msg = $ticket->messages()->create([
             'sender_type' => 'user', 'sender_id' => $ticket->user_id, 'message' => Str::limit(trim($text), 2000, ''),
         ]);
@@ -50,9 +71,16 @@ class ChatbotService
 
         // Jika sudah ditangani/menunggu admin → bot diam, admin yang membalas
         if (in_array($ticket->status, ['menunggu_admin', 'ditangani'], true)) {
-            if ($ticket->status === 'menunggu_admin') {
-                AdminNotifier::notify('bantuan', 'Pesan baru dari '.($ticket->user?->name ?? 'Tamu'),
-                    Str::limit($text, 80), route('admin.support.show', $ticket));
+            // Beri tahu admin pada pesan pertama setiap "giliran" pelanggan: belum ada pesan sebelumnya, admin sudah
+            // membalas sejak pesan terakhir, atau pelanggan baru kembali setelah jeda. Pesan beruntun tidak membanjiri lonceng.
+            $returning = ! $previous || $previous->created_at->lt(now()->subMinutes(self::RETURN_AFTER_MINUTES));
+            $newTurn = $returning || ($lastAdmin && $lastAdmin->id > $previous->id) || $previous->created_at->lt(now()->subMinutes(3));
+            if ($newTurn) {
+                $name = $ticket->user?->name ?? 'Tamu';
+                AdminNotifier::notify('bantuan',
+                    ($returning ? 'Pelanggan butuh bantuan lagi — ' : 'Pesan baru dari ').$name,
+                    Str::limit($text, 120).' (tiket '.$ticket->code.($ticket->user?->customer_code ? ' · '.$ticket->user->customer_code : '').')',
+                    route('admin.support.show', $ticket), $returning, $returning ? 'warning' : 'info');
             }
 
             return $out;

@@ -33,10 +33,16 @@ class FlightManifest
 
     /** Kolom template: [judul, lebar] */
     private const TEMPLATE_COLUMNS = [
-        ['No', 5], ['Sapaan (Tn/Ny/Nn/An/Inf)', 14], ['Nama Lengkap (sesuai paspor)', 34], ['Jenis Kelamin (L/P)', 12],
-        ['Tanggal Lahir (DD/MM/YYYY)', 16], ['Nomor Paspor', 16], ['Masa Berlaku Paspor (DD/MM/YYYY)', 18],
-        ['Kewarganegaraan', 16], ['NIK (opsional)', 20], ['Keterangan', 24],
+        ['No', 5], ['Sapaan', 12], ['Nama Lengkap (sesuai paspor)', 34], ['Jenis Kelamin', 14],
+        ['Tanggal Lahir (DD/MM/YYYY)', 16], ['Nomor Paspor', 16], ['Masa Berlaku Paspor (DD/MM/YYYY)', 20],
+        ['Kewarganegaraan', 17], ['NIK (opsional)', 20], ['Keterangan', 24],
     ];
+
+    /**
+     * Pilihan sapaan di template (dropdown) — bahasa sehari-hari, bukan singkatan maskapai (Tn/Ny/Nn/An/Inf).
+     * Anak = 2–11 tahun, Bayi = di bawah 2 tahun (maskapai membedakan tarif & kursinya).
+     */
+    public const SALUTATIONS = ['Bapak', 'Ibu', 'Abang', 'Kakak', 'Anak', 'Bayi'];
 
     /** Template Excel berisi baris bernomor sebanyak seat yang dipesan */
     public function template(FlightOrder $order): string
@@ -50,8 +56,9 @@ class FlightManifest
         $sheet->setCellValue('A2', trim(($f['airline'] ?? '').' '.($f['flight_number'] ?? '').' · '.($f['route'] ?? '').' · '.($f['depart'] ?? '')).' · '.$order->pax_count.' seat'
             .($order->bill_company ? ' · '.$order->bill_company : ''));
         $sheet->setCellValue('A3', 'Isi data sesuai paspor (huruf kapital). Format tanggal DD/MM/YYYY. Masa berlaku paspor minimal 6 bulan dari tanggal keberangkatan.');
+        $sheet->setCellValue('A4', 'Sapaan & Jenis Kelamin: klik sel lalu pilih dari daftar — Sapaan: '.implode(' / ', self::SALUTATIONS).' (Anak = 2–11 tahun, Bayi = di bawah 2 tahun).');
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $sheet->getStyle('A3')->getFont()->setItalic(true)->getColor()->setRGB('92400E');
+        $sheet->getStyle('A3:A4')->getFont()->setItalic(true)->getColor()->setRGB('92400E');
 
         $headerRow = 5;
         foreach (self::TEMPLATE_COLUMNS as $i => [$title, $width]) {
@@ -64,7 +71,7 @@ class FlightManifest
         $head->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
         $head->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0F5132');
         $head->getAlignment()->setWrapText(true)->setVertical('center');
-        $sheet->getRowDimension($headerRow)->setRowHeight(32);
+        $sheet->getRowDimension($headerRow)->setRowHeight(48); // judul kolom 2–3 baris tidak terpotong
 
         $first = $headerRow + 1;
         $end = $headerRow + max(1, $order->pax_count);
@@ -77,6 +84,9 @@ class FlightManifest
         $sheet->getStyle("G{$first}:G{$end}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
         $sheet->getStyle("F{$first}:F{$end}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
         $sheet->getStyle("I{$first}:I{$end}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        // Sapaan & jenis kelamin dipilih dari daftar (dropdown) agar tidak membingungkan
+        $this->dropdown($sheet, "B{$first}:B{$end}", self::SALUTATIONS, 'Pilih sapaan: '.implode(', ', self::SALUTATIONS).'. Anak = 2–11 tahun, Bayi = di bawah 2 tahun.');
+        $this->dropdown($sheet, "D{$first}:D{$end}", ['Laki-laki', 'Perempuan'], 'Pilih Laki-laki atau Perempuan.');
         $sheet->getStyle("A{$headerRow}:{$last}{$end}")->getBorders()->getAllBorders()->setBorderStyle('thin');
         $sheet->freezePane('A'.$first);
 
@@ -194,6 +204,19 @@ class FlightManifest
         return $map;
     }
 
+    /** Daftar pilihan (data validation) pada rentang sel; nilai lain tetap boleh diketik (hanya peringatan). */
+    private function dropdown($sheet, string $range, array $options, string $prompt): void
+    {
+        $v = $sheet->getCell(explode(':', $range)[0])->getDataValidation();
+        $v->setType(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::TYPE_LIST)
+            ->setErrorStyle(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::STYLE_INFORMATION)
+            ->setAllowBlank(true)->setShowDropDown(true)->setShowInputMessage(true)->setShowErrorMessage(true)
+            ->setPromptTitle('Pilih dari daftar')->setPrompt($prompt)
+            ->setErrorTitle('Di luar daftar')->setError('Sebaiknya pilih dari daftar: '.implode(', ', $options).'.')
+            ->setFormula1('"'.implode(',', $options).'"');
+        $v->setSqref($range);
+    }
+
     private function text($v): string
     {
         if (is_float($v) || is_int($v)) return sprintf('%.0f', $v);
@@ -209,8 +232,8 @@ class FlightManifest
             if (Str::startsWith($v, ['p', 'f', 'w'])) return 'P';
         }
         $t = Str::lower((string) $title);
-        if (Str::startsWith($t, ['tn', 'mr', 'bapak', 'mstr'])) return 'L';
-        if (Str::startsWith($t, ['ny', 'nn', 'mrs', 'ms', 'miss', 'ibu'])) return 'P';
+        if (Str::startsWith($t, ['tn', 'mr', 'bapak', 'pak', 'abang', 'bang', 'mstr'])) return 'L';
+        if (Str::startsWith($t, ['ny', 'nn', 'mrs', 'ms', 'miss', 'ibu', 'bu', 'kakak', 'kak'])) return 'P';
 
         return null;
     }

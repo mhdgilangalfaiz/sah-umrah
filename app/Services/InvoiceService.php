@@ -96,8 +96,7 @@ class InvoiceService
         }
         if ($existing) return $existing;
 
-        return Invoice::create([
-            'number' => Invoice::nextNumber('invoice'),
+        $attrs = [
             'type' => 'invoice',
             'invoiceable_type' => $payable->getMorphClass(),
             'invoiceable_id' => $payable->getKey(),
@@ -106,7 +105,18 @@ class InvoiceService
             'items' => $this->items($payable),
             'status' => 'belum_lunas',
             'issued_at' => now(),
-        ]);
+        ];
+
+        // Nomor urut dibaca lalu disimpan → dua pesanan (paket/tiket/visa berbeda) yang dibuat bersamaan bisa
+        // mendapat nomor yang sama dan salah satunya gagal (kolom number unik). Coba lagi dengan nomor berikutnya;
+        // tiap percobaan di savepoint sendiri agar transaksi pemanggil tetap utuh.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return \Illuminate\Support\Facades\DB::transaction(fn () => Invoice::create($attrs + ['number' => Invoice::nextNumber('invoice')]));
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                if ($attempt >= 5) throw $e;
+            }
+        }
     }
 
     /**

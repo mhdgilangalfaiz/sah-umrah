@@ -72,11 +72,17 @@ class VisaApplication extends Model implements Payable
         return now()->addHours((int) config('payment.expiry_hours', 24));
     }
 
-    public function applyPayment(Payment $payment): void
+    public function acceptsPayment(): bool
     {
-        $this->paid_amount = (int) $this->paid_amount + (int) $payment->amount;
+        return $this->status !== 'dibatalkan';
+    }
+
+    public function applyPayment(Payment $payment, ?int $amount = null): void
+    {
+        $this->paid_amount = (int) $this->paid_amount + ($amount ?? (int) $payment->amount);
         $this->save();
-        if ($this->outstandingAmount() <= 0) {
+        // hanya pengajuan yang masih menunggu pembayaran yang maju ke tahap berkas (tidak memundurkan tahap lain)
+        if ($this->outstandingAmount() <= 0 && $this->status === 'menunggu_pembayaran') {
             $this->transitionTo('menunggu_dokumen', 'Pembayaran lunas diterima. Silakan unggah berkas (zip/rar).');
         }
     }

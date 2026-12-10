@@ -227,6 +227,11 @@ class VisaController extends Controller
 
         $from = $visaApplication->status;
         $visaApplication->transitionTo($data['status'], $data['note'] ?? null, $request->user()->id);
+        if ($data['status'] === 'dibatalkan') {
+            // VA/QRIS yang masih aktif dinonaktifkan agar pengajuan yang dibatalkan tidak dibayar
+            $visaApplication->cancelPendingPayments('Pengajuan visa dibatalkan');
+            $visaApplication->invoices()->where('type', 'invoice')->where('status', 'belum_lunas')->update(['status' => 'batal']);
+        }
         Audit::log('visa.status', "Status visa {$visaApplication->code}: $from → {$data['status']}", $visaApplication, ['status' => $from], ['status' => $data['status']]);
 
         $label = VisaApplication::STATUSES[$data['status']];

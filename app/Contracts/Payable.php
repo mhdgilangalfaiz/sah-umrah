@@ -24,8 +24,18 @@ interface Payable
     /** Batas waktu VA/QRIS untuk pembayaran ini */
     public function paymentExpiry(): \Carbon\CarbonInterface;
 
-    /** Dipanggil (di dalam transaksi DB) setelah pembayaran dinyatakan sukses oleh webhook */
-    public function applyPayment(Payment $payment): void;
+    /**
+     * Apakah pesanan masih boleh MENERIMA dana masuk (pesanan masih hidup). Berbeda dengan canBePaid():
+     * VA yang dibuat saat pesanan aktif tetap sah dibayar meski batas waktunya baru saja lewat, tetapi
+     * dana untuk pesanan yang sudah batal/kedaluwarsa tidak boleh menghidupkan pesanan itu lagi.
+     */
+    public function acceptsPayment(): bool;
+
+    /**
+     * Dipanggil (di dalam transaksi DB) setelah pembayaran dinyatakan sukses.
+     * $amount = bagian yang dihitung ke pesanan (≤ sisa tagihan); null = seluruh nominal pembayaran.
+     */
+    public function applyPayment(Payment $payment, ?int $amount = null): void;
 
     public function payableLabel(): string;
 

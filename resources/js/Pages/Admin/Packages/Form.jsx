@@ -163,7 +163,8 @@ export default function Form({ package: p, types, categories = {}, airlines = []
 }
 
 function Departures({ pkg }) {
-    const form = useForm({ departure_date: '', return_date: '', quota: 45, status: 'open' });
+    const mandiri = pkg.category === 'mandiri';
+    const form = useForm({ departure_date: '', return_date: '', quota: mandiri ? 0 : 45, status: 'open' });
     const [edit, setEdit] = useState({});
     return (
         <Card title="Jadwal keberangkatan & kuota" pad={false}>
@@ -176,8 +177,8 @@ function Departures({ pkg }) {
                             <tr key={d.id}>
                                 <td>{e ? <input type="date" className="input py-1" value={e.departure_date} onChange={(x) => setEdit({ ...edit, [d.id]: { ...e, departure_date: x.target.value } })} /> : date(d.departure_date)}</td>
                                 <td>{e ? <input type="date" className="input py-1" value={e.return_date} onChange={(x) => setEdit({ ...edit, [d.id]: { ...e, return_date: x.target.value } })} /> : date(d.return_date)}</td>
-                                <td>{e ? <input type="number" className="input w-20 py-1" value={e.quota} onChange={(x) => setEdit({ ...edit, [d.id]: { ...e, quota: x.target.value } })} /> : d.quota}</td>
-                                <td>{d.booked}</td><td>{d.held}</td><td className="font-semibold">{d.remaining}</td>
+                                <td>{e ? <input type="number" className="input w-20 py-1" value={e.quota} onChange={(x) => setEdit({ ...edit, [d.id]: { ...e, quota: x.target.value } })} /> : d.unlimited ? 'Tanpa batas' : d.quota}</td>
+                                <td>{d.booked}</td><td>{d.held}</td><td className="font-semibold">{d.unlimited ? '∞' : d.remaining}</td>
                                 <td>{e ? <select className="input py-1" value={e.status} onChange={(x) => setEdit({ ...edit, [d.id]: { ...e, status: x.target.value } })}><option value="open">Dibuka</option><option value="closed">Ditutup</option><option value="departed">Berangkat</option></select> : <StatusBadge status={d.status} />}</td>
                                 <td className="whitespace-nowrap text-right">
                                     {e ? (
@@ -193,10 +194,10 @@ function Departures({ pkg }) {
                     })}
                 </tbody>
             </table></div>
-            <div className="grid gap-3 border-t border-slate-100 p-4 sm:grid-cols-[1fr_1fr_100px_auto] sm:items-end">
+            <div className="grid gap-3 border-t border-slate-100 p-4 sm:grid-cols-[1fr_1fr_120px_auto] sm:items-end">
                 <Input label="Tanggal berangkat" type="date" value={form.data.departure_date} onChange={(e) => form.setData('departure_date', e.target.value)} error={form.errors.departure_date} />
                 <Input label="Tanggal pulang" type="date" value={form.data.return_date} onChange={(e) => form.setData('return_date', e.target.value)} error={form.errors.return_date} />
-                <Input label="Kuota" type="number" value={form.data.quota} onChange={(e) => form.setData('quota', e.target.value)} error={form.errors.quota} />
+                <Input label="Kuota" type="number" min={0} value={form.data.quota} onChange={(e) => form.setData('quota', e.target.value)} error={form.errors.quota} hint={mandiri ? '0 = tanpa batas' : undefined} />
                 <button type="button" onClick={() => form.post(route('admin.departures.store', pkg.id), { preserveScroll: true, onSuccess: () => form.reset() })} className="btn-gold"><Plus className="h-4 w-4" />Tambah</button>
             </div>
         </Card>

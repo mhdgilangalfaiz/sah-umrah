@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Flight;
 use App\Models\FlightOrder;
 use App\Notifications\SystemNotification;
 use App\Services\BookingService;
@@ -23,12 +22,15 @@ class ExpireOrders extends Command
         $b = $bookings->releaseExpiredHolds();
 
         $f = 0;
-        FlightOrder::where('status', 'menunggu_pembayaran')->where('expires_at', '<', now())->each(function (FlightOrder $o) use (&$f) {
-            DB::transaction(function () use ($o) {
-                Flight::whereKey($o->flight_id)->lockForUpdate()->first()?->increment('seats_available', $o->pax_count);
-                $o->update(['status' => 'kedaluwarsa']);
-                $o->invoices()->where('status', 'belum_lunas')->update(['status' => 'batal']);
+        FlightOrder::where('status', 'menunggu_pembayaran')->where('expires_at', '<', now())->lazyById()->each(function (FlightOrder $o) use (&$f) {
+            // Diperiksa ulang di bawah kunci baris: DP yang masuk tepat saat cron berjalan tidak boleh ikut dikedaluwarsakan
+            $expired = DB::transaction(function () use ($o) {
+                $fresh = FlightOrder::lockForUpdate()->find($o->id);
+                if (! $fresh || $fresh->status !== 'menunggu_pembayaran' || ! $fresh->expires_at?->isPast()) return false;
+
+                return $fresh->cancelOrder('kedaluwarsa');
             });
+            if (! $expired) return;
             Audit::log('pesanan.kedaluwarsa', "Order tiket {$o->code} kedaluwarsa, kursi dikembalikan", $o, [], [], null);
             $o->user->notify(new SystemNotification('pesanan', 'Pesanan Tiket Kedaluwarsa — '.$o->code,
                 'Batas waktu pembayaran telah lewat. Silakan lakukan pencarian ulang.', route('flights.index'), 'Cari Tiket', true, false, 'warning'));

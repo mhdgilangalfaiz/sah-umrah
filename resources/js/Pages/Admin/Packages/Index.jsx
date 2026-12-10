@@ -24,7 +24,7 @@ export default function Index({ packages, filters, categories }) {
                                         <td className="capitalize">{p.type}</td>
                                         <td className="text-right">{rupiah(p.price_quad)}</td>
                                         <td className="text-right">{rupiah(p.min_deposit)}</td>
-                                        <td>{next ? <>{date(next.departure_date)}<span className="block text-xs text-slate-500">sisa {next.remaining}/{next.quota}</span></> : '-'}</td>
+                                        <td>{next ? <>{date(next.departure_date)}<span className="block text-xs text-slate-500">{next.unlimited ? 'tanpa batas kuota' : `sisa ${next.remaining}/${next.quota}`}</span></> : '-'}</td>
                                         <td className="space-x-1">{p.is_active ? <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-600/20">Aktif</Badge> : <Badge className="bg-slate-100 text-slate-500 ring-slate-300">Nonaktif</Badge>}{p.is_featured && <Badge className="bg-gold-50 text-gold-800 ring-gold-300">Unggulan</Badge>}</td>
                                         <td className="text-right">
                                             <Link href={route('admin.packages.edit', p.id)} className="btn-ghost btn-sm"><Pencil className="h-4 w-4" /></Link>

@@ -64,7 +64,8 @@ class Invoice extends Model
     {
         $prefix = ($type === 'kwitansi' ? 'KWT' : 'INV').'/SAH/'.now()->format('Y/m').'/';
         // Nomor revisi (…/0003-R1) memakai nomor induk yang sama → abaikan saat mencari urutan berikutnya
-        $last = static::where('number', 'like', $prefix.'%')->where('number', 'not like', '%-R%')->orderByDesc('id')->value('number');
+        // locking read: selalu membaca nomor terbaru yang sudah di-commit (bukan snapshot lama transaksi berjalan)
+        $last = static::where('number', 'like', $prefix.'%')->where('number', 'not like', '%-R%')->orderByDesc('id')->lockForUpdate()->value('number');
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
         return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);

@@ -115,7 +115,7 @@ export default function Dashboard({ stats, chart, departures, recentPayments, al
                                     return (
                                         <li key={d.id} className="flex items-center gap-3">
                                             <span className={cn('w-14 shrink-0 rounded-lg py-1 text-center text-xs font-bold', cls)}>{label}</span>
-                                            <div className="min-w-0"><p className="truncate text-sm font-semibold">{d.package}</p><p className="text-xs text-neutral-600">{date(d.date)} · {d.booked}/{d.quota} jamaah</p></div>
+                                            <div className="min-w-0"><p className="truncate text-sm font-semibold">{d.package}</p><p className="text-xs text-neutral-600">{date(d.date)} · {d.unlimited ? `${d.booked} jamaah` : `${d.booked}/${d.quota} jamaah`}</p></div>
                                         </li>
                                     );
                                 })}

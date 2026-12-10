@@ -35,7 +35,7 @@ class DepartureController extends Controller
                     'departure_date' => $d->departure_date->format('Y-m-d'), 'return_date' => $d->return_date->format('Y-m-d'),
                     'days_left' => $days,
                     'urgency' => match (true) { $days < 0 => 'past', $days <= 1 => 'h1', $days <= 7 => 'h7', $days <= 30 => 'h30', default => 'normal' },
-                    'quota' => $d->quota, 'booked' => $d->booked, 'held' => $d->held, 'remaining' => $d->remaining,
+                    'quota' => $d->quota, 'booked' => $d->booked, 'held' => $d->held, 'remaining' => $d->remaining, 'unlimited' => $d->unlimited,
                     'status' => $d->status, 'active_bookings' => $d->active_bookings, 'unpaid' => $unpaid,
                 ];
             }),

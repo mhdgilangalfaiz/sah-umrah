@@ -27,7 +27,7 @@ class RefundController extends Controller
         $eligible = collect()
             ->concat(Booking::with('passengers')->where('user_id', $uid)->where('paid_amount', '>', 0)->whereNotIn('status', ['dibatalkan', 'refund', 'selesai', 'kedaluwarsa'])->get()->map(fn ($o) => ['type' => 'booking', 'code' => $o->code, 'label' => 'Umrah '.$o->code, 'paid' => $o->paid_amount,
                 'total' => $o->total_amount, 'passengers' => $o->passengers->map(fn ($p) => ['id' => $p->id, 'name' => $p->full_name, 'price' => (int) ($p->price ?? $o->unit_price)])->values()]))
-            ->concat(FlightOrder::where('user_id', $uid)->where('paid_amount', '>', 0)->whereNotIn('status', ['dibatalkan'])->get()->map(fn ($o) => ['type' => 'flight', 'code' => $o->code, 'label' => 'Tiket '.$o->code, 'paid' => $o->paid_amount]))
+            ->concat(FlightOrder::where('user_id', $uid)->where('paid_amount', '>', 0)->whereNotIn('status', FlightOrder::CLOSED)->get()->map(fn ($o) => ['type' => 'flight', 'code' => $o->code, 'label' => 'Tiket '.$o->code, 'paid' => $o->paid_amount]))
             ->concat(VisaApplication::where('user_id', $uid)->where('paid_amount', '>', 0)->whereNotIn('status', ['terbit', 'dibatalkan'])->get()->map(fn ($o) => ['type' => 'visa', 'code' => $o->code, 'label' => 'Visa '.$o->code, 'paid' => $o->paid_amount]));
 
         return Inertia::render('Customer/Refunds', [
@@ -75,8 +75,13 @@ class RefundController extends Controller
             }
             $data['passenger_ids'] = $ids->all();
         }
-        if ($data['amount'] > $order->paid_amount) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['amount' => 'Nominal melebihi jumlah yang telah dibayar (Rp'.number_format($order->paid_amount, 0, ',', '.').').']);
+        // Pesanan yang sudah dibatalkan / di-refund tidak bisa diajukan lagi
+        $available = Refund::availableFor($order);
+        if ($available <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['order_code' => 'Pesanan '.$order->code.' sudah dibatalkan atau dananya sudah dikembalikan, sehingga tidak dapat diajukan pengembalian dana lagi.']);
+        }
+        if ($data['amount'] > $available) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['amount' => 'Nominal melebihi jumlah yang telah dibayar (Rp'.number_format($available, 0, ',', '.').').']);
         }
         // hanya pengajuan yang belum diputuskan admin yang menghalangi; refund "disetujui" tinggal ditransfer admin
         if ($pending = $order->refunds()->where('status', 'diajukan')->first()) {

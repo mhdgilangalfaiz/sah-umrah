@@ -36,7 +36,7 @@ class DashboardController extends Controller
             ->whereBetween('departure_date', [today(), today()->addDays(45)])->orderBy('departure_date')->get()
             ->map(fn ($d) => [
                 'id' => $d->id, 'package' => $d->package->name, 'date' => $d->departure_date->format('Y-m-d'),
-                'days_left' => (int) today()->diffInDays($d->departure_date), 'booked' => $d->booked, 'quota' => $d->quota, 'remaining' => $d->remaining,
+                'days_left' => (int) today()->diffInDays($d->departure_date), 'booked' => $d->booked, 'quota' => $d->quota, 'remaining' => $d->remaining, 'unlimited' => $d->unlimited,
             ]);
 
         return Inertia::render('Admin/Dashboard', [
@@ -51,7 +51,7 @@ class DashboardController extends Controller
                 'pending_payments' => Payment::where('status', 'menunggu_pembayaran')->where('expires_at', '>', now())->count(),
                 'outstanding' => (int) Booking::whereIn('status', ['cicilan_berjalan', 'menunggu_pembayaran'])->selectRaw('SUM(total_amount - paid_amount) as s')->value('s'),
                 'overdue' => Booking::where('status', 'cicilan_berjalan')->where('payment_deadline', '<', today())->count(),
-                'quota_remaining' => (int) PackageDeparture::where('status', 'open')->where('departure_date', '>', today())->get()->sum('remaining'),
+                'quota_remaining' => (int) PackageDeparture::where('status', 'open')->where('quota', '>', 0)->where('departure_date', '>', today())->get()->sum('remaining'),
             ],
             'chart' => $chart,
             'departures' => $departures,

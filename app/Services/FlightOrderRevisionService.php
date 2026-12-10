@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
  */
 class FlightOrderRevisionService
 {
-    public const CLOSED = ['dibatalkan', 'kedaluwarsa'];
+    public const CLOSED = FlightOrder::CLOSED;
 
     public function __construct(private InvoiceService $invoices, private PaymentService $payments) {}
 

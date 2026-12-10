@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Clock, Download, FileSpreadsheet, Lock, Ticket, Upload } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
+import ClosureNotice from '@/Components/ClosureNotice';
 import { FlightCard } from '@/Components/Cards';
 import { Card, DefList, PageHeader, StatusBadge, Stepper } from '@/Components/ui';
 import { dateTime, rupiah } from '@/lib/format';
@@ -11,8 +12,21 @@ import { dateTime, rupiah } from '@/lib/format';
  * Tiap langkah hanya menampilkan kartu tindakannya sendiri, paling atas (tidak perlu menggulir mencarinya):
  * langkah 2 = pilih Bayar DP atau Bayar Lunas, langkah 3 = cicilan, langkah 4 = unggah manifest, langkah 5 = e-ticket.
  */
-export default function FlightOrderShow({ order: o, payments, documents, payBox, flightDetails, revisionNote, billTo, deposit, manifest }) {
-    const closed = ['dibatalkan', 'kedaluwarsa'].includes(o.status);
+export default function FlightOrderShow({ order: o, payments, documents, payBox, flightDetails, revisionNote, billTo, deposit, manifest, closure }) {
+    // Pesanan dibatalkan / di-refund / kedaluwarsa: berhenti di sini dengan keterangan akhir (tanpa langkah & tindakan)
+    if (closure) {
+        const f = flightDetails ?? { airline: o.flight.airline, route: o.flight.route_label };
+        return (
+            <CustomerLayout title={o.code}>
+                <PageHeader back={route('customer.flight-orders.index')} title="Pesanan Tiket" subtitle={`${o.code} · ${dateTime(o.created_at)}`} actions={<StatusBadge status={o.status} label={closure.label} />} />
+                <ClosureNotice closure={closure} />
+                <Card title="Ringkasan pesanan">
+                    <DefList items={[['Penerbangan', [f.airline, f.flight_number, f.route].filter(Boolean).join(' · ')], ['Jumlah seat', `${o.pax_count} seat`], ['Total pesanan', rupiah(o.total_amount)], ['Dibayar', rupiah(o.paid_amount)]]} />
+                </Card>
+            </CustomerLayout>
+        );
+    }
+    const closed = false;
     const step = { menunggu_pembayaran: 1, cicilan_berjalan: 2, dibayar: manifest.uploaded_at ? 4 : 3, tiket_terbit: 4 }[o.status] ?? 1;
     const outstanding = Math.max(0, Number(o.total_amount) - Number(o.paid_amount));
     const paying = payBox.can_pay && payBox.outstanding > 0;

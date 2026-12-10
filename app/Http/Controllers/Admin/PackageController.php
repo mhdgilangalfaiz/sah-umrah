@@ -128,14 +128,24 @@ class PackageController extends Controller
         return [
             'departure_date' => 'required|date|after:today',
             'return_date' => 'required|date|after:departure_date',
-            'quota' => 'required|integer|min:1|max:1000',
+            'quota' => 'required|integer|min:0|max:1000', // 0 = tanpa batas (khusus Umrah Mandiri)
             'status' => 'required|in:open,closed,departed',
         ];
     }
 
+    /** Kuota 0 (tanpa batas) hanya untuk Umrah Mandiri — paket grup wajib punya kuota rombongan. */
+    private function guardUnlimitedQuota(Package $package, int $quota): void
+    {
+        if ($quota === 0 && $package->category !== 'mandiri') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['quota' => 'Kuota 0 (tanpa batas) hanya untuk paket Umrah Mandiri. Paket grup wajib diisi minimal 1.']);
+        }
+    }
+
     public function storeDeparture(Request $request, Package $package)
     {
-        $d = $package->departures()->create($request->validate($this->departureRules()));
+        $data = $request->validate($this->departureRules());
+        $this->guardUnlimitedQuota($package, (int) $data['quota']);
+        $d = $package->departures()->create($data);
         Audit::log('keberangkatan.tambah', "Menambah jadwal {$d->departure_date->format('d/m/Y')} (kuota {$d->quota}) untuk {$package->name}", $d);
 
         return back()->with('success', 'Jadwal keberangkatan ditambahkan.');
@@ -146,7 +156,8 @@ class PackageController extends Controller
         $rules = $this->departureRules();
         $rules['departure_date'] = 'required|date';
         $data = $request->validate($rules);
-        abort_if($data['quota'] < $departure->booked + $departure->held, 422, 'Kuota tidak boleh lebih kecil dari kursi terisi/ditahan ('.($departure->booked + $departure->held).').');
+        $this->guardUnlimitedQuota($departure->package, (int) $data['quota']);
+        abort_if($data['quota'] > 0 && $data['quota'] < $departure->booked + $departure->held, 422, 'Kuota tidak boleh lebih kecil dari kursi terisi/ditahan ('.($departure->booked + $departure->held).').');
         $departure->update($data);
         Audit::changes('keberangkatan.ubah', 'Mengubah jadwal/kuota keberangkatan #'.$departure->id, $departure);
 

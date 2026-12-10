@@ -113,7 +113,8 @@ class ProfileController extends Controller
         $request->validate(['password' => ['required', 'current_password']]);
         $user = $request->user();
         abort_if($user->isAdmin(), 403, 'Akun admin tidak dapat dihapus sendiri.');
-        abort_if($user->bookings()->exists() || $user->payments()->exists(), 422, 'Akun yang memiliki riwayat transaksi tidak dapat dihapus. Hubungi kami melalui pusat bantuan.');
+        // pesanan tiket/visa juga terikat ke akun (foreign key) → menghapus akun seperti ini gagal dengan error 500
+        abort_if($user->bookings()->exists() || $user->flightOrders()->exists() || $user->visaApplications()->exists() || $user->payments()->exists(), 422, 'Akun yang memiliki riwayat transaksi tidak dapat dihapus. Hubungi kami melalui pusat bantuan.');
 
         Audit::log('akun.hapus', 'Menghapus akun '.$user->email, $user);
         Auth::logout();

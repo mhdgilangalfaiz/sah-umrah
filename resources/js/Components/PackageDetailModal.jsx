@@ -85,7 +85,7 @@ export default function PackageDetailModal({ p, onClose }) {
                                     {deps.map((d) => (
                                         <span key={d.id} className={cx('rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1', d.remaining > 0 ? 'bg-white text-slate-700 ring-slate-200' : 'bg-slate-100 text-slate-400 line-through ring-slate-200')}>
                                             {date(d.departure_date, { day: '2-digit', month: 'short', year: 'numeric' })}
-                                            {d.remaining > 0 && <span className={cx('ml-1.5', d.remaining <= 10 ? 'text-red-600' : 'text-brand-700')}>· sisa {d.remaining}</span>}
+                                            {d.remaining > 0 && !d.unlimited && <span className={cx('ml-1.5', d.remaining <= 10 ? 'text-red-600' : 'text-brand-700')}>· sisa {d.remaining}</span>}
                                         </span>
                                     ))}
                                 </div>

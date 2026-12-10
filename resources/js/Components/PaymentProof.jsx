@@ -4,19 +4,60 @@ import { useState } from 'react';
 import { rupiah } from '@/lib/format';
 
 /**
- * Langkah setelah pembayaran berhasil: unggah bukti pembayaran (resi, struk, tangkapan layar, atau catatan pembayaran lain)
- * sebagai arsip perusahaan. Bisa diganti kapan saja.
+ * Bukti pembayaran (resi, struk, tangkapan layar). VA/QRIS sudah dikonfirmasi otomatis oleh payment gateway,
+ * jadi unggahan bersifat opsional (ditampilkan ringkas). Bisa diganti kapan saja.
  */
 export function ProofUpload({ payment }) {
     const has = Boolean(payment.proof_url);
-    const [open, setOpen] = useState(!has);
-    const form = useForm({ file: null, note: payment.proof_note ?? '' });
+    const optional = payment.method !== 'tunai';
+    const [open, setOpen] = useState(!has && !optional);
 
+    if (!has && optional) {
+        return (
+            <div className="rounded-2xl bg-emerald-50 p-4 text-left ring-1 ring-emerald-200">
+                <div className="flex items-start gap-3">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-emerald-900">Pembayaran terverifikasi otomatis</p>
+                        <p className="mt-0.5 text-sm text-emerald-800">Pembayaran via {payment.method_label} sudah dikonfirmasi sistem. Anda <b>tidak perlu</b> mengunggah bukti pembayaran.</p>
+                        {!open && <button type="button" onClick={() => setOpen(true)} className="btn-ghost btn-sm mt-2 !px-0 text-emerald-800 underline">Tetap ingin menyimpan bukti? (opsional)</button>}
+                    </div>
+                </div>
+                {open && <ProofForm payment={payment} onDone={() => setOpen(false)} onCancel={() => setOpen(false)} />}
+            </div>
+        );
+    }
+
+    return <ProofCard payment={payment} has={has} open={open} setOpen={setOpen} />;
+}
+
+function ProofForm({ payment, onDone, onCancel }) {
+    const form = useForm({ file: null, note: payment.proof_note ?? '' });
     const submit = (e) => {
         e.preventDefault();
-        form.post(route('payments.proof.store', payment.code), { forceFormData: true, preserveScroll: true, onSuccess: () => { form.setData('file', null); setOpen(false); } });
+        form.post(route('payments.proof.store', payment.code), { forceFormData: true, preserveScroll: true, onSuccess: () => { form.setData('file', null); onDone(); } });
     };
+    return (
+        <form onSubmit={submit} className="mt-4 space-y-3 border-t border-black/5 pt-4">
+            <div>
+                <label className="label">File bukti (JPG, PNG, WEBP, PDF · maks. 5 MB)</label>
+                <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => form.setData('file', e.target.files[0])} className="text-sm" />
+                {form.errors.file && <p className="error">{form.errors.file}</p>}
+            </div>
+            <div>
+                <label className="label">Catatan (opsional)</label>
+                <textarea rows={2} className="input" placeholder="mis. Transfer dari rekening a.n. Budi, no. referensi 123456" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+                {form.errors.note && <p className="error">{form.errors.note}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+                <button disabled={form.processing || !form.data.file} className="btn-primary"><Upload className="h-4 w-4" />{form.processing ? 'Mengunggah…' : 'Unggah Bukti'}</button>
+                {onCancel && <button type="button" onClick={onCancel} className="btn-ghost">Batal</button>}
+            </div>
+        </form>
+    );
+}
 
+function ProofCard({ payment, has, open, setOpen }) {
     return (
         <div className={`rounded-2xl p-4 text-left ring-1 ${has ? 'bg-emerald-50 ring-emerald-200' : 'bg-amber-50 ring-amber-200'}`}>
             <div className="flex items-start gap-3">
@@ -39,24 +80,7 @@ export function ProofUpload({ payment }) {
                 </div>
             </div>
 
-            {open && (
-                <form onSubmit={submit} className="mt-4 space-y-3 border-t border-black/5 pt-4">
-                    <div>
-                        <label className="label">File bukti (JPG, PNG, WEBP, PDF · maks. 5 MB)</label>
-                        <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => form.setData('file', e.target.files[0])} className="text-sm" />
-                        {form.errors.file && <p className="error">{form.errors.file}</p>}
-                    </div>
-                    <div>
-                        <label className="label">Catatan (opsional)</label>
-                        <textarea rows={2} className="input" placeholder="mis. Transfer dari rekening a.n. Budi, no. referensi 123456" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
-                        {form.errors.note && <p className="error">{form.errors.note}</p>}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <button disabled={form.processing || !form.data.file} className="btn-primary"><Upload className="h-4 w-4" />{form.processing ? 'Mengunggah…' : 'Unggah Bukti'}</button>
-                        {has && <button type="button" onClick={() => setOpen(false)} className="btn-ghost">Batal</button>}
-                    </div>
-                </form>
-            )}
+            {open && <ProofForm payment={payment} onDone={() => setOpen(false)} onCancel={has ? () => setOpen(false) : null} />}
         </div>
     );
 }

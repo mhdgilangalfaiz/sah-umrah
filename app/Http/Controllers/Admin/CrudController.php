@@ -140,7 +140,7 @@ class CrudController extends Controller
             }
             if ($f['type'] === 'checkbox') $data[$f['name']] = $request->boolean($f['name']);
             if ($f['type'] === 'list') $data[$f['name']] = array_values(array_filter($data[$f['name']] ?? [], fn ($v) => trim($v) !== ''));
-            if ($f['type'] === 'richtext') $data[$f['name']] = strip_tags($data[$f['name']], '<p><br><b><strong><i><em><ul><ol><li><h2><h3><h4><blockquote><a><img>');
+            if ($f['type'] === 'richtext') $data[$f['name']] = \App\Support\SafeHtml::clean($data[$f['name']], '<p><br><b><strong><i><em><ul><ol><li><h2><h3><h4><blockquote><a><img>');
         }
 
         return $data;

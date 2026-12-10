@@ -50,10 +50,11 @@ class Payment extends Model
         return $this->proof_path ? route('payments.proof', $this->code) : null;
     }
 
-    /** Pembayaran sukses yang belum dilengkapi bukti pembayaran */
+    /** Pembayaran sukses yang masih perlu dilengkapi bukti pembayaran */
     public function getNeedsProofAttribute(): bool
     {
-        return $this->status === 'dibayar' && ! $this->proof_path;
+        // VA/QRIS dikonfirmasi otomatis oleh payment gateway → tidak perlu bukti. Hanya tunai yang wajib ada kwitansinya.
+        return $this->status === 'dibayar' && $this->method === 'tunai' && ! $this->proof_path;
     }
 
     public function payable() { return $this->morphTo(); }

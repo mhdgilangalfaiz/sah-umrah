@@ -11,3 +11,8 @@ Schedule::command('reminders:installments')->dailyAt('08:00')->timezone('Asia/Ja
 Schedule::command('reminders:departures')->dailyAt('07:00')->timezone('Asia/Jakarta');
 Schedule::command('finance:verify-integrity')->everyFifteenMinutes();
 Schedule::command('queue:prune-failed --hours=168')->daily();
+
+// Antrean email/WhatsApp notifikasi (QUEUE_CONNECTION=database). Tanpa worker, email tertahan di tabel jobs.
+// Di server yang hanya punya cron schedule:run, antrean tetap terkirim tiap menit. Bila ada supervisor
+// `php artisan queue:work` yang berjalan terus, baris ini aman (worker berhenti sendiri saat antrean kosong).
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=55')->everyMinute()->withoutOverlapping()->runInBackground();

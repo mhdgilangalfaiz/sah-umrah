@@ -113,14 +113,25 @@ class BookingService
         Booking::where('status', 'menunggu_pembayaran')->where('seats_confirmed', false)
             ->where('hold_expires_at', '<', now())
             ->whereDoesntHave('payments', fn ($q) => $q->where('status', 'menunggu_verifikasi')) // kwitansi tunai sedang diverifikasi
-            ->each(function (Booking $b) use (&$count) {
-                DB::transaction(function () use ($b) {
-                    $dep = PackageDeparture::lockForUpdate()->find($b->package_departure_id);
-                    $dep->held = max(0, $dep->held - $b->pax_count);
+            ->lazyById()->each(function (Booking $b) use (&$count) {
+                // Diperiksa ulang di bawah kunci baris: deposit yang masuk tepat saat cron berjalan sudah mengonfirmasi
+                // kursi — booking itu tidak boleh ikut dikedaluwarsakan (kursi terkurangi dua kali & status lunas tertimpa)
+                $released = DB::transaction(function () use ($b) {
+                    $fresh = Booking::lockForUpdate()->find($b->id);
+                    if (! $fresh || $fresh->status !== 'menunggu_pembayaran' || $fresh->seats_confirmed || ! $fresh->hold_expires_at?->isPast()
+                        || $fresh->payments()->where('status', 'menunggu_verifikasi')->exists()) {
+                        return false;
+                    }
+                    $dep = PackageDeparture::lockForUpdate()->find($fresh->package_departure_id);
+                    $dep->held = max(0, $dep->held - $fresh->pax_count);
                     $dep->save();
-                    $b->update(['status' => 'kedaluwarsa', 'hold_expires_at' => null]);
-                    $b->invoices()->where('status', 'belum_lunas')->update(['status' => 'batal']);
+                    $fresh->update(['status' => 'kedaluwarsa', 'hold_expires_at' => null]);
+                    $fresh->invoices()->where('status', 'belum_lunas')->update(['status' => 'batal']);
+                    $fresh->cancelPendingPayments('Batas tahan kursi lewat');
+
+                    return true;
                 });
+                if (! $released) return;
                 Audit::log('pesanan.kedaluwarsa', "Booking {$b->code} kedaluwarsa, {$b->pax_count} kursi dilepas", $b, [], [], null);
                 $b->user->notify(new SystemNotification('pesanan', 'Pesanan Kedaluwarsa — '.$b->code,
                     'Batas waktu pembayaran deposit telah lewat sehingga kursi dilepas. Silakan buat pesanan baru bila masih berminat.',
@@ -341,18 +352,23 @@ class BookingService
     public function cancel(Booking $booking, string $reason, ?User $by = null, string $status = 'dibatalkan'): void
     {
         DB::transaction(function () use ($booking, $reason, $status) {
-            $dep = PackageDeparture::lockForUpdate()->find($booking->package_departure_id);
-            if ($booking->seats_confirmed) {
-                $dep->booked = max(0, $dep->booked - $booking->pax_count);
-            } elseif ($booking->status === 'menunggu_pembayaran') {
-                $dep->held = max(0, $dep->held - $booking->pax_count);
+            // Data terbaru di bawah kunci: klik ganda / dua admin bersamaan tidak boleh melepas kursi dua kali,
+            // dan pembayaran yang baru masuk (kursi terkonfirmasi) ikut terhitung.
+            $fresh = Booking::lockForUpdate()->findOrFail($booking->id);
+            if (! $fresh->acceptsPayment()) {
+                throw ValidationException::withMessages(['reason' => 'Pesanan sudah ditutup.']);
+            }
+            $dep = PackageDeparture::lockForUpdate()->find($fresh->package_departure_id);
+            if ($fresh->seats_confirmed) {
+                $dep->booked = max(0, $dep->booked - $fresh->pax_count);
+            } else {
+                $dep->held = max(0, $dep->held - $fresh->pax_count);
             }
             $dep->save();
-            $booking->update(['status' => $status, 'cancelled_at' => now(), 'cancel_reason' => $reason, 'hold_expires_at' => null]);
-            $booking->invoices()->where('type', 'invoice')->where('status', 'belum_lunas')->update(['status' => 'batal']);
-            foreach ($booking->payments()->where('status', 'menunggu_pembayaran')->get() as $p) {
-                app(\App\Services\Payment\PaymentService::class)->cancel($p, 'Pesanan dibatalkan');
-            }
+            $fresh->update(['status' => $status, 'cancelled_at' => now(), 'cancel_reason' => $reason, 'hold_expires_at' => null]);
+            $fresh->invoices()->where('type', 'invoice')->where('status', 'belum_lunas')->update(['status' => 'batal']);
+            $fresh->cancelPendingPayments('Pesanan dibatalkan');
+            $booking->setRawAttributes($fresh->getAttributes(), true);
         });
         Audit::log('pesanan.dibatalkan', "Booking {$booking->code} dibatalkan: $reason", $booking, [], [], $by);
     }

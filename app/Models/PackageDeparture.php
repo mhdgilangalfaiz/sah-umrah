@@ -8,7 +8,13 @@ class PackageDeparture extends Model
 {
     protected $fillable = ['package_id', 'departure_date', 'return_date', 'quota', 'booked', 'held', 'status'];
 
-    protected $appends = ['remaining'];
+    protected $appends = ['remaining', 'unlimited'];
+
+    /**
+     * Kuota 0 = tanpa batas (Umrah Mandiri: jumlah jamaah tergantung keluarga/tim pemesan).
+     * Sisa kursi dilaporkan sebagai angka besar agar pengecekan kuota tetap lolos; tampilan memakai flag "unlimited".
+     */
+    public const UNLIMITED_SEATS = 999;
 
     protected $attributes = ['booked' => 0, 'held' => 0, 'status' => 'open'];
 
@@ -21,8 +27,15 @@ class PackageDeparture extends Model
     }
 
     /** Sisa kuota real-time = kuota − kursi terkonfirmasi − kursi yang sedang ditahan */
+    public function getUnlimitedAttribute(): bool
+    {
+        return (int) $this->quota === 0;
+    }
+
     public function getRemainingAttribute(): int
     {
+        if ($this->unlimited) return self::UNLIMITED_SEATS;
+
         return max(0, (int) $this->quota - (int) $this->booked - (int) $this->held);
     }
 
