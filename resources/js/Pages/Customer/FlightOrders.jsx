@@ -18,7 +18,7 @@ export default function FlightOrders({ orders }) {
                                     <p className="text-xs text-slate-500">{o.code} · {dateTime(o.flight.depart_at)} · {o.pax_count} seat{o.bill_company && ` · ${o.bill_company}`}{o.pnr && ` · PNR ${o.pnr}`}</p>
                                     {o.closure?.refund && <p className="mt-1 text-xs font-medium text-violet-700">{o.closure.refund.status === 'selesai' ? `Dana ${rupiah(o.closure.refund.amount)} sudah dikembalikan ke rekening Anda (${o.closure.refund.transferred_at})` : `Pengembalian dana ${rupiah(o.closure.refund.amount)} sedang diproses`}</p>}
                                 </div>
-                                <div className="text-right"><p className="font-semibold">{rupiah(o.total_amount)}</p><StatusBadge status={o.status} label={o.closure?.label} /></div>
+                                <div className="text-right"><p className="font-semibold">{rupiah(o.total_amount)}</p><StatusBadge status={o.status} label={o.closure?.label} />{o.overdue && <span className="mt-1 block text-xs font-bold text-red-600">⚠ Terlambat bayar</span>}</div>
                             </Link>
                         ))}
                     </div>

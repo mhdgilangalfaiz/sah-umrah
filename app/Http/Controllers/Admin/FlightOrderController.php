@@ -26,6 +26,7 @@ class FlightOrderController extends Controller
             'orders' => FlightOrder::with('user:id,name,customer_code', 'flight')
                 ->addSelect(['flight_orders.*', 'invoice_number' => $invoiceNo])
                 ->when($request->status, fn ($q, $s) => $q->where('status', $s))
+                ->when($request->boolean('terlambat'), fn ($q) => $q->overdue())
                 ->when($request->q, fn ($q, $s) => $q->where(fn ($w) => $w->where('code', 'like', "%$s%")->orWhere('bill_company', 'like', "%$s%")->orWhere('bill_name', 'like', "%$s%")
                     ->orWhereHas('invoices', fn ($i) => $i->where('number', 'like', "%$s%"))))
                 ->orderByDesc('invoice_number')->latest('id')
@@ -38,8 +39,9 @@ class FlightOrderController extends Controller
                     'schedule' => implode('/', array_filter([$day($o->flight?->depart_at), $day($o->flight?->return_depart_at)])),
                     'pax_count' => $o->pax_count, 'total_amount' => (int) $o->total_amount, 'outstanding' => $o->outstandingAmount(),
                     'status' => $o->status,
+                    'overdue' => $o->isOverdue(), 'settlement_due_at' => $o->settlement_due_at?->format('Y-m-d'),
                 ]),
-            'filters' => $request->only('status', 'q'),
+            'filters' => $request->only('status', 'q', 'terlambat'),
         ]);
     }
 
@@ -51,6 +53,7 @@ class FlightOrderController extends Controller
         return Inertia::render('Admin/FlightOrders/Show', [
             'order' => $flightOrder,
             'outstanding' => $flightOrder->outstandingAmount(),
+            'overdue' => $flightOrder->isOverdue(),
             'flightDetails' => $flightOrder->flightDetails(),
             // Baris tambahan (biaya/potongan) invoice yang berlaku → dipakai sebagai isian awal form revisi
             'extras' => array_values(array_slice($active?->items ?? [], 1)),
@@ -59,7 +62,8 @@ class FlightOrderController extends Controller
             'terms' => $flightOrder->invoiceTerms(),
             'defaultTerms' => \App\Support\InvoiceTerms::FLIGHT_DEFAULT,
             'seatsAvailable' => (int) $flightOrder->flight->seats_available,
-            'invoices' => $flightOrder->invoices->where('type', 'invoice')->values()->map(fn ($i) => [
+            // pesanan induk dipasang langsung → label status invoice revisi tidak memuat ulang pesanan per baris (N+1)
+            'invoices' => $flightOrder->invoices->where('type', 'invoice')->values()->each->setRelation('invoiceable', $flightOrder)->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'status' => $i->display_status, 'amount' => $i->amount,
                 'revision' => $i->revision, 'notes' => $i->notes, 'by' => $i->reviser?->name,
                 'issued_at' => $i->issued_at->format('d/m/Y H:i'),
@@ -152,6 +156,12 @@ class FlightOrderController extends Controller
     public function issue(Request $request, FlightOrder $flightOrder)
     {
         abort_unless(in_array($flightOrder->status, ['dibayar', 'tiket_terbit'], true), 422, 'E-ticket hanya dapat diterbitkan setelah pembayaran lunas.');
+        // data penumpang harus sudah diperiksa & diterima admin agar e-ticket tidak terbit dengan nama yang salah
+        if (! $flightOrder->manifest_accepted_at) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['pnr' => $flightOrder->manifest_uploaded_at
+                ? 'Terima manifest penumpang terlebih dahulu sebelum menerbitkan e-ticket.'
+                : 'Manifest penumpang belum diunggah pembeli. E-ticket dapat diterbitkan setelah manifest diunggah dan diterima.']);
+        }
         $data = $request->validate(['pnr' => 'required|string|max:20', 'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png']);
 
         $doc = FileStorage::storeDocument($request->file('file'), $flightOrder->user, 'eticket', [

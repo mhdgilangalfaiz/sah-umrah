@@ -54,6 +54,9 @@ class CashPaymentService
                 'proof_note' => $note,
                 'proof_uploaded_at' => now(),
             ]);
+            // VA/QRIS yang masih aktif dinonaktifkan agar dana yang sama tidak terbayar dua kali
+            $payable->payments()->where('status', 'menunggu_pembayaran')->get()
+                ->each(fn (Payment $p) => $this->payments->cancel($p, 'Diganti pembayaran tunai'));
             Audit::log('pembayaran.tunai_diajukan', "Pembayaran tunai {$payment->code} Rp".number_format($amount, 0, ',', '.')." untuk {$payable->code} menunggu verifikasi", $payment);
 
             return $payment;

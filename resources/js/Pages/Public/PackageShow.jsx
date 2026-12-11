@@ -165,7 +165,7 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                                     <p className="rounded-lg bg-sand-100 p-2 text-xs text-slate-600">Nominal cicilan bebas (min. {rupiah(payment.min_installment)}) — wajib lunas H-{payment.settlement_days} sebelum keberangkatan ({dep && date(new Date(new Date(dep.departure_date).getTime() - payment.settlement_days * 864e5))}).</p>
                                 </div>
                             ) : (
-                                <p className="mt-2 text-sm text-amber-700">Keberangkatan sudah dekat — hanya tersedia pembayaran lunas.</p>
+                                <p className="mt-2 text-sm text-amber-700">Keberangkatan sudah dekat — hanya tersedia pembayaran lunas, karena pelunasan wajib paling lambat H-{payment.settlement_days} sebelum keberangkatan.</p>
                             )}
                         </div>
                         <div className="card flex items-center gap-3 p-4 text-sm text-slate-600">{p.airline_logo ? <img src={p.airline_logo} alt={p.airline} className="h-8 w-auto max-w-[120px] object-contain" /> : <Plane className="h-5 w-5 text-gold-500" />}{p.airline} · berangkat dari {p.departure_city}</div>

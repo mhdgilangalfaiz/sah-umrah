@@ -22,7 +22,7 @@ class BookingController extends Controller
             ->when($request->q, fn ($q, $s) => $q->where(fn ($w) => $w->where('code', 'like', "%$s%")
                 ->orWhereHas('invoices', fn ($i) => $i->where('number', 'like', "%$s%"))
                 ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%$s%")->orWhere('customer_code', 'like', "%$s%"))))
-            ->when($request->boolean('terlambat'), fn ($q) => $q->where('status', 'cicilan_berjalan')->where('payment_deadline', '<', today()))
+            ->when($request->boolean('terlambat'), fn ($q) => $q->overdue())
             ->when($request->dari, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
             ->when($request->sampai, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->latest();
@@ -78,7 +78,8 @@ class BookingController extends Controller
             'invoiceExtras' => $booking->invoiceExtras(),
             'terms' => app(\App\Services\BookingInvoiceRevisionService::class)->currentTerms($booking),
             'defaultTerms' => \App\Support\InvoiceTerms::UMRAH_DEFAULT,
-            'invoiceHistory' => $booking->invoices->where('type', 'invoice')->sortByDesc('issued_at')->values()->map(fn ($i) => [
+            // pesanan induk dipasang langsung → label status invoice revisi tidak memuat ulang pesanan per baris (N+1)
+            'invoiceHistory' => $booking->invoices->where('type', 'invoice')->sortByDesc('issued_at')->values()->each->setRelation('invoiceable', $booking)->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'status' => $i->display_status, 'amount' => (int) $i->amount, 'revision' => $i->revision,
                 'notes' => $i->notes, 'issued_at' => $i->issued_at->format('d/m/Y H:i'), 'refund' => $i->details['refund'] ?? 0,
             ]),

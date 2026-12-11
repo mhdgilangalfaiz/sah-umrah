@@ -59,8 +59,13 @@ class PaymentService
                 throw ValidationException::withMessages(['amount' => 'Pesanan ini tidak dapat dibayar saat ini.']);
             }
 
-            $outstanding = $payable->outstandingAmount();
-            $min = $payable->minimumPayment();
+            // Kwitansi tunai yang menunggu verifikasi admin dianggap sudah menutup sebagian tagihan → cegah bayar dobel
+            $pendingCash = (int) $payable->payments()->where('status', 'menunggu_verifikasi')->sum('amount');
+            $outstanding = $payable->outstandingAmount() - $pendingCash;
+            if ($outstanding <= 0) {
+                throw ValidationException::withMessages(['amount' => 'Sisa tagihan sudah tertutup oleh pembayaran tunai yang sedang menunggu verifikasi admin.']);
+            }
+            $min = min($payable->minimumPayment(), $outstanding);
             $amount = $payable->allowsCustomAmount() ? (int) ($amount ?: $min) : $outstanding;
 
             if ($amount < $min || $amount > $outstanding) {

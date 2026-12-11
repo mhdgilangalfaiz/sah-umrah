@@ -8,7 +8,7 @@ import { FlightCard } from '@/Components/Cards';
 import { Card, DefList, Input, PageHeader, StatusBadge, Textarea } from '@/Components/ui';
 import { dateTime, rupiah } from '@/lib/format';
 
-export default function Show({ order: o, passengers, payments, documents, outstanding, flightDetails, extras, seatsAvailable, invoices, closed, billTo, manifest, ticketDescription, terms, defaultTerms }) {
+export default function Show({ order: o, passengers, payments, documents, outstanding, overdue = false, flightDetails, extras, seatsAvailable, invoices, closed, billTo, manifest, ticketDescription, terms, defaultTerms }) {
     const { auth } = usePage().props;
     const isAdmin = auth.user.role === 'admin';
     const issue = useForm({ pnr: o.pnr ?? '', file: null });
@@ -18,6 +18,12 @@ export default function Show({ order: o, passengers, payments, documents, outsta
     return (
         <AdminLayout title="Detail Pesanan Tiket">
             <PageHeader back={route('admin.flight-orders.index')} actions={<StatusBadge status={o.status} />} />
+            {overdue && (
+                <div className="mb-6 flex gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
+                    <AlertTriangle className="h-5 w-5 shrink-0" />
+                    <span><b>Terlambat bayar.</b> Batas pelunasan ({dateTime(o.settlement_due_at)}) sudah lewat dan masih ada sisa tagihan {rupiah(outstanding)}. Pengingat dikirim otomatis ke pembeli setiap hari; pesanan tidak dibatalkan otomatis.</span>
+                </div>
+            )}
             <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
                     <FlightCard f={o.flight} pax={o.pax_count} />
@@ -57,12 +63,17 @@ export default function Show({ order: o, passengers, payments, documents, outsta
                     </Card>
                     {canIssue && (
                         <Card title={o.status === 'tiket_terbit' ? 'Terbitkan ulang e-ticket' : 'Terbitkan e-ticket'}>
-                            {!manifest.uploaded_at && <p className="mb-3 flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><AlertTriangle className="h-4 w-4 shrink-0" />Manifest penumpang belum diunggah pembeli.</p>}
-                            <form onSubmit={(e) => { e.preventDefault(); issue.post(route('admin.flight-orders.issue', o.code), { forceFormData: true }); }} className="space-y-3">
+                            {!manifest.accepted_at ? (
+                                <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="h-4 w-4 shrink-0" />
+                                    {manifest.uploaded_at
+                                        ? 'Periksa lalu klik "Terima manifest" terlebih dahulu. E-ticket baru dapat diterbitkan setelah manifest diterima.'
+                                        : 'Manifest penumpang belum diunggah pembeli. E-ticket dapat diterbitkan setelah manifest diunggah dan diterima.'}
+                                </p>
+                            ) : <form onSubmit={(e) => { e.preventDefault(); issue.post(route('admin.flight-orders.issue', o.code), { forceFormData: true }); }} className="space-y-3">
                                 <Input label="Kode booking (PNR)" value={issue.data.pnr} onChange={(e) => issue.setData('pnr', e.target.value.toUpperCase())} error={issue.errors.pnr} required />
                                 <div><label className="label">File e-ticket (PDF/JPG)</label><input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => issue.setData('file', e.target.files[0])} className="text-sm" />{issue.errors.file && <p className="error">{issue.errors.file}</p>}</div>
                                 <button disabled={issue.processing} className="btn-primary w-full"><Ticket className="h-4 w-4" />Terbitkan & kirim ke pelanggan</button>
-                            </form>
+                            </form>}
                         </Card>
                     )}
                     {documents.some((d) => d.type !== 'manifest') && <Card title="Dokumen">{documents.filter((d) => d.type !== 'manifest').map((d) => <a key={d.id} href={d.url} className="block text-sm text-brand-700 hover:underline">{d.type_label}: {d.file_name}</a>)}</Card>}

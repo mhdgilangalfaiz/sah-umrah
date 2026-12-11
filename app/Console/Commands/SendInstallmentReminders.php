@@ -3,16 +3,19 @@
 namespace App\Console\Commands;
 
 use App\Models\Booking;
+use App\Models\FlightOrder;
 use App\Models\ReminderLog;
 use App\Notifications\SystemNotification;
 use App\Support\AdminNotifier;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 
 /**
  * Pengingat cicilan:
  *  - H-7, H-3, H-1 sebelum jatuh tempo termin → email + in-app
- *  - Termin lewat jatuh tempo / batas pelunasan (H-30 keberangkatan) terlewati
+ *  - Umrah: termin lewat jatuh tempo / batas pelunasan (H-40 keberangkatan) terlewati
+ *  - Tiket pesawat: batas pelunasan (H-30) terlewati padahal belum lunas → ditandai terlambat (tidak dibatalkan)
  *      → email + WhatsApp otomatis SETIAP HARI sampai lunas
  * ReminderLog (unik per hari) mencegah pengiriman ganda bila cron berjalan lebih dari sekali.
  */
@@ -21,7 +24,7 @@ class SendInstallmentReminders extends Command
     protected $signature = 'reminders:installments';
     protected $description = 'Kirim pengingat cicilan & tagihan terlambat (email + WhatsApp)';
 
-    private function once(Booking $b, string $type, string $channel): bool
+    private function once(Model $b, string $type, string $channel): bool
     {
         try {
             ReminderLog::create(['remindable_type' => $b->getMorphClass(), 'remindable_id' => $b->id, 'type' => $type, 'channel' => $channel, 'sent_on' => today()]);
@@ -84,7 +87,31 @@ class SendInstallmentReminders extends Command
             AdminNotifier::notify('cicilan', "{$overdueCount} pesanan umrah terlambat bayar",
                 'Pengingat otomatis telah dikirim ke pelanggan hari ini.', route('admin.bookings.index', ['terlambat' => 1]));
         }
-        $this->info("Pengingat terkirim: $sent | Terlambat: $overdueCount");
+
+        // Tiket pesawat: lewat batas pelunasan H-30 → pembeli diingatkan setiap hari sampai lunas
+        $overdueFlights = 0;
+        FlightOrder::overdue()->with('user', 'flight')->chunkById(100, function ($orders) use (&$sent, &$overdueFlights) {
+            foreach ($orders as $o) {
+                if (! $o->isOverdue() || ! $o->user) continue;
+                $overdueFlights++;
+                if (! $this->once($o, 'overdue', 'email')) continue;
+                $this->once($o, 'overdue', 'whatsapp');
+                $days = max(1, (int) abs(today()->diffInDays($o->settlement_due_at->copy()->startOfDay())));
+                $rp = 'Rp'.number_format($o->outstandingAmount(), 0, ',', '.');
+                $route = $o->flight ? "{$o->flight->origin_code}–{$o->flight->destination_code} ".$o->flight->depart_at->translatedFormat('d M Y') : $o->code;
+                $o->user->notify(new SystemNotification('cicilan', '⚠️ Pelunasan Tiket Terlambat — '.$o->code,
+                    "Batas pelunasan tiket {$route} ({$o->settlement_due_at->translatedFormat('d F Y')}) sudah lewat {$days} hari. Sisa tagihan {$rp}. ".
+                    'Mohon segera lakukan pelunasan agar seat tetap aman dan e-ticket dapat diterbitkan. Pengingat ini dikirim setiap hari hingga tagihan lunas.',
+                    $o->customerUrl(), 'Lunasi Sekarang', true, true, 'danger'));
+                $sent++;
+            }
+        });
+        if ($overdueFlights > 0) {
+            AdminNotifier::notify('cicilan', "{$overdueFlights} pesanan tiket terlambat bayar",
+                'Batas pelunasan H-'.config('payment.flight_settlement_days', 30).' terlewati. Pengingat otomatis telah dikirim ke pembeli hari ini.',
+                route('admin.flight-orders.index', ['terlambat' => 1]));
+        }
+        $this->info("Pengingat terkirim: $sent | Umrah terlambat: $overdueCount | Tiket terlambat: $overdueFlights");
 
         return self::SUCCESS;
     }

@@ -33,11 +33,12 @@ C. Ketentuan Harga & Penumpang
 13. Infant (bayi) 0–24 bulan dikenakan harga khusus sebesar Rp5.000.000 (tidak terhitung dalam tiket).
 
 D. Tahapan Pembayaran
-- DP1: Ketika booking confirm : 30%
-- DP2: H-60 s/d H-50 sebesar 60% : 50%
+- DP: saat booking, minimal 30% dari total tagihan (paling lambat 1×24 jam setelah invoice terbit)
+- Sisa tagihan: dapat dicicil dan wajib lunas paling lambat H-30 sebelum keberangkatan
+- Keberangkatan kurang dari 30 hari: wajib dibayar lunas dalam 1×24 jam setelah invoice terbit
 
 E. Proses Tiket & Koreksi Data
-14. Nama penumpang (manifest) dikirim melalui Grup WhatsApp sesuai format, paling lambat 7 hari sebelum keberangkatan sesuai dengan format yang telah disediakan.
+14. Nama penumpang (manifest) diunggah melalui website (menu pesanan tiket) setelah tagihan lunas, menggunakan template Excel yang telah disediakan, paling lambat 7 hari sebelum keberangkatan.
 15. Tiket yang sudah di-insert akan dikirim ke agen/travel untuk pengecekan data.
 - Jika telah dikonfirmasi "data benar", maka akan diproses issued.
 - Kesalahan setelah konfirmasi (tiket di-issued) menjadi tanggung jawab agen/travel.

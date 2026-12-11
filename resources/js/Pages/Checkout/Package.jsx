@@ -71,6 +71,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                                             <button key={d.id} type="button" disabled={d.remaining <= 0} onClick={() => setData('departure_id', d.id)}
                                                 className={cx('rounded-xl border p-3 text-left transition disabled:opacity-40', Number(data.departure_id) === d.id ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200 hover:border-slate-300')}>
                                                 <p className="flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-gold-500" />{date(d.departure_date)}</p>
+                                                {daysUntil(d.departure_date) - config.settlement_days <= 7 && <p className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Hanya bayar lunas</p>}
                                                 <p className="mt-1 text-xs text-slate-500">Pulang {date(d.return_date)} · {d.unlimited ? <span className="text-emerald-700">kuota fleksibel</span> : <span className={d.remaining <= 10 ? 'font-semibold text-red-600' : 'text-emerald-700'}>sisa {d.remaining} kursi</span>}</p>
                                             </button>
                                         ))}
@@ -115,7 +116,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                             <div className="card card-pad space-y-4">
                                 <SchemeOption active={data.scheme === 'cicilan'} disabled={!canInstall} onClick={() => setData('scheme', 'cicilan')} icon={Wallet}
                                     title="Cicilan fleksibel" desc={`Bayar deposit awal ${rupiah(deposit)} sekarang untuk mengunci kursi. Sisa ${rupiah(total - deposit)} dicicil dengan nominal bebas (min. ${rupiah(config.min_installment)}) hingga lunas paling lambat ${deadline ? date(deadline) : '-'} (H-${config.settlement_days}).`}
-                                    note={!canInstall ? 'Tidak tersedia — keberangkatan terlalu dekat.' : null} />
+                                    note={!canInstall ? `Tidak tersedia — pelunasan wajib paling lambat H-${config.settlement_days} (${deadline ? date(deadline) : '-'}), jadi waktu untuk mencicil sudah kurang dari 7 hari. Keberangkatan ini hanya dapat dibayar lunas.` : null} />
                                 <SchemeOption active={data.scheme === 'lunas'} onClick={() => setData('scheme', 'lunas')} icon={CheckCircle2} title="Bayar lunas" desc={`Bayar penuh ${rupiah(total)} dalam satu transaksi.`} />
                                 {errors.scheme && <p className="error">{errors.scheme}</p>}
                                 <div className="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><Clock className="h-4 w-4 shrink-0" />Kursi ditahan selama {config.hold_hours} jam. Bila pembayaran pertama tidak diterima, pesanan otomatis kedaluwarsa dan kursi dilepas.</div>

@@ -35,14 +35,14 @@ return [
     // Kursi paket ditahan selama X jam menunggu deposit/pelunasan pertama
     'seat_hold_hours' => (int) env('SEAT_HOLD_HOURS', 24),
 
-    // Tiket pesawat: batas bayar (jam)
-    'flight_hold_hours' => (int) env('FLIGHT_HOLD_HOURS', 3),
+    // Tiket pesawat: batas bayar DP (jam) — S&K: 1×24 jam setelah invoice terbit
+    'flight_hold_hours' => (int) env('FLIGHT_HOLD_HOURS', 24),
 
     // Tiket pesawat: DP minimum pembayaran pertama (% dari total), sisa dicicil sampai lunas
     'flight_min_dp_percent' => (int) env('FLIGHT_MIN_DP_PERCENT', 30),
 
-    // Tiket pesawat: batas pelunasan H-X sebelum keberangkatan
-    'flight_settlement_days' => (int) env('FLIGHT_SETTLEMENT_DAYS', 14),
+    // Tiket pesawat: batas pelunasan H-X sebelum keberangkatan — S&K: H-30
+    'flight_settlement_days' => (int) env('FLIGHT_SETTLEMENT_DAYS', 30),
 
     // Deposit awal umrah dihitung per jamaah (true) atau per pesanan (false). Nominal diatur per paket (default 3jt).
     'deposit_per_pax' => (bool) env('DEPOSIT_PER_PAX', true),

@@ -68,7 +68,7 @@ export default function Hero({ hero }: { hero: HeroContent }) {
                         initial={reduce ? false : { opacity: 0, x: -60 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7, ease: 'easeOut', delay: 0.15 }} />
                     <motion.div className="hero-arch relative overflow-hidden bg-primary-100 shadow-2xl shadow-primary-900/20"
                         initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
-                        <motion.img src={hero.image} alt="Ka'bah dan Masjidil Haram" fetchPriority="high" decoding="async"
+                        <motion.img src={hero.image} alt="Ka'bah dan Masjidil Haram" {...{ fetchpriority: 'high' }} decoding="async"
                             className="aspect-[5/4] w-full object-cover object-[45%_40%] lg:aspect-[4/4.1]"
                             initial={reduce ? false : { scale: 1.1 }} animate={{ scale: 1 }} transition={{ duration: 0.8, ease: 'easeOut' }} />
                     </motion.div>

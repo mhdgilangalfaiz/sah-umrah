@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Clock, Download, FileSpreadsheet, Lock, Ticket, Upload } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
+import OverdueNotice from '@/Components/OverdueNotice';
 import ClosureNotice from '@/Components/ClosureNotice';
 import { FlightCard } from '@/Components/Cards';
 import { Card, DefList, PageHeader, StatusBadge, Stepper } from '@/Components/ui';
@@ -12,7 +13,7 @@ import { dateTime, rupiah } from '@/lib/format';
  * Tiap langkah hanya menampilkan kartu tindakannya sendiri, paling atas (tidak perlu menggulir mencarinya):
  * langkah 2 = pilih Bayar DP atau Bayar Lunas, langkah 3 = cicilan, langkah 4 = unggah manifest, langkah 5 = e-ticket.
  */
-export default function FlightOrderShow({ order: o, payments, documents, payBox, flightDetails, revisionNote, billTo, deposit, manifest, closure }) {
+export default function FlightOrderShow({ order: o, payments, documents, payBox, flightDetails, revisionNote, billTo, deposit, manifest, closure, overdue = false }) {
     // Pesanan dibatalkan / di-refund / kedaluwarsa: berhenti di sini dengan keterangan akhir (tanpa langkah & tindakan)
     if (closure) {
         const f = flightDetails ?? { airline: o.flight.airline, route: o.flight.route_label };
@@ -43,11 +44,11 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
             {!closed && <div className="card mb-6 p-4"><Stepper steps={['Pesan Seat', 'Bayar DP', 'Cicil sampai Lunas', 'Upload Manifest', 'E-Ticket']} current={step} /></div>}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
-                    <StatusNote o={o} deposit={deposit} manifest={manifest} />
+                    {overdue ? <OverdueNotice deadline={o.settlement_due_at} outstanding={outstanding} service="tiket" /> : <StatusNote o={o} deposit={deposit} manifest={manifest} />}
                     {/* kartu tindakan langkah yang sedang berjalan */}
                     {!closed && paying && (
-                        <PayBox box={payBox} choices={firstPayChoices}
-                            title={o.status === 'menunggu_pembayaran' ? 'Langkah 2 · Bayar DP atau Lunas' : o.status === 'cicilan_berjalan' ? 'Langkah 3 · Cicilan / Pelunasan' : 'Sisa tagihan (invoice diperbarui)'} />
+                        <div id="bayar" className="scroll-mt-24"><PayBox box={payBox} choices={firstPayChoices}
+                            title={o.status === 'menunggu_pembayaran' ? 'Langkah 2 · Bayar DP atau Lunas' : o.status === 'cicilan_berjalan' ? 'Langkah 3 · Cicilan / Pelunasan' : 'Sisa tagihan (invoice diperbarui)'} /></div>
                     )}
                     {o.status === 'dibayar' && <ManifestCard o={o} manifest={manifest} files={documents.filter((d) => d.type === 'manifest')} />}
                     {revisionNote && (
@@ -122,6 +123,10 @@ function StatusNote({ o, deposit, manifest }) {
     const box = (tone, Icon, children) => (
         <div className={`flex gap-3 rounded-2xl p-4 text-sm ring-1 ${tone}`}><Icon className="h-5 w-5 shrink-0" /><div>{children}</div></div>
     );
+    if (o.status === 'menunggu_pembayaran' && Number(deposit) >= Number(o.total_amount) - Number(o.paid_amount ?? 0)) {
+        // keberangkatan kurang dari batas pelunasan (H-30): tidak bisa dicicil
+        return box('bg-amber-50 text-amber-900 ring-amber-200', Clock, <><b>{o.pax_count} seat ditahan sampai {dateTime(o.expires_at)}.</b> Keberangkatan sudah dekat, jadi tagihan <b>wajib dibayar lunas</b> ({rupiah(deposit)}) sebelum batas waktu tersebut. Bila lewat batas waktu, pesanan otomatis batal.</>);
+    }
     if (o.status === 'menunggu_pembayaran') {
         return box('bg-amber-50 text-amber-900 ring-amber-200', Clock, <><b>{o.pax_count} seat ditahan sampai {dateTime(o.expires_at)}.</b> Pilih <b>Bayar DP</b> ({rupiah(deposit)}) untuk mengunci seat lalu cicil sisanya, atau <b>Bayar Lunas</b> sekaligus. Bila lewat batas waktu, pesanan otomatis batal.</>);
     }

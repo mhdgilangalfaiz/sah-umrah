@@ -33,9 +33,19 @@ class FlightOrder extends Model implements Payable
 
     public function flight() { return $this->belongsTo(Flight::class); }
 
+    /**
+     * Keberangkatan sudah melewati batas pelunasan (H-30) saat dipesan → batas pelunasan = batas bayar DP,
+     * jadi pembayaran pertama wajib lunas (tidak ada cicilan).
+     */
+    public function requiresFullPayment(): bool
+    {
+        return $this->settlement_due_at && $this->expires_at && $this->settlement_due_at->lte($this->expires_at);
+    }
+
     /** DP minimum pembayaran pertama: persentase dari total (config payment.flight_min_dp_percent), dibulatkan ke atas per Rp1.000 */
     public function requiredDeposit(): int
     {
+        if ($this->requiresFullPayment()) return (int) $this->total_amount;
         $pct = max(0, min(100, (int) config('payment.flight_min_dp_percent', 30)));
 
         return min((int) $this->total_amount, (int) (ceil($this->total_amount * $pct / 100 / 1000) * 1000));
@@ -71,6 +81,23 @@ class FlightOrder extends Model implements Payable
         if ($this->status === 'menunggu_pembayaran' && $this->expires_at) return $this->expires_at;
 
         return now()->addHours((int) config('payment.expiry_hours', 24));
+    }
+
+    /**
+     * Terlambat: DP sudah masuk (seat terkunci) tetapi batas pelunasan H-30 sudah lewat dan tagihan belum lunas.
+     * Pesanan tidak dibatalkan otomatis — hanya ditandai, pembeli diingatkan setiap hari, admin yang memutuskan.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->outstandingAmount() > 0 && $this->settlement_due_at && $this->settlement_due_at->isPast()
+            && ! in_array($this->status, [...self::CLOSED, 'menunggu_pembayaran'], true);
+    }
+
+    /** Kueri padanan isOverdue() untuk filter & hitungan admin */
+    public function scopeOverdue($q)
+    {
+        return $q->whereNotIn('status', [...self::CLOSED, 'menunggu_pembayaran'])
+            ->where('settlement_due_at', '<', now())->whereColumn('paid_amount', '<', 'total_amount');
     }
 
     /** Status pesanan yang sudah ditutup — seat sudah dikembalikan ke stok, tidak menerima dana lagi */

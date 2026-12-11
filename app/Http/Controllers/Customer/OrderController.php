@@ -25,13 +25,17 @@ class OrderController extends Controller
     public static function payBox($payable, string $type): array
     {
         $pending = $payable->pendingPayment();
+        // kwitansi tunai yang menunggu verifikasi mengurangi nominal yang masih bisa dibayar online
+        $pendingCash = (int) $payable->payments()->where('status', 'menunggu_verifikasi')->sum('amount');
+        $room = max(0, $payable->outstandingAmount() - $pendingCash);
 
         return [
             'type' => $type,
             'code' => $payable->code,
-            'can_pay' => $payable->canBePaid(),
-            'outstanding' => $payable->outstandingAmount(),
-            'minimum' => $payable->canBePaid() ? $payable->minimumPayment() : 0,
+            'can_pay' => $payable->canBePaid() && $room > 0,
+            'outstanding' => $room,
+            'pending_cash' => $pendingCash,
+            'minimum' => $payable->canBePaid() && $room > 0 ? min($payable->minimumPayment(), $room) : 0,
             'custom_amount' => $payable->allowsCustomAmount(),
             'methods' => collect(config('payment.methods'))->map(fn ($m) => ['value' => $m, 'label' => Payment::METHODS[$m]])->values(),
             'missing_proofs' => $payable->payments()->where('status', 'dibayar')->where('method', 'tunai')->whereNull('proof_path')->get()
@@ -58,6 +62,7 @@ class OrderController extends Controller
                     'last_change' => ($c = $b->changes()->first()) ? ['type' => $c->type, 'label' => \App\Models\BookingChange::TYPES[$c->type] ?? $c->type,
                         'text' => \Illuminate\Support\Str::before($c->description, '. Alasan:'), 'at' => $c->created_at->format('d/m/Y')] : null,
                     'closure' => $b->closureInfo(),
+                    'overdue' => $b->isOverdue(),
                     'pending_request' => ($r = $b->refunds()->where('status', 'diajukan')->latest()->first()) ? \App\Models\Refund::TYPES[$r->type] ?? $r->type : null,
                 ]),
         ]);
@@ -128,7 +133,7 @@ class OrderController extends Controller
     {
         return Inertia::render('Customer/FlightOrders', [
             'orders' => FlightOrder::with('flight')->where('user_id', $request->user()->id)->latest()->paginate(10)
-                ->through(fn (FlightOrder $o) => $o->toArray() + ['closure' => $o->closureInfo()]),
+                ->through(fn (FlightOrder $o) => $o->toArray() + ['closure' => $o->closureInfo(), 'overdue' => $o->isOverdue()]),
         ]);
     }
 
@@ -151,6 +156,7 @@ class OrderController extends Controller
             'payBox' => self::payBox($flightOrder, 'flight'),
             'billTo' => $flightOrder->billTo(),
             'deposit' => (int) $flightOrder->paid_amount === 0 ? $flightOrder->minimumPayment() : 0,
+            'overdue' => $flightOrder->isOverdue(),
             'manifest' => [
                 'can_upload' => $flightOrder->canUploadManifest(),
                 'uploaded_at' => $flightOrder->manifest_uploaded_at?->format('d/m/Y H:i'),

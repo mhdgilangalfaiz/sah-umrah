@@ -170,14 +170,25 @@ class CheckoutController extends Controller
             'holdHours' => config('payment.flight_hold_hours'),
             'dpPercent' => (int) config('payment.flight_min_dp_percent', 30),
             'settlementDue' => $this->flightSettlementDue($flight)->translatedFormat('d M Y'),
+            'settlementDays' => (int) config('payment.flight_settlement_days', 30),
+            // keberangkatan < H-30: tidak bisa dicicil, wajib lunas dalam batas bayar
+            'fullPayment' => self::flightNeedsFullPayment($flight),
         ]);
     }
 
-    private function flightSettlementDue(Flight $flight): \Carbon\Carbon
+    private static function flightNeedsFullPayment(Flight $flight): bool
     {
-        $due = $flight->depart_at->copy()->subDays((int) config('payment.flight_settlement_days', 14))->endOfDay();
+        $due = $flight->depart_at->copy()->subDays((int) config('payment.flight_settlement_days', 30))->endOfDay();
 
-        return $due->isPast() ? now()->addHours((int) config('payment.flight_hold_hours', 3)) : $due;
+        return $due->lte(now()->addHours((int) config('payment.flight_hold_hours', 24)));
+    }
+
+    /** Batas pelunasan H-30; bila sudah terlewati (atau lebih cepat dari batas bayar DP) = batas bayar DP → wajib lunas */
+    private function flightSettlementDue(Flight $flight, ?\Carbon\Carbon $holdUntil = null): \Carbon\Carbon
+    {
+        $hold = $holdUntil ?? now()->addHours((int) config('payment.flight_hold_hours', 24));
+
+        return self::flightNeedsFullPayment($flight) ? $hold->copy() : $flight->depart_at->copy()->subDays((int) config('payment.flight_settlement_days', 30))->endOfDay();
     }
 
     public function storeFlight(Request $request, InvoiceService $invoices)
@@ -225,8 +236,8 @@ class CheckoutController extends Controller
                 'status' => 'menunggu_pembayaran',
                 'contact_email' => $data['contact_email'],
                 'contact_phone' => $data['contact_phone'],
-                'expires_at' => now()->addHours((int) config('payment.flight_hold_hours', 3)),
-                'settlement_due_at' => $this->flightSettlementDue($f),
+                'expires_at' => $hold = now()->addHours((int) config('payment.flight_hold_hours', 24)),
+                'settlement_due_at' => $this->flightSettlementDue($f, $hold),
             ]);
             $invoices->issueInvoice($order->load('flight'));
             Audit::log('pesanan.tiket_dibuat', "Membuat order tiket {$order->code} ({$seats} seat".($order->bill_company ? ", {$order->bill_company}" : '').')', $order);
@@ -235,7 +246,9 @@ class CheckoutController extends Controller
         });
 
         $request->user()->notify(new SystemNotification('pesanan', 'Pesanan Tiket Dibuat — '.$order->code,
-            $order->pax_count.' seat ditahan sampai '.$order->expires_at->translatedFormat('d M Y H:i').' WIB. Bayar DP minimal Rp'.number_format($order->minimumPayment(), 0, ',', '.').' untuk mengunci seat, sisanya dapat dicicil sampai lunas.',
+            $order->pax_count.' seat ditahan sampai '.$order->expires_at->translatedFormat('d M Y H:i').' WIB. '.($order->requiresFullPayment()
+                ? 'Keberangkatan kurang dari '.config('payment.flight_settlement_days', 30).' hari lagi, jadi tagihan wajib dibayar lunas (Rp'.number_format($order->minimumPayment(), 0, ',', '.').') sebelum batas waktu tersebut.'
+                : 'Bayar DP minimal Rp'.number_format($order->minimumPayment(), 0, ',', '.').' untuk mengunci seat, sisanya dapat dicicil sampai lunas.'),
             $order->customerUrl(), 'Bayar Sekarang'));
         AdminNotifier::notify('pesanan', 'Order tiket baru '.$order->code,
             ($order->bill_company ?: $order->bill_name).' — '.$order->pax_count.' seat', route('admin.flight-orders.show', $order), true);

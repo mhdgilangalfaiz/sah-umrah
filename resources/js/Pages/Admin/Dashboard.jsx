@@ -30,7 +30,7 @@ export default function Dashboard({ stats, chart, departures, recentPayments, al
         ['Omzet bulan ini', shortRupiah(stats.revenue_month), `Total ${shortRupiah(stats.revenue_total)}`, '/images/admin/omzet.webp', route('admin.reports.index'), 'from-[#E7F4EA]', 'bg-primary-500'],
         ['Total pesanan', orders, 'Umrah · Tiket · Visa', '/images/admin/pesanan.webp', route('admin.bookings.index'), 'from-[#E6F1FB]', 'bg-sky-400'],
         ['Pembayaran pending', stats.pending_payments, `Piutang ${shortRupiah(stats.outstanding)}`, '/images/admin/pembayaran.webp', route('admin.payments.index'), 'from-[#FBF3E2]', 'bg-amber-400'],
-        ['Sisa kuota', stats.quota_remaining, stats.overdue ? `${stats.overdue} pesanan terlambat bayar` : 'Semua kursi mendatang', '/images/admin/kuota.webp', route(isAdmin ? 'admin.departures.index' : 'admin.bookings.index'), 'from-[#F0ECFB]', 'bg-violet-400'],
+        ['Sisa kuota', stats.quota_remaining, (stats.overdue + (stats.overdue_flights ?? 0)) ? `${stats.overdue + (stats.overdue_flights ?? 0)} pesanan terlambat bayar` : 'Semua kursi mendatang', '/images/admin/kuota.webp', route(isAdmin ? 'admin.departures.index' : 'admin.bookings.index'), 'from-[#F0ECFB]', 'bg-violet-400'],
     ];
 
     const shortcuts = isAdmin
@@ -151,8 +151,13 @@ export default function Dashboard({ stats, chart, departures, recentPayments, al
                         ))}
                     </div>
                     {stats.overdue > 0 && (
-                        <Link href={route('admin.bookings.index', { terlambat: 1 })} className="mx-4 mb-4 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
-                            <AlertTriangle className="h-4 w-4" />{stats.overdue} pesanan melewati batas pelunasan
+                        <Link href={route('admin.bookings.index', { terlambat: 1 })} className="mx-4 mb-2 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+                            <AlertTriangle className="h-4 w-4 shrink-0" />{stats.overdue} pesanan umrah melewati batas pelunasan
+                        </Link>
+                    )}
+                    {stats.overdue_flights > 0 && (
+                        <Link href={route('admin.flight-orders.index', { terlambat: 1 })} className="mx-4 mb-4 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+                            <AlertTriangle className="h-4 w-4 shrink-0" />{stats.overdue_flights} pesanan tiket melewati batas pelunasan
                         </Link>
                     )}
                 </Reveal>

@@ -19,7 +19,7 @@ export default function Bookings({ bookings }) {
                                         <p className="font-semibold">{b.departure.package.name}</p>
                                         <p className="text-xs text-slate-500">{b.code} · {b.pax_count} jamaah · berangkat {date(b.departure.departure_date)} · {b.payment_scheme}</p>
                                     </div>
-                                    <StatusBadge status={b.status} label={b.closure?.label} />
+                                    <div className="text-right"><StatusBadge status={b.status} label={b.closure?.label} />{b.overdue && <span className="mt-1 block text-xs font-bold text-red-600">⚠ Terlambat bayar</span>}</div>
                                 </div>
                                 {closed ? (
                                     <p className={`mt-3 rounded-lg px-3 py-2 text-xs ${b.status === 'refund' ? 'bg-violet-50 text-violet-800' : 'bg-red-50 text-red-700'}`}>

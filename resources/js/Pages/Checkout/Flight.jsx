@@ -14,12 +14,13 @@ const BUYERS = [
  * Pesan seat tiket pesawat: pilih jumlah seat sendiri + data penerima invoice.
  * Data penumpang tidak diisi di sini — manifest (Excel) diunggah setelah tagihan lunas.
  */
-export default function CheckoutFlight({ flight, seats, billing, holdHours, dpPercent, settlementDue }) {
+export default function CheckoutFlight({ flight, seats, billing, holdHours, dpPercent, settlementDue, settlementDays = 30, fullPayment = false }) {
+    const holdLabel = holdHours % 24 === 0 ? `${holdHours / 24}×24 jam` : `${holdHours} jam`;
     const { data, setData, post, processing, errors } = useForm({ flight_id: flight.id, seats, agree: false, ...billing });
     const max = Math.max(1, flight.seats_available);
     const qty = Math.min(max, Math.max(1, Number(data.seats) || 0));
     const total = flight.price * qty;
-    const dp = Math.min(total, Math.ceil((total * dpPercent) / 100 / 1000) * 1000);
+    const dp = fullPayment ? total : Math.min(total, Math.ceil((total * dpPercent) / 100 / 1000) * 1000);
     const agent = data.buyer_type === 'agen';
     const setSeats = (n) => setData('seats', Math.min(max, Math.max(1, n)));
 
@@ -84,8 +85,10 @@ export default function CheckoutFlight({ flight, seats, billing, holdHours, dpPe
                     <div className="card card-pad">
                         <p className="mb-3 font-semibold">Langkah setelah memesan</p>
                         <ol className="grid gap-3 text-sm sm:grid-cols-3">
-                            <li className="flex gap-3 rounded-xl bg-sand-50 p-3"><Receipt className="h-5 w-5 shrink-0 text-brand-700" /><span><b>Invoice terbit</b><br /><span className="text-slate-600">{qty} seat langsung dipotong dari stok & ditahan {holdHours} jam.</span></span></li>
-                            <li className="flex gap-3 rounded-xl bg-sand-50 p-3"><Wallet className="h-5 w-5 shrink-0 text-brand-700" /><span><b>Bayar DP lalu cicil</b><br /><span className="text-slate-600">DP min. {dpPercent}% mengunci seat; lunasi paling lambat {settlementDue}.</span></span></li>
+                            <li className="flex gap-3 rounded-xl bg-sand-50 p-3"><Receipt className="h-5 w-5 shrink-0 text-brand-700" /><span><b>Invoice terbit</b><br /><span className="text-slate-600">{qty} seat langsung dipotong dari stok & ditahan {holdLabel}.</span></span></li>
+                            <li className="flex gap-3 rounded-xl bg-sand-50 p-3"><Wallet className="h-5 w-5 shrink-0 text-brand-700" />{fullPayment
+                                ? <span><b>Bayar lunas</b><br /><span className="text-slate-600">Keberangkatan kurang dari {settlementDays} hari: tagihan wajib lunas dalam {holdLabel}.</span></span>
+                                : <span><b>Bayar DP lalu cicil</b><br /><span className="text-slate-600">DP min. {dpPercent}% mengunci seat; lunasi paling lambat {settlementDue} (H-{settlementDays}).</span></span>}</li>
                             <li className="flex gap-3 rounded-xl bg-sand-50 p-3"><FileSpreadsheet className="h-5 w-5 shrink-0 text-brand-700" /><span><b>Upload manifest</b><br /><span className="text-slate-600">Setelah lunas, unggah data penumpang dalam Excel (template disediakan).</span></span></li>
                         </ol>
                     </div>
@@ -102,11 +105,11 @@ export default function CheckoutFlight({ flight, seats, billing, holdHours, dpPe
                             <div>
                                 <p className="flex items-center gap-1.5 text-sm text-slate-500"><Users className="h-4 w-4" />Total {qty} seat × {rupiah(flight.price)}</p>
                                 <p className="text-2xl font-bold text-brand-700">{rupiah(total)}</p>
-                                <p className="text-xs text-slate-500">DP minimal {rupiah(dp)}, sisanya bisa dicicil</p>
+                                <p className="text-xs text-slate-500">{fullPayment ? `Wajib lunas dalam ${holdLabel} (keberangkatan < ${settlementDays} hari)` : `DP minimal ${rupiah(dp)}, sisanya bisa dicicil`}</p>
                             </div>
                             <button disabled={processing || !data.agree} className="btn-gold px-8 py-3">{processing ? 'Memproses…' : 'Pesan Seat & Terbitkan Invoice'}</button>
                         </div>
-                        <p className="flex items-center gap-1.5 text-xs text-slate-500"><Clock className="h-3.5 w-3.5" />Seat ditahan {holdHours} jam sampai DP dibayar; lewat dari itu pesanan otomatis batal dan seat kembali ke stok.</p>
+                        <p className="flex items-center gap-1.5 text-xs text-slate-500"><Clock className="h-3.5 w-3.5" />Seat ditahan {holdLabel} sampai {fullPayment ? 'tagihan dilunasi' : 'DP dibayar'}; lewat dari itu pesanan otomatis batal dan seat kembali ke stok.</p>
                     </div>
                 </form>
             </div>

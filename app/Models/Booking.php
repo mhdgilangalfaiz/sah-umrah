@@ -139,8 +139,16 @@ class Booking extends Model implements Payable
 
     public function isOverdue(): bool
     {
-        return $this->outstandingAmount() > 0 && $this->payment_deadline && $this->payment_deadline->isPast()
+        // hari batas pelunasan masih boleh membayar → terlambat mulai keesokan harinya
+        return $this->outstandingAmount() > 0 && $this->payment_deadline && $this->payment_deadline->lt(today())
             && in_array($this->status, ['cicilan_berjalan', 'menunggu_pembayaran'], true);
+    }
+
+    /** Kueri padanan isOverdue() untuk filter & hitungan admin (batas pelunasan H-40 lewat, belum lunas) */
+    public function scopeOverdue($q)
+    {
+        return $q->whereIn('status', ['cicilan_berjalan', 'menunggu_pembayaran'])
+            ->where('payment_deadline', '<', today())->whereColumn('paid_amount', '<', 'total_amount');
     }
 
     public function getRouteKeyName(): string

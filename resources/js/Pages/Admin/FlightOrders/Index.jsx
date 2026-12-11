@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { NewDot, useUnread } from '@/lib/unread';
 import FilterBar from '@/Components/FilterBar';
@@ -19,6 +19,7 @@ export default function Index({ orders, filters }) {
             <FilterBar routeName="admin.flight-orders.index" filters={filters} fields={[
                 { name: 'q', type: 'search', label: 'No. invoice / pemesan / kode pesanan' },
                 { name: 'status', type: 'select', label: 'Semua status', options: { menunggu_pembayaran: 'Menunggu Pembayaran', cicilan_berjalan: 'Cicilan Berjalan', dibayar: 'Dibayar (perlu e-ticket)', tiket_terbit: 'E-Ticket Terbit', kedaluwarsa: 'Kedaluwarsa', dibatalkan: 'Dibatalkan' } },
+                { name: 'terlambat', type: 'checkbox', label: 'Terlambat bayar' },
             ]} />
             <Card pad={false}>
                 {orders.data.length === 0 ? <Empty title="Belum ada pesanan" /> : (
@@ -27,7 +28,7 @@ export default function Index({ orders, filters }) {
                         <tbody className="divide-y divide-slate-100">
                             {orders.data.map((o) => (
                                 <tr key={o.id} onClick={() => open(o)} title="Buka detail pesanan"
-                                    className={`cursor-pointer transition hover:bg-brand-50/60 ${o.status === 'dibayar' ? 'bg-sky-50/50' : ''}`}>
+                                    className={`cursor-pointer transition hover:bg-brand-50/60 ${o.overdue ? 'bg-red-50/40' : o.status === 'dibayar' ? 'bg-sky-50/50' : ''}`}>
                                     <td>
                                         <span className="font-semibold text-brand-700">{o.invoice_number ?? '-'}</span>
                                         <NewDot show={isNew(route('admin.flight-orders.show', o.code))} />
@@ -40,7 +41,7 @@ export default function Index({ orders, filters }) {
                                         <span className="font-semibold text-slate-900">{rupiah(o.total_amount)}</span>
                                         {o.outstanding > 0 && !['dibatalkan', 'kedaluwarsa'].includes(o.status) && <p className="text-xs text-amber-700">sisa {rupiah(o.outstanding)}</p>}
                                     </td>
-                                    <td><StatusBadge status={o.status} /></td>
+                                    <td><StatusBadge status={o.status} />{o.overdue && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-red-600"><AlertTriangle className="h-3 w-3" />Terlambat</p>}</td>
                                     <td className="text-right">
                                         <Link href={route('admin.flight-orders.show', o.code)} onClick={(e) => e.stopPropagation()} className="btn-outline btn-sm">Detail<ChevronRight className="h-3.5 w-3.5" /></Link>
                                     </td>

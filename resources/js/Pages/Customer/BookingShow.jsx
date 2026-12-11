@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, Ban, BellRing, CalendarClock, Clock, MapPin, Plane, PartyPopper, Download, FileCheck2, FileText, History, Receipt, Upload, UserMinus } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
+import OverdueNotice from '@/Components/OverdueNotice';
 import ClosureNotice from '@/Components/ClosureNotice';
 import { Card, DefList, Input, PageHeader, Progress, StatusBadge, Stepper, Textarea } from '@/Components/ui';
 import { date, dateTime, rupiah } from '@/lib/format';
@@ -49,11 +50,7 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
                 </div>
             )}
             {b.status === 'lunas' && (info ? <DepartureInfo info={info} /> : <WaitingDepartureInfo departureDate={b.departure.departure_date} />)}
-            {overdue && (
-                <div className="mb-6 flex gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
-                    <AlertTriangle className="h-5 w-5 shrink-0" />Batas pelunasan ({date(b.payment_deadline)}) telah terlewati. Pengingat otomatis akan terus dikirim melalui email & WhatsApp hingga tagihan lunas.
-                </div>
-            )}
+            {overdue && <OverdueNotice deadline={b.payment_deadline} outstanding={outstanding} service="paket umrah" />}
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
                 <div className="min-w-0 space-y-6">
@@ -122,7 +119,7 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
                     </Card>
                 </div>
 
-                <div className="space-y-6">
+                <div id="bayar" className="scroll-mt-24 space-y-6">
                     <PayBox box={payBox} paidNote={b.status === 'lunas' && !info ? 'Langkah berikutnya: menunggu info keberangkatan dari admin (lihat di atas).' : null} title={b.paid_amount === 0 && b.payment_scheme === 'cicilan' ? 'Bayar Deposit Awal' : 'Bayar Cicilan / Pelunasan'} />
                     {(canPayCash || cashPayments.length > 0) && <CashPaymentCard b={b} outstanding={outstanding} canPay={canPayCash} items={cashPayments} />}
                     <Card title="Invoice">

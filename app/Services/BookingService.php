@@ -40,7 +40,7 @@ class BookingService
 
             $deadline = $dep->paymentDeadline();
             if ($scheme === 'cicilan' && $deadline->lte(today()->addDays(7))) {
-                throw ValidationException::withMessages(['scheme' => 'Keberangkatan sudah dekat — paket ini hanya dapat dibayar lunas.']);
+                throw ValidationException::withMessages(['scheme' => 'Keberangkatan sudah dekat — pelunasan wajib paling lambat H-'.config('payment.settlement_days_before_departure', 40).' sehingga paket ini hanya dapat dibayar lunas.']);
             }
 
             $unit = $dep->package->priceFor($roomType);

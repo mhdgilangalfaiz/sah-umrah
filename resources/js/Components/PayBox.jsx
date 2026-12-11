@@ -25,6 +25,22 @@ export default function PayBox({ box, title = 'Pembayaran', paidNote = null, cho
 
     const missing = <MissingProofs items={box.missing_proofs} />;
 
+    // seluruh sisa tagihan sudah diajukan lewat kwitansi tunai → tunggu verifikasi admin (bukan "lunas")
+    if (box.pending_cash > 0 && box.outstanding <= 0) {
+        return (
+            <>
+            {missing}
+            <div className={cx('card flex items-center gap-3 border-amber-200 bg-amber-50 p-5 text-amber-900', box.missing_proofs?.length > 0 && 'mt-4')}>
+                <Clock className="h-6 w-6 shrink-0" />
+                <div>
+                    <p className="font-semibold">Pembayaran tunai sedang diverifikasi</p>
+                    <p className="text-sm">Kwitansi tunai {rupiah(box.pending_cash)} sudah kami terima dan sedang diperiksa admin. Tidak perlu membayar lagi.</p>
+                </div>
+            </div>
+            </>
+        );
+    }
+
     if (box.outstanding <= 0) {
         return (
             <>
@@ -78,8 +94,9 @@ export default function PayBox({ box, title = 'Pembayaran', paidNote = null, cho
             >
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-sand-50 p-4 text-sm">
                     <div>
-                        <p className="text-slate-500">Sisa tagihan</p>
+                        <p className="text-slate-500">{box.pending_cash > 0 ? 'Sisa yang bisa dibayar' : 'Sisa tagihan'}</p>
                         <p className="text-base font-bold text-slate-900 sm:text-lg">{rupiah(box.outstanding)}</p>
+                        {box.pending_cash > 0 && <p className="mt-0.5 text-xs text-amber-700">Sudah dikurangi tunai {rupiah(box.pending_cash)} yang menunggu verifikasi</p>}
                     </div>
                     <div>
                         <p className="text-slate-500">{box.custom_amount ? 'Minimal bayar' : 'Harus dibayar'}</p>
