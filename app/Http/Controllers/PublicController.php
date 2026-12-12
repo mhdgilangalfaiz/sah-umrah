@@ -24,13 +24,17 @@ class PublicController extends Controller
     public function packages(Request $request)
     {
         $category = $request->string('kategori')->toString();
+        // tautan lama "Umrah Mandiri" (?kategori=mandiri) → Umrah Private
+        if ($category === 'mandiri') {
+            return redirect()->route('packages.index', ['kategori' => 'private'] + $request->except('kategori'), 301);
+        }
         $category = array_key_exists($category, Package::CATEGORIES) ? $category : null;
         $categories = collect(Package::CATEGORIES)->map(fn ($label, $k) => [
             'key' => $k, 'label' => $label, 'description' => Package::CATEGORY_DESCRIPTIONS[$k],
             'count' => Package::active()->where('category', $k)->count(),
         ])->values();
 
-        // Tanpa kategori → halaman pilihan: Umrah Grup / Umrah Mandiri
+        // Tanpa kategori → halaman pilihan: Umrah Grup / Umrah Private
         if (! $category) {
             return Inertia::render('Public/Packages', ['category' => null, 'categories' => $categories, 'packages' => null, 'filters' => [], 'types' => Package::TYPES]);
         }
@@ -46,6 +50,11 @@ class PublicController extends Controller
         if ($t = $request->string('jenis')->toString()) {
             $q->where('type', $t);
         }
+        // termasuk = harga sudah dengan tiket pesawat PP, tanpa = land arrangement (tiket diurus terpisah)
+        $ticket = in_array($request->query('tiket'), ['termasuk', 'tanpa'], true) ? $request->query('tiket') : null;
+        if ($ticket) {
+            $q->where('includes_flight', $ticket === 'termasuk');
+        }
         if ($max = $request->integer('harga_maks')) {
             $q->where('price_quad', '<=', $max);
         }
@@ -54,7 +63,11 @@ class PublicController extends Controller
 
         return Inertia::render('Public/Packages', [
             'packages' => $q->paginate(12)->withQueryString(),
-            'filters' => $request->only('kategori', 'bulan', 'durasi', 'jenis', 'harga_maks', 'urut'),
+            'filters' => $request->only('kategori', 'bulan', 'durasi', 'jenis', 'harga_maks', 'urut', 'tiket'),
+            // jumlah paket per pilihan tiket (untuk tombol pilihan; tombol hanya tampil bila kedua jenis ada)
+            'ticketCounts' => Package::active()->where('category', $category)
+                ->selectRaw('includes_flight, count(*) as total')->groupBy('includes_flight')->pluck('total', 'includes_flight')
+                ->mapWithKeys(fn ($n, $k) => [$k ? 'termasuk' : 'tanpa' => $n]),
             'types' => Package::TYPES,
             'category' => $category,
             'categories' => $categories,
@@ -68,6 +81,7 @@ class PublicController extends Controller
         return Inertia::render('Public/PackageShow', [
             'package' => $package->load('upcomingDepartures'),
             'roomTypes' => Package::ROOM_TYPES,
+            'flexible' => $package->flexible_date ? Package::flexibleDateRange() : null,
             'payment' => [
                 'deposit_per_pax' => config('payment.deposit_per_pax'),
                 'min_installment' => config('payment.min_installment_amount'),
@@ -86,14 +100,16 @@ class PublicController extends Controller
             'kelas' => 'nullable|in:ekonomi,bisnis',
             'jenis' => 'nullable|in:oneway,pp',
             'transit' => 'nullable|in:langsung,transit',
+            'hari' => 'nullable|integer|min:1|max:90', // lama perjalanan PP, mis. 12 = "12D"
         ]);
-        $searched = $request->hasAny(['asal', 'tujuan', 'tanggal', 'jenis', 'transit']);
+        $searched = $request->hasAny(['asal', 'tujuan', 'tanggal', 'jenis', 'transit', 'hari']);
 
         return Inertia::render('Public/Flights', [
             'criteria' => $criteria,
             'results' => $searched ? $search->search($criteria) : $search->upcoming(),
             'searched' => $searched,
             'airports' => $search->airports(),
+            'tripDays' => $search->tripDayOptions(),
             'checkedAt' => now()->format('Y-m-d H:i:s'),
         ]);
     }

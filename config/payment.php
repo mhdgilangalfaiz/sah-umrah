@@ -53,6 +53,11 @@ return [
     // Paket umrah: cicilan bebas (kapan saja, berapa kali saja) — wajib lunas paling lambat H-40 sebelum keberangkatan
     'settlement_days_before_departure' => (int) env('SETTLEMENT_DAYS_BEFORE_DEPARTURE', 40),
 
+    // Umrah Private: jamaah memilih tanggal berangkat sendiri. Tanggal paling cepat = H-40 pelunasan + jeda ini
+    // (agar masih ada waktu membayar), paling lambat sekian hari ke depan.
+    'private_min_lead_days' => (int) env('PRIVATE_MIN_LEAD_DAYS', 14),
+    'private_max_days_ahead' => (int) env('PRIVATE_MAX_DAYS_AHEAD', 365),
+
     // Maksimal jumlah termin (di luar deposit) pada jadwal cicilan yang disarankan
     'max_terms' => 6,
 ];

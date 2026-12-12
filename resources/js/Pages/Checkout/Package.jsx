@@ -4,18 +4,23 @@ import { useEffect, useMemo, useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import PassengerFields, { emptyPassenger } from '@/Components/PassengerFields';
 import { Stepper, Textarea, cx } from '@/Components/ui';
-import { date, daysUntil, rupiah } from '@/lib/format';
+import { addDaysIso, date, daysUntil, rupiah } from '@/lib/format';
 
 const STEPS = ['Jadwal & Kamar', 'Data Jamaah', 'Skema Bayar', 'Konfirmasi'];
 
-export default function CheckoutPackage({ package: p, selectedDeparture, selectedRoom, selectedPax, roomTypes, jamaah, config }) {
-    const initialDep = p.upcoming_departures.find((d) => d.id === selectedDeparture && d.remaining > 0);
+// Umrah Private: jadwal "virtual" dari tanggal pilihan jamaah (jadwal aslinya dibuat server saat pesanan disimpan)
+const customDeparture = (iso, days) => (iso ? { id: 'custom', departure_date: iso, return_date: addDaysIso(iso, Math.max(1, days) - 1), remaining: 10, unlimited: true } : undefined);
+
+export default function CheckoutPackage({ package: p, selectedDeparture, selectedRoom, selectedPax, roomTypes, jamaah, config, flexible = null, selectedDate = null }) {
+    const initialDep = flexible ? customDeparture(selectedDate, p.duration_days) : p.upcoming_departures.find((d) => d.id === selectedDeparture && d.remaining > 0);
     // Jadwal, kamar & jumlah jamaah sudah dipilih di halaman paket (dan kuota cukup) → mulai dari langkah Data Jamaah
     const preselected = !!(initialDep && selectedRoom && selectedPax && selectedPax <= initialDep.remaining);
     const [step, setStep] = useState(preselected ? 1 : 0);
     const [pax, setPax] = useState(preselected ? selectedPax : 1);
     const { data, setData, post, processing, errors } = useForm({
-        departure_id: initialDep?.id ?? p.upcoming_departures.find((d) => d.remaining > 0)?.id ?? '',
+        departure_id: flexible ? '' : (initialDep?.id ?? p.upcoming_departures.find((d) => d.remaining > 0)?.id ?? ''),
+        departure_date: flexible ? (selectedDate ?? '') : '',
+        package_id: flexible ? p.id : '',
         room_type: selectedRoom ?? 'quad',
         scheme: 'cicilan',
         notes: '',
@@ -34,11 +39,11 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
         const keys = Object.keys(errors);
         if (!keys.length) return;
         if (keys.some((k) => k.startsWith('passengers'))) setStep(1);
-        else if (keys.some((k) => ['departure', 'departure_id', 'room_type'].includes(k))) setStep(0);
+        else if (keys.some((k) => ['departure', 'departure_id', 'departure_date', 'room_type'].includes(k))) setStep(0);
         else if (keys.includes('scheme')) setStep(2);
     }, [errors]);
 
-    const dep = p.upcoming_departures.find((d) => d.id === Number(data.departure_id));
+    const dep = flexible ? customDeparture(data.departure_date, p.duration_days) : p.upcoming_departures.find((d) => d.id === Number(data.departure_id));
     const unit = { quad: p.price_quad, triple: p.price_triple, double: p.price_double }[data.room_type];
     const total = unit * pax;
     const deposit = Math.min(total, p.min_deposit * (config.deposit_per_pax ? pax : 1));
@@ -64,6 +69,21 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                     <div className="min-w-0 space-y-4">
                         {step === 0 && (
                             <div className="card card-pad space-y-6">
+                                {flexible ? (
+                                <div>
+                                    <label htmlFor="co-tanggal" className="label">Pilih tanggal keberangkatan</label>
+                                    <input id="co-tanggal" type="date" className="input sm:max-w-xs" min={flexible.min} max={flexible.max} value={data.departure_date} onChange={(e) => setData('departure_date', e.target.value)} />
+                                    {dep ? (
+                                        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                                            <CalendarDays className="h-4 w-4 text-gold-500" />{date(dep.departure_date)} – {date(dep.return_date)} ({p.duration_days} hari)
+                                            {!canInstall && <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Hanya bayar lunas</span>}
+                                        </p>
+                                    ) : (
+                                        <p className="mt-2 text-xs text-slate-500">Umrah private berangkat sesuai tanggal pilihan Anda, paling cepat {date(flexible.min)} dan paling lambat {date(flexible.max)}.</p>
+                                    )}
+                                    {(errors.departure || errors.departure_date) && <p className="error">{errors.departure || errors.departure_date}</p>}
+                                </div>
+                                ) : (
                                 <div>
                                     <p className="label">Pilih jadwal keberangkatan</p>
                                     <div className="grid gap-2 sm:grid-cols-2">
@@ -78,10 +98,12 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                                     </div>
                                     {errors.departure && <p className="error">{errors.departure}</p>}
                                 </div>
+                                )}
                                 <div>
                                     <p className="label">Tipe kamar</p>
                                     <div className="grid grid-cols-3 gap-2">
-                                        {Object.entries(roomTypes).map(([k, l]) => (
+                                        {/* harga 0 = tipe kamar tidak dijual online */}
+                                        {Object.entries(roomTypes).filter(([k]) => ({ quad: p.price_quad, triple: p.price_triple, double: p.price_double }[k] > 0)).map(([k, l]) => (
                                             <button key={k} type="button" onClick={() => setData('room_type', k)} className={cx('rounded-xl border p-3 text-center', data.room_type === k ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200')}>
                                                 <p className="text-sm font-semibold">{l.split(' ')[0]}</p>
                                                 <p className="text-[11px] text-slate-500">{l.match(/\((.*)\)/)?.[1]}</p>

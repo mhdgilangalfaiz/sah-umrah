@@ -49,7 +49,7 @@ export default function Form({ package: p, types, categories = {}, airlines = []
     const [docs, setDocs] = useState(lines(p?.document_requirements));
     const { data, setData, post, processing, errors, transform } = useForm({
         name: p?.name ?? '', category: p?.category ?? 'grup', type: p?.type ?? 'reguler', summary: p?.summary ?? '', description: p?.description ?? '',
-        duration_days: p?.duration_days ?? 9, airline: p?.airline ?? '', departure_city: p?.departure_city ?? 'Medan (KNO)',
+        duration_days: p?.duration_days ?? 9, airline: p?.airline ?? '', includes_flight: p?.includes_flight ?? true, departure_city: p?.departure_city ?? 'Medan (KNO)',
         hotel_makkah: p?.hotel_makkah ?? '', hotel_makkah_star: p?.hotel_makkah_star ?? 5, hotel_makkah_distance: p?.hotel_makkah_distance ?? '',
         hotel_madinah: p?.hotel_madinah ?? '', hotel_madinah_star: p?.hotel_madinah_star ?? 5, hotel_madinah_distance: p?.hotel_madinah_distance ?? '',
         price_quad: p?.price_quad ?? '', price_triple: p?.price_triple ?? '', price_double: p?.price_double ?? '', min_deposit: p?.min_deposit ?? 3000000,
@@ -73,7 +73,7 @@ export default function Form({ package: p, types, categories = {}, airlines = []
                     <Card title="Kategori paket">
                         <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Kategori paket">
                             {Object.entries(categories).map(([k, label]) => {
-                                const Icon = k === 'mandiri' ? User : Users;
+                                const Icon = k === 'private' ? User : Users;
                                 const on = data.category === k;
                                 return (
                                     <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setData('category', k)}
@@ -81,7 +81,7 @@ export default function Form({ package: p, types, categories = {}, airlines = []
                                         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${on ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500'}`}><Icon className="h-5 w-5" /></span>
                                         <span>
                                             <span className="block font-bold text-slate-900">{label}</span>
-                                            <span className="block text-xs text-slate-600">{k === 'mandiri' ? 'Jamaah berangkat hanya bersama keluarga / timnya sendiri.' : 'Jamaah berangkat bersama rombongan jamaah lain.'}</span>
+                                            <span className="block text-xs text-slate-600">{k === 'private' ? 'Jamaah berangkat hanya bersama keluarga / timnya sendiri.' : 'Jamaah berangkat bersama rombongan jamaah lain.'}</span>
                                         </span>
                                     </button>
                                 );
@@ -95,8 +95,20 @@ export default function Form({ package: p, types, categories = {}, airlines = []
                             <Input className="sm:col-span-2" label="Nama paket" {...f('name')} required />
                             <Select label="Jenis" options={types} {...f('type')} />
                             <Input label="Durasi (hari)" type="number" {...f('duration_days')} />
-                            <AirlinePicker value={data.airline} onChange={(v) => setData('airline', v)} airlines={airlines} error={errors.airline} />
-                            <Input label="Kota keberangkatan" {...f('departure_city')} />
+                            <div className="sm:col-span-2">
+                                <p className="label">Tiket pesawat</p>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {[[true, 'Termasuk tiket pesawat PP', 'Harga sudah termasuk tiket pulang-pergi.'], [false, 'Tanpa tiket pesawat', 'Hanya hotel & transportasi — jamaah bebas pilih kota & maskapai.']].map(([v, l, t]) => (
+                                        <label key={l} className={`flex cursor-pointer gap-2 rounded-xl border p-3 text-sm ${data.includes_flight === v ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200'}`}>
+                                            <input type="radio" name="includes_flight" className="mt-0.5" checked={data.includes_flight === v} onChange={() => setData('includes_flight', v)} />
+                                            <span><span className="block font-semibold text-slate-800">{l}</span><span className="text-xs text-slate-500">{t}</span></span>
+                                        </label>
+                                    ))}
+                                </div>
+                                {errors.includes_flight && <p className="mt-1 text-xs text-red-600">{errors.includes_flight}</p>}
+                            </div>
+                            {data.includes_flight && <AirlinePicker value={data.airline} onChange={(v) => setData('airline', v)} airlines={airlines} error={errors.airline} />}
+                            <Input label="Kota keberangkatan" {...f('departure_city')} hint={data.includes_flight ? undefined : 'Mis. "Bebas pilih kota"'} />
                             <Textarea className="sm:col-span-2" rows={2} label="Ringkasan singkat" {...f('summary')} />
                             <Textarea className="sm:col-span-2" rows={5} label="Deskripsi" {...f('description')} />
                         </div>
@@ -132,8 +144,8 @@ export default function Form({ package: p, types, categories = {}, airlines = []
                     <Card title="Harga per jamaah">
                         <div className="space-y-3">
                             <Input label="Quad (ber-4)" type="number" {...f('price_quad')} required />
-                            <Input label="Triple (ber-3)" type="number" {...f('price_triple')} required />
-                            <Input label="Double (ber-2)" type="number" {...f('price_double')} required />
+                            <Input label="Triple (ber-3)" type="number" {...f('price_triple')} hint="Isi 0 bila tipe kamar ini tidak dijual (jamaah diarahkan menghubungi admin)" required />
+                            <Input label="Double (ber-2)" type="number" {...f('price_double')} hint="Isi 0 bila tipe kamar ini tidak dijual" required />
                             <Input label="Deposit awal / jamaah" type="number" {...f('min_deposit')} hint="Pembayaran pertama minimal sebesar ini (default Rp3.000.000)" required />
                         </div>
                     </Card>
@@ -163,8 +175,8 @@ export default function Form({ package: p, types, categories = {}, airlines = []
 }
 
 function Departures({ pkg }) {
-    const mandiri = pkg.category === 'mandiri';
-    const form = useForm({ departure_date: '', return_date: '', quota: mandiri ? 0 : 45, status: 'open' });
+    const isPrivate = pkg.category === 'private';
+    const form = useForm({ departure_date: '', return_date: '', quota: isPrivate ? 0 : 45, status: 'open' });
     const [edit, setEdit] = useState({});
     return (
         <Card title="Jadwal keberangkatan & kuota" pad={false}>
@@ -197,7 +209,7 @@ function Departures({ pkg }) {
             <div className="grid gap-3 border-t border-slate-100 p-4 sm:grid-cols-[1fr_1fr_120px_auto] sm:items-end">
                 <Input label="Tanggal berangkat" type="date" value={form.data.departure_date} onChange={(e) => form.setData('departure_date', e.target.value)} error={form.errors.departure_date} />
                 <Input label="Tanggal pulang" type="date" value={form.data.return_date} onChange={(e) => form.setData('return_date', e.target.value)} error={form.errors.return_date} />
-                <Input label="Kuota" type="number" min={0} value={form.data.quota} onChange={(e) => form.setData('quota', e.target.value)} error={form.errors.quota} hint={mandiri ? '0 = tanpa batas' : undefined} />
+                <Input label="Kuota" type="number" min={0} value={form.data.quota} onChange={(e) => form.setData('quota', e.target.value)} error={form.errors.quota} hint={isPrivate ? '0 = tanpa batas' : undefined} />
                 <button type="button" onClick={() => form.post(route('admin.departures.store', pkg.id), { preserveScroll: true, onSuccess: () => form.reset() })} className="btn-gold"><Plus className="h-4 w-4" />Tambah</button>
             </div>
         </Card>

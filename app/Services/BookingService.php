@@ -43,6 +43,9 @@ class BookingService
                 throw ValidationException::withMessages(['scheme' => 'Keberangkatan sudah dekat — pelunasan wajib paling lambat H-'.config('payment.settlement_days_before_departure', 40).' sehingga paket ini hanya dapat dibayar lunas.']);
             }
 
+            if (! $dep->package->roomAvailable($roomType)) {
+                throw ValidationException::withMessages(['room_type' => 'Tipe kamar ini tidak tersedia untuk paket tersebut. Silakan pilih tipe kamar lain.']);
+            }
             $unit = $dep->package->priceFor($roomType);
             $holdUntil = now()->addHours((int) config('payment.seat_hold_hours', 24));
 

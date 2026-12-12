@@ -60,7 +60,7 @@ function Row({ f, held }) {
             <td>
                 <p className="font-semibold">{f.airline}</p>
                 <p className="font-bold text-brand-800">{out?.path.join(' → ')}</p>
-                <p className="text-xs text-slate-500">{f.flight_number} · {f.trip_type === 'pp' ? 'PP' : 'Sekali jalan'} · {out?.stops ? `${out.stops}x transit` : 'langsung'}</p>
+                <p className="text-xs text-slate-500">{f.flight_number} · {f.trip_type === 'pp' ? `PP${f.trip_days ? ` ${f.trip_days}D` : ''}` : 'Sekali jalan'} · {out?.stops ? `${out.stops}x transit` : 'langsung'}</p>
             </td>
             <td>{back ? <><p>{date(back.depart_at, { day: '2-digit', month: 'short', year: 'numeric' })}</p><p className="text-xs text-slate-500">{back.path.join(' → ')}</p></> : <span className="text-slate-400">—</span>}</td>
             <td className={held ? 'font-semibold text-amber-700' : 'text-slate-400'}>{held}</td>

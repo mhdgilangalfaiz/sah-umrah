@@ -1,11 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BedDouble, Calculator, CalendarDays, CheckCircle2, Clock, FileText, MapPin, Plane, Star, X, XCircle, ZoomIn } from 'lucide-react';
+import { BedDouble, Calculator, CalendarDays, CheckCircle2, Clock, FileText, MapPin, Plane, PlaneTakeoff, Star, X, XCircle, ZoomIn } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { Badge, CoverImage, cx } from '@/Components/ui';
-import { date, daysUntil, rupiah } from '@/lib/format';
+import { TicketTag } from '@/Components/Cards';
+import { addDaysIso, date, daysUntil, rupiah } from '@/lib/format';
 
-export default function PackageShow({ package: p, roomTypes, payment }) {
+export default function PackageShow({ package: p, roomTypes, payment, flexible = null }) {
     const { auth } = usePage().props;
     const hasItinerary = (p.itinerary ?? []).length > 0;
     const [tab, setTab] = useState(hasItinerary ? 'itinerary' : 'fasilitas');
@@ -15,8 +16,17 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
     const [depId, setDepId] = useState(p.upcoming_departures[0]?.id);
     const [img, setImg] = useState(0);
 
-    const price = { quad: p.price_quad, triple: p.price_triple, double: p.price_double }[room];
-    const dep = p.upcoming_departures.find((d) => d.id === depId);
+    const prices = { quad: p.price_quad, triple: p.price_triple, double: p.price_double };
+    const price = prices[room];
+    // harga 0 = tipe kamar tidak dijual online (mis. brosur hanya mencantumkan Quad)
+    const rooms = Object.entries(roomTypes).filter(([k]) => prices[k] > 0);
+    const hiddenRooms = Object.entries(roomTypes).filter(([k]) => !(prices[k] > 0)).map(([, l]) => l.split(' ')[0]);
+    const noFlight = p.includes_flight === false;
+    // Umrah Private: jamaah memilih tanggal keberangkatan sendiri
+    const [customDate, setCustomDate] = useState('');
+    const dep = flexible
+        ? (customDate ? { departure_date: customDate, return_date: addDaysIso(customDate, Math.max(1, p.duration_days) - 1), remaining: 10, unlimited: true } : undefined)
+        : p.upcoming_departures.find((d) => d.id === depId);
 
     // Simulasi cicilan
     const sim = useMemo(() => {
@@ -33,7 +43,7 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
     return (
         <PublicLayout title={p.name}>
             <div className="container-app py-8">
-                <nav className="mb-4 text-sm text-slate-500"><Link href={route('packages.index')} className="hover:text-brand-700">Paket Umrah</Link> / <Link href={route('packages.index', { kategori: p.category })} className="hover:text-brand-700">{p.category === 'mandiri' ? 'Umrah Mandiri' : 'Umrah Grup'}</Link> / <span className="text-slate-800">{p.name}</span></nav>
+                <nav className="mb-4 text-sm text-slate-500"><Link href={route('packages.index')} className="hover:text-brand-700">Paket Umrah</Link> / <Link href={route('packages.index', { kategori: p.category })} className="hover:text-brand-700">{p.category === 'private' ? 'Umrah Private' : 'Umrah Grup'}</Link> / <span className="text-slate-800">{p.name}</span></nav>
                 <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
                     <div className="min-w-0 space-y-6">
                         {/* Poster paket — ukuran kartu mengikuti rasio poster (potret, persegi, maupun lanskap) */}
@@ -57,10 +67,29 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                         {zoom && images[img] && <Lightbox src={images[img]} alt={`Poster ${p.name}`} onClose={() => setZoom(false)} />}
 
                         <div>
-                            <div className="flex flex-wrap gap-2"><Badge className={p.category === 'mandiri' ? 'bg-sky-50 text-sky-700 ring-sky-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}>{p.category === 'mandiri' ? 'UMRAH MANDIRI' : 'UMRAH GRUP'}</Badge><Badge className="bg-gold-50 text-gold-800 ring-gold-200">{p.type.toUpperCase()}</Badge><Badge className="bg-brand-50 text-brand-800 ring-brand-200">{p.duration_days} Hari</Badge></div>
+                            <div className="flex flex-wrap gap-2"><Badge className={p.category === 'private' ? 'bg-sky-50 text-sky-700 ring-sky-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}>{p.category === 'private' ? 'UMRAH PRIVATE' : 'UMRAH GRUP'}</Badge><Badge className="bg-gold-50 text-gold-800 ring-gold-200">{p.type.toUpperCase()}</Badge><Badge className="bg-brand-50 text-brand-800 ring-brand-200">{p.duration_days} Hari</Badge></div>
                             <h1 className="mt-3 text-3xl sm:text-4xl">{p.name}</h1>
                             <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-600">{p.description || p.summary}</p>
                         </div>
+
+                        {noFlight ? (
+                            <div className="flex gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-inset ring-amber-200">
+                                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-700"><PlaneTakeoff className="h-5 w-5" aria-hidden="true" /></span>
+                                <div className="text-sm leading-relaxed text-amber-900">
+                                    <p className="font-bold">Harga belum termasuk tiket pesawat</p>
+                                    <p className="mt-0.5">Paket ini hanya mencakup hotel & transportasi di Tanah Suci, jadi harganya lebih murah. Anda bebas berangkat dari kota mana pun dengan maskapai pilihan sendiri. Tiket pulang-pergi bisa diurus sendiri atau dipesan lewat menu{' '}
+                                        <Link href={route('flights.index')} className="font-semibold underline underline-offset-2">Tiket Pesawat</Link>.</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="flex gap-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-inset ring-emerald-200">
+                                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Plane className="h-5 w-5" aria-hidden="true" /></span>
+                                <div className="text-sm leading-relaxed text-emerald-900">
+                                    <p className="font-bold">Harga sudah termasuk tiket pesawat pulang-pergi</p>
+                                    <p className="mt-0.5">{p.airline ? `Maskapai ${p.airline}, ` : ''}berangkat dari {p.departure_city}. Anda tidak perlu memesan tiket lagi.</p>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Hotel city="Makkah" name={p.hotel_makkah} star={p.hotel_makkah_star} distance={p.hotel_makkah_distance} />
@@ -92,7 +121,13 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                                     </div>
                                 )}
                                 {tab === 'dokumen' && <ul className="space-y-2">{(p.document_requirements ?? []).map((d) => <li key={d} className="flex gap-2 text-sm"><FileText className="h-4 w-4 shrink-0 text-gold-500" />{d}</li>)}</ul>}
-                                {tab === 'jadwal' && (
+                                {tab === 'jadwal' && flexible && (
+                                    <div className="flex gap-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-sky-900 ring-1 ring-inset ring-sky-200">
+                                        <CalendarDays className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                                        <p><b>Tanggal keberangkatan bebas.</b> Paket private berangkat sesuai tanggal pilihan Anda sendiri, tanpa menunggu rombongan. Pilih tanggal di panel pemesanan, paling cepat {date(flexible.min)} (agar ada waktu pelunasan H-{payment.settlement_days}) dan paling lambat {date(flexible.max)}. Kuota fleksibel.</p>
+                                    </div>
+                                )}
+                                {tab === 'jadwal' && !flexible && (
                                     <div className="space-y-2">
                                         {p.upcoming_departures.length === 0 && <p className="text-sm text-slate-500">Belum ada jadwal keberangkatan yang dibuka. Silakan hubungi kami melalui Pusat Bantuan untuk info jadwal terbaru.</p>}
                                         {p.upcoming_departures.map((d) => (
@@ -112,23 +147,38 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                         <div className="card card-pad">
                             <p className="text-xs text-slate-500">Harga per jamaah</p>
                             <p className="text-3xl font-bold text-brand-700">{rupiah(price)}</p>
+                            <TicketTag p={p} className="mt-2" />
                             <div className="mt-5 space-y-4">
                                 <div>
-                                    <p className="label">Jadwal keberangkatan</p>
-                                    <select className="input" value={depId ?? ''} onChange={(e) => setDepId(Number(e.target.value))}>
-                                        {p.upcoming_departures.length === 0 && <option>Belum ada jadwal</option>}
-                                        {p.upcoming_departures.map((d) => <option key={d.id} value={d.id} disabled={d.remaining <= 0}>{date(d.departure_date)} — {d.unlimited ? 'kuota fleksibel' : d.remaining > 0 ? `sisa ${d.remaining} kursi` : 'penuh'}</option>)}
-                                    </select>
+                                    {flexible ? (
+                                        <>
+                                            <label htmlFor="tanggal-berangkat" className="label">Tanggal keberangkatan</label>
+                                            <input id="tanggal-berangkat" type="date" className="input" min={flexible.min} max={flexible.max} value={customDate} onChange={(e) => setCustomDate(e.target.value)} />
+                                            <p className="mt-1.5 text-xs text-slate-500">
+                                                {dep ? <>Pulang {date(dep.return_date)} ({p.duration_days} hari). </> : null}
+                                                Pilih sendiri tanggalnya, paling cepat {date(flexible.min)}.
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <p className="label">Jadwal keberangkatan</p>
+                                            <select className="input" value={depId ?? ''} onChange={(e) => setDepId(Number(e.target.value))}>
+                                                {p.upcoming_departures.length === 0 && <option>Belum ada jadwal</option>}
+                                                {p.upcoming_departures.map((d) => <option key={d.id} value={d.id} disabled={d.remaining <= 0}>{date(d.departure_date)} — {d.unlimited ? 'kuota fleksibel' : d.remaining > 0 ? `sisa ${d.remaining} kursi` : 'penuh'}</option>)}
+                                            </select>
+                                        </>
+                                    )}
                                 </div>
                                 <div>
                                     <p className="label">Tipe kamar</p>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {Object.entries(roomTypes).map(([k, l]) => (
+                                    <div className={cx('grid gap-2', rooms.length === 1 ? 'grid-cols-1' : rooms.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
+                                        {rooms.map(([k, l]) => (
                                             <button key={k} onClick={() => setRoom(k)} className={cx('rounded-xl border p-2 text-center text-xs', room === k ? 'border-brand-600 bg-brand-50 font-semibold text-brand-800' : 'border-slate-200 text-slate-600')}>
                                                 {l.split(' ')[0]}<span className="block text-[10px] text-slate-500">{l.match(/\((.*)\)/)?.[1]}</span>
                                             </button>
                                         ))}
                                     </div>
+                                    {hiddenRooms.length > 0 && <p className="mt-1.5 text-xs text-slate-500">Kamar {hiddenRooms.join(' / ')}: hubungi admin untuk harga.</p>}
                                 </div>
                                 <div>
                                     <p className="label">Jumlah jamaah</p>
@@ -144,11 +194,11 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                                 <span className="text-xl font-bold">{rupiah(sim.total)}</span>
                             </div>
                             {dep && dep.remaining > 0 ? (
-                                <Link href={route('checkout.package', { package: p.slug, departure: depId, kamar: room, jamaah: pax })} className="btn-primary mt-4 w-full py-3">
+                                <Link href={route('checkout.package', { package: p.slug, ...(flexible ? { tanggal: customDate } : { departure: depId }), kamar: room, jamaah: pax })} className="btn-primary mt-4 w-full py-3">
                                     {auth.user ? 'Pesan Sekarang' : 'Masuk untuk Memesan'}
                                 </Link>
                             ) : (
-                                <button disabled className="btn-primary mt-4 w-full py-3">{dep ? 'Kuota penuh' : 'Belum ada jadwal keberangkatan'}</button>
+                                <button disabled className="btn-primary mt-4 w-full py-3">{dep ? 'Kuota penuh' : flexible ? 'Pilih tanggal keberangkatan dulu' : 'Belum ada jadwal keberangkatan'}</button>
                             )}
                             <p className="mt-2 text-center text-xs text-slate-500">Wajib login — semua transaksi tercatat di akun Anda.</p>
                         </div>
@@ -156,7 +206,7 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                         <div className="card card-pad">
                             <p className="flex items-center gap-2 font-semibold"><Calculator className="h-4 w-4 text-gold-500" />Simulasi cicilan</p>
                             {!dep ? (
-                                <p className="mt-2 text-sm text-slate-500">Simulasi tersedia setelah jadwal keberangkatan dibuka.</p>
+                                <p className="mt-2 text-sm text-slate-500">{flexible ? 'Pilih tanggal keberangkatan untuk melihat simulasi cicilan.' : 'Simulasi tersedia setelah jadwal keberangkatan dibuka.'}</p>
                             ) : sim.canInstall ? (
                                 <div className="mt-3 space-y-2 text-sm">
                                     <Row k={`Deposit awal${payment.deposit_per_pax ? ` (${pax} × ${rupiah(p.min_deposit)})` : ''}`} v={rupiah(sim.deposit)} strong />
@@ -168,7 +218,9 @@ export default function PackageShow({ package: p, roomTypes, payment }) {
                                 <p className="mt-2 text-sm text-amber-700">Keberangkatan sudah dekat — hanya tersedia pembayaran lunas, karena pelunasan wajib paling lambat H-{payment.settlement_days} sebelum keberangkatan.</p>
                             )}
                         </div>
-                        <div className="card flex items-center gap-3 p-4 text-sm text-slate-600">{p.airline_logo ? <img src={p.airline_logo} alt={p.airline} className="h-8 w-auto max-w-[120px] object-contain" /> : <Plane className="h-5 w-5 text-gold-500" />}{p.airline} · berangkat dari {p.departure_city}</div>
+                        {noFlight
+                            ? <div className="card flex items-center gap-3 p-4 text-sm text-slate-600"><PlaneTakeoff className="h-5 w-5 text-gold-500" />Tiket pesawat tidak termasuk · bebas pilih kota & maskapai</div>
+                            : <div className="card flex items-center gap-3 p-4 text-sm text-slate-600">{p.airline_logo ? <img src={p.airline_logo} alt={p.airline} className="h-8 w-auto max-w-[120px] object-contain" /> : <Plane className="h-5 w-5 text-gold-500" />}{p.airline} · berangkat dari {p.departure_city}</div>}
                     </aside>
                 </div>
             </div>

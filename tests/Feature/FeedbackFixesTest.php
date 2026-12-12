@@ -22,7 +22,7 @@ use Tests\TestCase;
 
 /**
  * Masukan uji coba 10/12/2026: refund ganda pada pesanan yang sama, nominal refund dikunci sistem,
- * keterangan akhir pesanan batal/refund, kuota Umrah Mandiri tanpa batas, notifikasi lunas & chat bantuan,
+ * keterangan akhir pesanan batal/refund, kuota Umrah Private tanpa batas, notifikasi lunas & chat bantuan,
  * serta sapaan manifest dalam bahasa sehari-hari.
  */
 class FeedbackFixesTest extends TestCase
@@ -119,7 +119,7 @@ class FeedbackFixesTest extends TestCase
             ->assertInertia(fn ($p) => $p->where('orders.data.0.closure.state', 'dana_kembali')->where('orders.data.0.closure.label', 'Dibatalkan · Dana dikembalikan'));
     }
 
-    public function test_kuota_nol_tanpa_batas_hanya_untuk_umrah_mandiri(): void
+    public function test_kuota_nol_tanpa_batas_hanya_untuk_umrah_private(): void
     {
         $admin = $this->admin();
         $make = fn (string $cat) => Package::create([
@@ -131,7 +131,7 @@ class FeedbackFixesTest extends TestCase
         $grup = $make('grup');
         $this->actingAs($admin)->post(route('admin.departures.store', $grup), $dates)->assertSessionHasErrors('quota');
 
-        $mandiri = $make('mandiri');
+        $mandiri = $make('private');
         $this->actingAs($admin)->post(route('admin.departures.store', $mandiri), $dates)->assertSessionHasNoErrors();
         $dep = $mandiri->departures()->first();
         $this->assertTrue($dep->unlimited);

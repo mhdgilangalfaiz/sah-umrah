@@ -1,17 +1,16 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowRight, SlidersHorizontal, User, Users } from 'lucide-react';
+import { ArrowRight, Info, SlidersHorizontal, User, Users } from 'lucide-react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { PackageCard } from '@/Components/Cards';
 import { Empty, Pagination } from '@/Components/ui';
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const LOOK = {
     grup: { icon: Users, image: '/images/landing/hero-kaabah.webp' },
-    mandiri: { icon: User, image: '/images/landing/nabawi.webp' },
+    private: { icon: User, image: '/images/landing/nabawi.webp' },
 };
 
-/** /paket-umrah → pilih Umrah Grup / Umrah Mandiri; /paket-umrah?kategori=… → daftar paket kategori itu. */
-export default function Packages({ packages, filters, types, category, categories }) {
+/** /paket-umrah → pilih Umrah Grup / Umrah Private; /paket-umrah?kategori=… → daftar paket kategori itu. */
+export default function Packages({ packages, filters, types, category, categories, ticketCounts = {} }) {
     const current = categories.find((c) => c.key === category);
 
     return (
@@ -35,7 +34,7 @@ export default function Packages({ packages, filters, types, category, categorie
                     )}
                 </div>
             </section>
-            {current ? <PackageList packages={packages} filters={filters} types={types} /> : <CategoryChooser categories={categories} />}
+            {current ? <PackageList packages={packages} filters={filters} types={types} ticketCounts={ticketCounts} /> : <CategoryChooser categories={categories} />}
         </PublicLayout>
     );
 }
@@ -70,18 +69,16 @@ function CategoryChooser({ categories }) {
     );
 }
 
-function PackageList({ packages, filters, types }) {
+function PackageList({ packages, filters, types, ticketCounts }) {
     const set = (k, v) => router.get(route('packages.index'), { ...filters, [k]: v || undefined }, { preserveState: true, preserveScroll: true, replace: true });
+    // filter tiket pesawat hanya tampil bila kategori ini punya paket dengan & tanpa tiket
+    const ticketFilter = !!(ticketCounts.termasuk && ticketCounts.tanpa);
 
     return (
         <div className="container-app py-8">
             <div className="card mb-8 p-4">
                 <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700"><SlidersHorizontal className="h-4 w-4 text-gold-500" />Filter paket</div>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                    <select className="input" value={filters.bulan ?? ''} onChange={(e) => set('bulan', e.target.value)}>
-                        <option value="">Semua bulan</option>
-                        {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-                    </select>
+                <div className={`grid grid-cols-2 gap-3 ${ticketFilter ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
                     <select className="input" value={filters.durasi ?? ''} onChange={(e) => set('durasi', e.target.value)}>
                         <option value="">Semua durasi</option>
                         {[9, 12, 13, 15].map((d) => <option key={d} value={d}>{d} hari</option>)}
@@ -90,15 +87,25 @@ function PackageList({ packages, filters, types }) {
                         <option value="">Semua jenis</option>
                         {Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
-                    <select className="input" value={filters.harga_maks ?? ''} onChange={(e) => set('harga_maks', e.target.value)}>
+                    <select className={`input ${ticketFilter ? '' : 'col-span-2 md:col-span-1'}`} value={filters.harga_maks ?? ''} onChange={(e) => set('harga_maks', e.target.value)}>
                         <option value="">Semua harga</option>
-                        {[25, 30, 35, 45, 60].map((h) => <option key={h} value={h * 1e6}>≤ Rp{h} juta</option>)}
+                        {[15, 25, 30, 35, 45, 60].map((h) => <option key={h} value={h * 1e6}>≤ Rp{h} juta</option>)}
                     </select>
-                    <select className="input col-span-2 md:col-span-1" value={filters.urut ?? 'termurah'} onChange={(e) => set('urut', e.target.value)}>
-                        <option value="termurah">Harga termurah</option>
-                        <option value="termahal">Harga termahal</option>
-                    </select>
+                    {ticketFilter && (
+                        <select className="input" aria-label="Tiket pesawat" value={filters.tiket ?? ''} onChange={(e) => set('tiket', e.target.value)}>
+                            <option value="">Semua (dengan & tanpa tiket)</option>
+                            <option value="termasuk">Termasuk tiket pesawat</option>
+                            <option value="tanpa">Tanpa tiket pesawat</option>
+                        </select>
+                    )}
                 </div>
+                {ticketFilter && (
+                    <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-slate-600">
+                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" aria-hidden="true" />
+                        <span>Paket <b>tanpa tiket pesawat</b> lebih murah karena hanya mencakup hotel & transportasi. Tiket pulang-pergi bisa diurus sendiri atau dipesan lewat menu{' '}
+                            <Link href={route('flights.index')} className="font-semibold text-brand-700 underline underline-offset-2">Tiket Pesawat</Link>.</span>
+                    </p>
+                )}
             </div>
             {packages.data.length === 0 ? (
                 <div className="card"><Empty title="Paket tidak ditemukan" text="Belum ada paket di kategori ini, atau coba ubah filter pencarian Anda." /></div>

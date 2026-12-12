@@ -1,5 +1,5 @@
-import { Images, Play, Video } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Images, Play, Video } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import GalleryLightbox from './GalleryLightbox';
 import { cn } from './lib';
 import { Stagger, StaggerItem } from './motion';
@@ -38,6 +38,42 @@ export default function Gallery({ heading, photos, videos = [], audio = null }: 
     }, []);
     const items = tab === 'foto' ? photos : videos;
 
+    // Slider: tombol kiri/kanan menggeser satu kartu; tombol mati di ujung
+    const track = useRef<HTMLDivElement>(null);
+    const [edge, setEdge] = useState({ prev: false, next: false });
+    const measure = useCallback(() => {
+        const el = track.current;
+        if (!el) return;
+        setEdge({ prev: el.scrollLeft > 4, next: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    }, []);
+    useEffect(() => {
+        const el = track.current;
+        if (!el) return;
+        el.scrollLeft = 0;
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [tab, items.length, measure]);
+    const slide = (dir: -1 | 1) => {
+        const el = track.current;
+        const card = el?.querySelector<HTMLElement>('[data-card]');
+        if (!el || !card) return;
+        el.scrollBy({ left: dir * (card.offsetWidth + 16), behavior: 'smooth' });
+    };
+    const arrow = (dir: -1 | 1) => {
+        const enabled = dir < 0 ? edge.prev : edge.next;
+        const Icon = dir < 0 ? ChevronLeft : ChevronRight;
+        return (
+            <button type="button" onClick={() => slide(dir)} disabled={!enabled} aria-label={dir < 0 ? 'Geser ke kiri' : 'Geser ke kanan'}
+                className={cn('absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-primary-100 bg-white/95 text-primary-800 shadow-[0_6px_20px_-6px_rgba(11,77,42,0.45)] backdrop-blur transition hover:bg-primary-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:h-11 sm:w-11',
+                    dir < 0 ? '-left-2 sm:-left-4 lg:-left-5' : '-right-2 sm:-right-4 lg:-right-5',
+                    !enabled && 'pointer-events-none opacity-0')}>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+            </button>
+        );
+    };
+
     const tabs = (
         <div role="tablist" aria-label="Jenis galeri" className="inline-flex shrink-0 rounded-full border border-primary-100 bg-white p-1 shadow-sm">
             {([['foto', 'Foto', Images, photos.length], ['video', 'Video', Video, videos.length]] as const).map(([key, label, Icon, n]) => (
@@ -58,9 +94,13 @@ export default function Gallery({ heading, photos, videos = [], audio = null }: 
                 <div className="-mt-4 mb-6 flex justify-center sm:hidden">{tabs}</div>
 
                 {items.length ? (
-                    <Stagger key={tab} gap={0.06} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0 lg:pb-0">
+                    <div className="relative">
+                    {arrow(-1)}
+                    <div ref={track} onScroll={measure} className="snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-2xl scrollbar-none">
+                    <Stagger key={tab} gap={0.06} className="flex gap-4">
                         {items.map((g, i) => (
-                            <StaggerItem key={g.id} className="w-[72%] shrink-0 snap-start sm:w-[42%] lg:w-auto">
+                            <StaggerItem key={g.id} className="w-[85%] shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]">
+                                <div data-card>
                                 <button type="button" onClick={() => setIndex(i)} aria-label={`Buka ${tab === 'video' ? 'video' : 'album'}: ${g.title ?? 'galeri kegiatan'}`}
                                     className="group relative block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-primary-900 shadow-[0_4px_20px_-8px_rgba(11,77,42,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
                                     {g.type === 'video' && g.video_url ? (
@@ -86,9 +126,13 @@ export default function Gallery({ heading, photos, videos = [], audio = null }: 
                                             )}                                        </>
                                     )}
                                 </button>
+                                </div>
                             </StaggerItem>
                         ))}
                     </Stagger>
+                    </div>
+                    {arrow(1)}
+                    </div>
                 ) : (
                     <p className="rounded-2xl border border-dashed border-primary-100 p-10 text-center text-neutral-600">Belum ada {tab === 'video' ? 'video' : 'foto'} kegiatan.</p>
                 )}

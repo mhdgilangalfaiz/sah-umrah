@@ -26,6 +26,8 @@ class FlightSearch
             ->when($c['tanggal'] ?? null, fn ($q, $v) => $q->whereDate('depart_at', '>=', $v)->whereDate('depart_at', '<=', Carbon::parse($v)->addDays(3)))
             ->when($c['kelas'] ?? null, fn ($q, $v) => $q->where('cabin_class', $v))
             ->when($c['jenis'] ?? null, fn ($q, $v) => $q->where('trip_type', $v))
+            // "12D" dst. — otomatis hanya tiket PP
+            ->when($c['hari'] ?? null, fn ($q, $v) => $q->where('trip_type', 'pp')->where('trip_days', (int) $v))
             ->when($c['transit'] ?? null, fn ($q, $v) => $v === 'langsung' ? $q->where('transit_count', 0) : $q->where('transit_count', '>', 0))
             ->orderBy('depart_at')->orderBy('price')
             ->limit(60)->get();
@@ -34,6 +36,13 @@ class FlightSearch
     public function upcoming()
     {
         return $this->base()->orderBy('depart_at')->limit(20)->get();
+    }
+
+    /** Pilihan lama perjalanan PP yang benar-benar tersedia saat ini, mis. [12, 13, 15]. */
+    public function tripDayOptions(): array
+    {
+        return $this->base()->where('trip_type', 'pp')->whereNotNull('trip_days')
+            ->distinct()->orderBy('trip_days')->pluck('trip_days')->map(fn ($d) => (int) $d)->all();
     }
 
     public function airports(): array

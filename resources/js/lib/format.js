@@ -51,3 +51,10 @@ export const usd = (n) => {
     const v = Number(n || 0);
     return 'USD ' + new Intl.NumberFormat('id-ID', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v);
 };
+
+/** "2027-03-01" + n hari → "2027-03-0x" (tanpa geser zona waktu) */
+export const addDaysIso = (iso, n) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const x = new Date(Date.UTC(y, m - 1, d + n));
+    return x.toISOString().slice(0, 10);
+};

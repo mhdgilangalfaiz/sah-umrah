@@ -18,7 +18,7 @@ export function TripBadges({ f, className = '' }) {
     return (
         <div className={cx('flex flex-wrap gap-1.5 text-[11px] font-semibold', className)}>
             <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 ring-1', f.trip_type === 'pp' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-brand-800 ring-brand-200')}>
-                {f.trip_type === 'pp' ? <><ArrowLeftRight className="h-3 w-3" />Pulang-Pergi</> : <><ArrowRight className="h-3 w-3" />Sekali Jalan</>}
+                {f.trip_type === 'pp' ? <><ArrowLeftRight className="h-3 w-3" />Pulang-Pergi{f.trip_days ? <b className="ml-0.5">· {f.trip_days}D</b> : null}</> : <><ArrowRight className="h-3 w-3" />Sekali Jalan</>}
             </span>
             <span className={cx('rounded-full px-2 py-0.5 ring-1', stops ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200')}>
                 {stops ? `${stops}x Transit` : 'Langsung'}

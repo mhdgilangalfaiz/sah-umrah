@@ -15,6 +15,7 @@ use App\Services\InvoiceService;
 use App\Support\AdminNotifier;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -114,8 +115,11 @@ class CheckoutController extends Controller
             'package' => $package->load('upcomingDepartures'),
             'selectedDeparture' => $request->integer('departure') ?: null,
             // Dari halaman detail paket: kamar & jumlah jamaah sudah dipilih → langsung ke langkah Data Jamaah
-            'selectedRoom' => array_key_exists($request->query('kamar'), Package::ROOM_TYPES) ? $request->query('kamar') : null,
+            'selectedRoom' => $package->roomAvailable((string) $request->query('kamar')) ? $request->query('kamar') : null,
             'selectedPax' => $request->filled('jamaah') ? max(1, min(10, $request->integer('jamaah'))) : null,
+            // Umrah Private: tanggal bebas dipilih jamaah (dari halaman paket lewat ?tanggal=YYYY-MM-DD)
+            'flexible' => $package->flexible_date ? Package::flexibleDateRange() : null,
+            'selectedDate' => $package->flexible_date && $this->validFlexibleDate((string) $request->query('tanggal')) ? $request->query('tanggal') : null,
             'roomTypes' => Package::ROOM_TYPES,
             'jamaah' => $this->savedJamaah($request),
             'config' => [
@@ -130,18 +134,44 @@ class CheckoutController extends Controller
     public function storePackage(Request $request, BookingService $bookings)
     {
         $data = $request->validate([
-            'departure_id' => 'required|integer|exists:package_departures,id',
+            'departure_id' => 'required_without:departure_date|nullable|integer|exists:package_departures,id',
+            // Umrah Private: tanggal pilihan jamaah sendiri
+            'departure_date' => 'nullable|date_format:Y-m-d',
+            'package_id' => 'required_with:departure_date|nullable|integer|exists:packages,id',
             'room_type' => ['required', Rule::in(array_keys(Package::ROOM_TYPES))],
             'scheme' => 'required|in:lunas,cicilan',
             'notes' => 'nullable|string|max:1000',
             'agree' => 'accepted',
         ] + $this->passengerRules(false), ['agree.accepted' => 'Anda harus menyetujui syarat & ketentuan serta kebijakan refund.']);
 
-        $departure = PackageDeparture::findOrFail($data['departure_id']);
+        if (! empty($data['departure_date'])) {
+            $package = Package::findOrFail($data['package_id']);
+            abort_unless($package->is_active, 404);
+            if (! $package->flexible_date) {
+                throw ValidationException::withMessages(['departure' => 'Paket ini memakai jadwal keberangkatan yang sudah ditentukan.']);
+            }
+            if (! $this->validFlexibleDate($data['departure_date'])) {
+                $range = Package::flexibleDateRange();
+                throw ValidationException::withMessages(['departure' => 'Tanggal keberangkatan harus antara '.Carbon::parse($range['min'])->translatedFormat('d F Y').' dan '.Carbon::parse($range['max'])->translatedFormat('d F Y').'.']);
+            }
+            $departure = DB::transaction(fn () => $package->departureForDate($data['departure_date']));
+        } else {
+            $departure = PackageDeparture::findOrFail($data['departure_id']);
+        }
         $passengers = DB::transaction(fn () => $this->passengers($request, $data['passengers'], false, $departure->departure_date->format('Y-m-d')));
         $booking = $bookings->create($request->user(), $departure, $data['room_type'], $passengers, $data['scheme'], $data['notes'] ?? null);
 
         return redirect()->route('customer.bookings.show', $booking)->with('success', 'Pesanan berhasil dibuat. Silakan lakukan pembayaran untuk mengamankan kursi Anda.');
+    }
+
+    private function validFlexibleDate(string $date): bool
+    {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || ! strtotime($date)) {
+            return false;
+        }
+        $range = Package::flexibleDateRange();
+
+        return $date >= $range['min'] && $date <= $range['max'];
     }
 
     // ---------------- Tiket Pesawat ----------------

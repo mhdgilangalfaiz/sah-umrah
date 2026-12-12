@@ -60,7 +60,20 @@ class Flight extends Model
             $f->return_segments = $back ?: null;
             $f->return_depart_at = $back ? $back[0]['depart_at'] : null;
             $f->return_arrive_at = $back ? end($back)['arrive_at'] : null;
+            $f->trip_days = $f->trip_type === 'pp' && $f->return_depart_at ? self::tripDaysBetween($f->depart_at, $f->return_depart_at) : null;
         });
+    }
+
+    /** Lama perjalanan PP: tanggal berangkat s.d. tanggal terbang pulang, keduanya dihitung (1 Jan → 12 Jan = 12 hari / "12D"). */
+    public static function tripDaysBetween($departAt, $returnDepartAt): ?int
+    {
+        if (! $departAt || ! $returnDepartAt) {
+            return null;
+        }
+        $from = \Carbon\Carbon::parse($departAt)->startOfDay();
+        $to = \Carbon\Carbon::parse($returnDepartAt)->startOfDay();
+
+        return $to->lt($from) ? null : (int) $from->diffInDays($to) + 1;
     }
 
     /** Rapikan segmen: kode bandara huruf besar, kota otomatis, urut sesuai jam berangkat. */

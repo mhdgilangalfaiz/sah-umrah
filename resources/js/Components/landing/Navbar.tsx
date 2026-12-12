@@ -5,7 +5,7 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import BottomNav from './BottomNav';
 import { useActiveSection, type ScrollState } from './hooks';
 import { cn, scrollToSection } from './lib';
-import NavServices, { SERVICE_LINKS } from './NavServices';
+import NavServices, { ServiceMenuItems } from './NavServices';
 
 export const NAV_ITEMS: Array<{ id: string; label: string; short: string; icon: LucideIcon }> = [
     { id: 'beranda', label: 'Beranda', short: 'Beranda', icon: House },
@@ -120,20 +120,7 @@ export default function Navbar({ scroll, account, onHome }: NavbarProps) {
                                 className="fixed inset-0 -z-10 cursor-default bg-primary-900/20 backdrop-blur-[2px]" />
                             <motion.ul key="menu" className="absolute inset-x-0 bottom-full mb-3 space-y-1 rounded-3xl border border-white/70 bg-white/90 p-2 shadow-[0_18px_40px_-12px_rgba(11,77,42,0.4)] backdrop-blur-xl"
                                 initial={reduce ? false : { opacity: 0, y: 12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.97 }} transition={{ duration: 0.2 }}>
-                                {SERVICE_LINKS.map(({ label, route: r, image, text }) => (
-                                    <li key={r}>
-                                        <Link href={route(r)} onClick={() => setServicesOpen(false)}
-                                            className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-primary-50 focus-visible:bg-primary-50 focus-visible:outline-none">
-                                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-100">
-                                                <img src={image} alt="" className={`h-auto object-contain ${r === 'flights.index' ? 'w-[125%] max-w-none' : 'w-[78%]'}`} />
-                                            </span>
-                                            <span className="min-w-0">
-                                                <span className="block text-sm font-bold text-neutral-900">{label}</span>
-                                                <span className="block truncate text-xs text-neutral-600">{text}</span>
-                                            </span>
-                                        </Link>
-                                    </li>
-                                ))}
+                                <ServiceMenuItems compact onNavigate={() => setServicesOpen(false)} />
                             </motion.ul>
                         </>
                     )}

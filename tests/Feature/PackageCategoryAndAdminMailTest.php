@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** Kategori paket Umrah Grup / Mandiri, dan email admin hanya untuk notifikasi penting. */
+/** Kategori paket Umrah Grup / Private, dan email admin hanya untuk notifikasi penting. */
 class PackageCategoryAndAdminMailTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,16 +27,19 @@ class PackageCategoryAndAdminMailTest extends TestCase
     {
         $grup = Package::active()->first();
         $mandiri = Package::active()->where('id', '!=', $grup->id)->first();
-        $mandiri->update(['category' => 'mandiri']);
+        $mandiri->update(['category' => 'private']);
 
         $this->get('/paket-umrah')->assertOk()->assertInertia(fn (Assert $p) => $p
             ->component('Public/Packages')->where('category', null)->where('packages', null)->has('categories', 2));
 
-        $this->get('/paket-umrah?kategori=mandiri')->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->where('category', 'mandiri')->has('packages.data', 1)->where('packages.data.0.id', $mandiri->id));
+        $this->get('/paket-umrah?kategori=private')->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('category', 'private')->where('packages.data', fn ($d) => collect($d)->pluck('id')->contains($mandiri->id)));
 
         $this->get('/paket-umrah?kategori=grup')->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('category', 'grup')->where('packages.data', fn ($d) => collect($d)->pluck('id')->doesntContain($mandiri->id)));
+
+        // tautan lama ?kategori=mandiri dialihkan permanen ke Umrah Private
+        $this->get('/paket-umrah?kategori=mandiri')->assertStatus(301)->assertRedirect('/paket-umrah?kategori=private');
     }
 
     public function test_admin_wajib_memilih_kategori_paket(): void
@@ -46,8 +49,8 @@ class PackageCategoryAndAdminMailTest extends TestCase
         $base = array_merge($pkg->only('name', 'type', 'duration_days', 'departure_city', 'hotel_makkah_star', 'hotel_madinah_star', 'price_quad', 'price_triple', 'price_double', 'min_deposit'), ['is_active' => true]);
 
         $this->actingAs($admin)->put("/admin/paket/{$pkg->id}", $base)->assertSessionHasErrors('category');
-        $this->actingAs($admin)->put("/admin/paket/{$pkg->id}", $base + ['category' => 'mandiri'])->assertSessionHasNoErrors();
-        $this->assertSame('mandiri', $pkg->fresh()->category);
+        $this->actingAs($admin)->put("/admin/paket/{$pkg->id}", $base + ['category' => 'private'])->assertSessionHasNoErrors();
+        $this->assertSame('private', $pkg->fresh()->category);
     }
 
     public function test_booking_baru_dikirim_ke_lonceng_dan_email_admin_tetapi_upload_dokumen_hanya_lonceng(): void

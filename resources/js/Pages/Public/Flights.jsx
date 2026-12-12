@@ -8,10 +8,10 @@ import { date, rupiah, time } from '@/lib/format';
 
 const REFRESH_MS = 30000; // ketersediaan seat dicek ulang otomatis tiap 30 detik
 
-export default function Flights({ criteria, results, searched, airports, checkedAt }) {
+export default function Flights({ criteria, results, searched, airports, checkedAt, tripDays = [] }) {
     const [f, setF] = useState({
         asal: criteria.asal ?? 'KNO', tujuan: criteria.tujuan ?? 'JED', tanggal: criteria.tanggal ?? '', penumpang: criteria.penumpang ?? 1,
-        kelas: criteria.kelas ?? 'ekonomi', jenis: criteria.jenis ?? '', transit: criteria.transit ?? '',
+        kelas: criteria.kelas ?? 'ekonomi', jenis: criteria.jenis ?? '', transit: criteria.transit ?? '', hari: criteria.hari ? String(criteria.hari) : '',
     });
     const [policy, setPolicy] = useState(null);
     const [view, setView] = useState(() => { try { return localStorage.getItem('flights.view') || 'kartu'; } catch { return 'kartu'; } });
@@ -49,11 +49,20 @@ export default function Flights({ criteria, results, searched, airports, checked
                     <Airport label="Ke" value={f.tujuan} onChange={(v) => setF({ ...f, tujuan: v })} airports={airports} />
                     <div><label className="label">Tanggal berangkat</label><input type="date" className="input" value={f.tanggal} onChange={(e) => setF({ ...f, tanggal: e.target.value })} /></div>
                     <div><label className="label">Jumlah seat</label><input type="number" min={1} max={999} inputMode="numeric" className="input" value={f.penumpang} onChange={(e) => setF({ ...f, penumpang: e.target.value })} /></div>
-                    <div className="grid grid-cols-2 gap-3 md:col-span-4 lg:col-span-5 lg:grid-cols-[1fr_1fr_1fr_auto]">
-                        <div><label className="label">Jenis perjalanan</label><select className="input" value={f.jenis} onChange={(e) => setF({ ...f, jenis: e.target.value })}><option value="">Semua</option><option value="oneway">Sekali jalan</option><option value="pp">Pulang-pergi (PP)</option></select></div>
+                    <div className="grid grid-cols-2 gap-3 md:col-span-4 lg:col-span-5 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+                        {/* memilih "Sekali jalan" mengosongkan filter lama perjalanan (khusus PP) */}
+                        <div><label className="label">Jenis perjalanan</label><select className="input" value={f.jenis} onChange={(e) => setF({ ...f, jenis: e.target.value, hari: e.target.value === 'oneway' ? '' : f.hari })}><option value="">Semua</option><option value="oneway">Sekali jalan</option><option value="pp">Pulang-pergi (PP)</option></select></div>
                         <div><label className="label">Rute</label><select className="input" value={f.transit} onChange={(e) => setF({ ...f, transit: e.target.value })}><option value="">Langsung & transit</option><option value="langsung">Langsung saja</option><option value="transit">Transit saja</option></select></div>
                         <div><label className="label">Kelas</label><select className="input" value={f.kelas} onChange={(e) => setF({ ...f, kelas: e.target.value })}><option value="ekonomi">Ekonomi</option><option value="bisnis">Bisnis</option></select></div>
-                        <button className="btn-primary h-[42px] self-end px-6"><Search className="h-4 w-4" />Cari Seat</button>
+                        {/* Lama perjalanan PP: "12D" = berangkat tgl 1, terbang pulang tgl 12 → memilih ini otomatis menampilkan tiket PP saja */}
+                        <div>
+                            <label className="label" htmlFor="flt-hari">Lama perjalanan (PP)</label>
+                            <select id="flt-hari" className="input" value={f.hari} disabled={f.jenis === 'oneway'} onChange={(e) => setF({ ...f, hari: e.target.value, jenis: e.target.value ? 'pp' : f.jenis })}>
+                                <option value="">Semua durasi</option>
+                                {[...new Set([...tripDays, ...(f.hari ? [Number(f.hari)] : [])])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d} hari ({d}D)</option>)}
+                            </select>
+                        </div>
+                        <button className="btn-primary col-span-2 h-[42px] self-end px-6 lg:col-span-1"><Search className="h-4 w-4" />Cari Seat</button>
                     </div>
                 </form>
 
@@ -135,7 +144,7 @@ function SeatTable({ rows, pax }) {
                                     <td className="px-4 py-3">
                                         <p className="whitespace-nowrap font-bold text-brand-800">{out?.path.join(' → ')}</p>
                                         <p className="mt-0.5 flex flex-wrap gap-1 text-[11px]">
-                                            <span className={cx('rounded px-1.5 py-0.5 font-semibold', f.trip_type === 'pp' ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600')}>{f.trip_type === 'pp' ? 'PP' : 'Sekali jalan'}</span>
+                                            <span className={cx('rounded px-1.5 py-0.5 font-semibold', f.trip_type === 'pp' ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600')}>{f.trip_type === 'pp' ? `PP${f.trip_days ? ` ${f.trip_days}D` : ''}` : 'Sekali jalan'}</span>
                                             <span className={cx('rounded px-1.5 py-0.5 font-semibold', out?.stops ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>{out?.stops ? out.layovers.map((l) => `via ${l.code}`).join(', ') : 'Langsung'}</span>
                                         </p>
                                     </td>

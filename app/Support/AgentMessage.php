@@ -48,11 +48,11 @@ class AgentMessage
                     $p->summary ? $p->summary : null,
                     '',
                     "🕋 Durasi: {$p->duration_days} hari".($p->departure_city ? " · berangkat dari {$p->departure_city}" : ''),
-                    $p->airline ? "✈️ Maskapai: {$p->airline}" : null,
+                    $p->includes_flight ? ($p->airline ? "✈️ Termasuk tiket pesawat PP: {$p->airline}" : '✈️ Termasuk tiket pesawat PP') : '✈️ Belum termasuk tiket pesawat (bebas pilih kota & maskapai)',
                     $p->hotel_makkah ? "🏨 Makkah: {$p->hotel_makkah}".($p->hotel_makkah_star ? " ({$p->hotel_makkah_star}★)" : '') : null,
                     $p->hotel_madinah ? "🏨 Madinah: {$p->hotel_madinah}".($p->hotel_madinah_star ? " ({$p->hotel_madinah_star}★)" : '') : null,
                     $dates ? "🗓 Jadwal: {$dates}" : null,
-                    '💰 Harga: Quad '.self::rp($p->price_quad).' · Triple '.self::rp($p->price_triple).' · Double '.self::rp($p->price_double),
+                    '💰 Harga: '.collect(['quad' => 'Quad', 'triple' => 'Triple', 'double' => 'Double'])->filter(fn ($l, $k) => $p->roomAvailable($k))->map(fn ($l, $k) => $l.' '.self::rp($p->priceFor($k)))->join(' · ').' /orang',
                     '',
                     'Detail paket: '.route('packages.show', $p->slug),
                 ], fn ($l) => $l !== null);

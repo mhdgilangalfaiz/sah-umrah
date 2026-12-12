@@ -1,9 +1,25 @@
 import { Link } from '@inertiajs/react';
-import { BedDouble, CalendarDays, Plane, Star } from 'lucide-react';
+import { BedDouble, CalendarDays, Plane, PlaneTakeoff, Star } from 'lucide-react';
 import { date, rupiah } from '@/lib/format';
 import { Badge, CoverImage, cx } from './ui';
 
 const TYPE_LABEL = { hemat: 'Hemat', reguler: 'Reguler', plus: 'Plus', vip: 'VIP' };
+
+/**
+ * Penanda tiket pesawat: harga "termasuk tiket PP" vs "tanpa tiket" (land arrangement) bisa selisih belasan juta,
+ * jadi dibuat mencolok di kartu & halaman detail agar jamaah tidak salah membandingkan harga.
+ */
+export function TicketTag({ p, className }) {
+    return p.includes_flight === false ? (
+        <span className={cx('inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-inset ring-amber-200', className)}>
+            <PlaneTakeoff className="h-3.5 w-3.5" aria-hidden="true" />Tanpa tiket pesawat
+        </span>
+    ) : (
+        <span className={cx('inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-inset ring-emerald-200', className)}>
+            <Plane className="h-3.5 w-3.5" aria-hidden="true" />Termasuk tiket pesawat PP
+        </span>
+    );
+}
 
 export function PackageCard({ p }) {
     const next = p.upcoming_departures?.[0];
@@ -22,7 +38,7 @@ export function PackageCard({ p }) {
                         <Badge className="bg-brand-800/90 text-white ring-brand-800">{p.duration_days} Hari</Badge>
                     </div>
                 )}
-                {next && (
+                {next && !p.flexible_date && (
                     <div className={cx('absolute bottom-3 right-3 rounded-lg px-2.5 py-1 text-xs font-semibold shadow', !next.unlimited && remaining <= 10 ? 'bg-red-600 text-white' : 'bg-white/95 text-slate-700')}>
                         {next.unlimited ? 'Kuota fleksibel' : `Sisa ${remaining} kursi`}
                     </div>
@@ -31,22 +47,25 @@ export function PackageCard({ p }) {
             <div className="flex flex-1 flex-col p-4">
                 {p.cover_url && (
                     <div className="mb-2 flex gap-2">
-                        {p.category === 'mandiri' ? <Badge className="bg-sky-50 text-sky-700 ring-sky-200">Mandiri</Badge> : <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-200">Grup</Badge>}
+                        {p.category === 'private' ? <Badge className="bg-sky-50 text-sky-700 ring-sky-200">Private</Badge> : <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-200">Grup</Badge>}
                         <Badge className="bg-gold-50 text-gold-800 ring-gold-200">{TYPE_LABEL[p.type] ?? p.type}</Badge>
                         <Badge className="bg-brand-50 text-brand-800 ring-brand-200">{p.duration_days} Hari</Badge>
                     </div>
                 )}
                 <h3 className="text-base leading-snug group-hover:text-brand-700">{p.name}</h3>
                 <div className="mt-2.5 space-y-1 text-xs text-slate-600">
-                    <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-gold-500" />{next ? `Berangkat ${date(next.departure_date)}` : 'Jadwal segera hadir'}</p>
-                    <p className="flex items-center gap-2">{p.airline_logo ? <img src={p.airline_logo} alt={p.airline} className="h-5 w-auto max-w-[90px] object-contain" /> : <Plane className="h-4 w-4 text-gold-500" />}{p.airline} · dari {p.departure_city}</p>
+                    <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-gold-500" />{p.flexible_date ? 'Tanggal keberangkatan bebas (pilih sendiri)' : next ? `Berangkat ${date(next.departure_date)}` : 'Jadwal segera hadir'}</p>
+                    {p.includes_flight === false
+                        ? <p className="flex items-center gap-2"><PlaneTakeoff className="h-4 w-4 text-gold-500" />Bebas pilih kota keberangkatan & maskapai</p>
+                        : <p className="flex items-center gap-2">{p.airline_logo ? <img src={p.airline_logo} alt={p.airline} className="h-5 w-auto max-w-[90px] object-contain" /> : <Plane className="h-4 w-4 text-gold-500" />}{p.airline} · dari {p.departure_city}</p>}
                     <p className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-gold-500" /><span className="truncate">Makkah: {p.hotel_makkah}</span><span className="flex shrink-0 text-gold-400">{Array.from({ length: p.hotel_makkah_star }).map((_, i) => <Star key={i} className="h-3 w-3 fill-current" />)}</span></p>
                     <p className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-gold-500" /><span className="truncate">Madinah: {p.hotel_madinah}</span><span className="flex shrink-0 text-gold-400">{Array.from({ length: p.hotel_madinah_star }).map((_, i) => <Star key={i} className="h-3 w-3 fill-current" />)}</span></p>
                 </div>
-                <div className="mt-auto flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
+                <TicketTag p={p} className="mt-3 self-start" />
+                <div className="mt-3 flex flex-1 items-end justify-between gap-2 border-t border-slate-100 pt-3">
                     <div>
                         <p className="text-xs text-slate-500">Mulai dari</p>
-                        <p className="text-lg font-bold text-brand-700">{rupiah(p.price_quad)}</p>
+                        <p className="text-lg font-bold text-brand-700">{rupiah(p.price_quad)}<span className="text-xs font-medium text-slate-500"> /orang</span></p>
                         <p className="text-[11px] text-slate-500">DP {rupiah(p.min_deposit)}/jamaah</p>
                     </div>
                     <span className="btn-gold btn-sm shrink-0 px-3">Detail</span>

@@ -11,7 +11,7 @@ class PackageDeparture extends Model
     protected $appends = ['remaining', 'unlimited'];
 
     /**
-     * Kuota 0 = tanpa batas (Umrah Mandiri: jumlah jamaah tergantung keluarga/tim pemesan).
+     * Kuota 0 = tanpa batas (Umrah Private: jumlah jamaah tergantung keluarga/tim pemesan).
      * Sisa kursi dilaporkan sebagai angka besar agar pengecekan kuota tetap lolos; tampilan memakai flag "unlimited".
      */
     public const UNLIMITED_SEATS = 999;

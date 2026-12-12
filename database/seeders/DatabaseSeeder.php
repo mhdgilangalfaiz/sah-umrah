@@ -42,7 +42,7 @@ class DatabaseSeeder extends Seeder
             'passport_number' => 'C7654321', 'passport_expiry' => now()->addYears(3)->toDateString(), 'mahram_id' => $self->id, 'mahram_relation' => 'suami']);
 
         // ---------- Paket umrah (sesuai brosur resmi + poster) ----------
-        $this->call(PackageSeeder::class);
+        $this->call([PackageSeeder::class, PrivatePackageSeeder::class]);
 
         // ---------- Seat penerbangan (contoh; di produksi diinput manual admin dari mitra) ----------
         $this->call(FlightSeeder::class);

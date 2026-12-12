@@ -47,6 +47,7 @@ class PackageController extends Controller
             'description' => 'nullable|string|max:20000',
             'duration_days' => 'required|integer|min:1|max:60',
             'airline' => 'nullable|string|max:80',
+            'includes_flight' => 'boolean',
             'departure_city' => 'required|string|max:80',
             'hotel_makkah' => 'nullable|string|max:120',
             'hotel_makkah_star' => 'required|integer|min:1|max:5',
@@ -54,7 +55,7 @@ class PackageController extends Controller
             'hotel_madinah' => 'nullable|string|max:120',
             'hotel_madinah_star' => 'required|integer|min:1|max:5',
             'hotel_madinah_distance' => 'nullable|string|max:60',
-            'price_quad' => 'required|integer|min:0',
+            'price_quad' => 'required|integer|min:1',
             'price_triple' => 'required|integer|min:0',
             'price_double' => 'required|integer|min:0',
             'min_deposit' => 'required|integer|min:0',
@@ -75,6 +76,12 @@ class PackageController extends Controller
             'gallery_new.*' => 'image|max:4096',
             'gallery_keep' => 'nullable|array',
         ]);
+
+        // paket tanpa tiket pesawat tidak punya maskapai
+        $data['includes_flight'] = (bool) ($data['includes_flight'] ?? true);
+        if (! $data['includes_flight']) {
+            $data['airline'] = null;
+        }
 
         if ($request->hasFile('cover')) {
             $data['cover_image'] = FileStorage::storePublic($request->file('cover'), 'packages', 'cover-'.$data['name']);
@@ -128,16 +135,16 @@ class PackageController extends Controller
         return [
             'departure_date' => 'required|date|after:today',
             'return_date' => 'required|date|after:departure_date',
-            'quota' => 'required|integer|min:0|max:1000', // 0 = tanpa batas (khusus Umrah Mandiri)
+            'quota' => 'required|integer|min:0|max:1000', // 0 = tanpa batas (khusus Umrah Private)
             'status' => 'required|in:open,closed,departed',
         ];
     }
 
-    /** Kuota 0 (tanpa batas) hanya untuk Umrah Mandiri — paket grup wajib punya kuota rombongan. */
+    /** Kuota 0 (tanpa batas) hanya untuk Umrah Private — paket grup wajib punya kuota rombongan. */
     private function guardUnlimitedQuota(Package $package, int $quota): void
     {
-        if ($quota === 0 && $package->category !== 'mandiri') {
-            throw \Illuminate\Validation\ValidationException::withMessages(['quota' => 'Kuota 0 (tanpa batas) hanya untuk paket Umrah Mandiri. Paket grup wajib diisi minimal 1.']);
+        if ($quota === 0 && $package->category !== 'private') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['quota' => 'Kuota 0 (tanpa batas) hanya untuk paket Umrah Private. Paket grup wajib diisi minimal 1.']);
         }
     }
 
