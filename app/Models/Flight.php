@@ -24,7 +24,7 @@ class Flight extends Model
         'seats_available', 'seats_total', 'seats_updated_at', 'refund_policy', 'reschedule_policy', 'is_active',
     ];
 
-    protected $appends = ['duration_label', 'route_label', 'itinerary'];
+    protected $appends = ['duration_label', 'route_label', 'itinerary', 'airline_logo'];
 
     protected function casts(): array
     {
@@ -195,6 +195,12 @@ class Flight extends Model
     }
 
     /** Contoh: "KNO → KUL → JED (PP)" */
+    /** URL logo maskapai (upload admin atau file bawaan), null → tampil kode maskapai. */
+    public function getAirlineLogoAttribute(): ?string
+    {
+        return Airline::logoFor($this->airline);
+    }
+
     public function getRouteLabelAttribute(): string
     {
         $out = $this->direction($this->outboundLegs());

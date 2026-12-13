@@ -54,7 +54,7 @@ class LandingContentTest extends TestCase
             ->where('packages.0.is_best_seller', true)
             ->where('packages.0.meal', 'Makan 3x sehari')
             ->where('packages.0.facilities', ['Visa umrah', 'Muthawwif'])
-            ->where('packages.0.airline_logo', null)
+            ->where('packages.0.airline_logo', '/images/airlines/saudia.webp')
             ->has('testimonials', 2)
             ->where('rating.count', 2)
             ->where('rating.average', 4.5));

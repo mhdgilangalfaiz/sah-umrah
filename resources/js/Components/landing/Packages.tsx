@@ -23,7 +23,7 @@ export default function Packages({ heading, packages, whatsapp }: PackagesProps)
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <SectionHeading title={heading.title} subtitle={heading.subtitle} action={allLink} />
                 {packages.length ? (
-                    <Stagger gap={0.1} className="grid gap-x-5 gap-y-8 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <Stagger gap={0.1} className="grid grid-cols-2 gap-x-3 gap-y-6 pt-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
                         {packages.map((p) => (
                             <StaggerItem key={p.id} className="h-full">
                                 <PackageCard p={p} badge={heading.badge} />

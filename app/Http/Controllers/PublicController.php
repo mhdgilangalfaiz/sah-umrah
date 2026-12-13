@@ -93,8 +93,8 @@ class PublicController extends Controller
     public function flights(Request $request, FlightSearch $search)
     {
         $criteria = $request->validate([
-            'asal' => 'nullable|string|max:5',
-            'tujuan' => 'nullable|string|max:5',
+            'asal' => 'nullable|string|max:60',   // kode bandara atau nama kota yang diketik bebas
+            'tujuan' => 'nullable|string|max:60',
             'tanggal' => 'nullable|date',
             'penumpang' => 'nullable|integer|min:1|max:999',
             'kelas' => 'nullable|in:ekonomi,bisnis',

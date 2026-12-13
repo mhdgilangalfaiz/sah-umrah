@@ -29,7 +29,7 @@ class AirlineTest extends TestCase
 
         // nama maskapai di paket otomatis masuk daftar Maskapai (belum ada logo)
         $airline = Airline::where('name', 'Batik Air Malaysia')->sole();
-        $this->assertNull($pkg->fresh()->airline_logo);
+        $this->assertSame('/images/airlines/batik-air.webp', $pkg->fresh()->airline_logo); // logo bawaan sebelum admin upload
 
         // admin unggah logo lewat menu Maskapai
         $this->actingAs($admin)->post(route('admin.crud.update', ['maskapai', $airline->id]), [

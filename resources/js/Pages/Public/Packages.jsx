@@ -110,7 +110,7 @@ function PackageList({ packages, filters, types, ticketCounts }) {
             {packages.data.length === 0 ? (
                 <div className="card"><Empty title="Paket tidak ditemukan" text="Belum ada paket di kategori ini, atau coba ubah filter pencarian Anda." /></div>
             ) : (
-                <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                     {packages.data.map((p) => <PackageCard key={p.id} p={p} />)}
                 </div>
             )}

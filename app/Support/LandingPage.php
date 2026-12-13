@@ -89,17 +89,7 @@ class LandingPage
         if (! $airline) {
             return null;
         }
-        if ($logo = \App\Models\Airline::logoFor($airline)) {
-            return $logo;
-        }
-        $slug = Str::slug($airline);
-        foreach (['webp', 'png', 'svg'] as $ext) {
-            if (is_file(public_path("images/airlines/{$slug}.{$ext}"))) {
-                return "/images/airlines/{$slug}.{$ext}";
-            }
-        }
-
-        return null;
+        return \App\Models\Airline::logoFor($airline);
     }
 
     /** Item galeri untuk lightbox: foto (album) & video, beserta detail kegiatan. */

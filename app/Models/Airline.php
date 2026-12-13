@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /** Maskapai + logo. Dicocokkan ke paket lewat nama (packages.airline). */
 class Airline extends Model
@@ -21,15 +22,37 @@ class Airline extends Model
         return Package::mediaUrl($this->logo);
     }
 
+    /**
+     * Logo maskapai: utamakan upload admin (menu Maskapai), cadangan file bawaan
+     * public/images/airlines/{slug}.webp|png|svg. Nama dicocokkan longgar:
+     * "Saudia Airlines" → saudia, "Batik Air Malaysia (OD)" → batik-air.
+     */
     public static function logoFor(?string $name): ?string
     {
-        if (! $name) {
+        if (! $name || ! trim($name)) {
             return null;
         }
         self::$logos ??= static::whereNotNull('logo')->get(['name', 'logo'])
             ->mapWithKeys(fn ($a) => [mb_strtolower($a->name) => $a->logo_url])->all();
 
-        return self::$logos[mb_strtolower(trim($name))] ?? null;
+        return self::$logos[mb_strtolower(trim($name))] ?? self::bundledLogo($name);
+    }
+
+    /** Cari logo bawaan: nama lengkap dulu, lalu buang kata terakhir satu per satu. */
+    public static function bundledLogo(string $name): ?string
+    {
+        $words = explode('-', Str::slug(preg_replace('/\(.*?\)/', '', $name)));
+        while ($words) {
+            $slug = implode('-', $words);
+            foreach (['webp', 'png', 'svg'] as $ext) {
+                if (is_file(public_path("images/airlines/{$slug}.{$ext}"))) {
+                    return "/images/airlines/{$slug}.{$ext}";
+                }
+            }
+            array_pop($words);
+        }
+
+        return null;
     }
 
     public static function names(): array

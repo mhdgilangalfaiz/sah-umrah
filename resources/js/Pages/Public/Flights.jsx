@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeftRight, Info, LayoutGrid, List, Search, Zap } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ArrowLeftRight, Info, LayoutGrid, List, MapPin, Search, Zap } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { FlightCard, SeatUpdated, seatStatus } from '@/Components/FlightOffer';
 import { Empty, cx } from '@/Components/ui';
@@ -10,12 +10,13 @@ const REFRESH_MS = 30000; // ketersediaan seat dicek ulang otomatis tiap 30 deti
 
 export default function Flights({ criteria, results, searched, airports, checkedAt, tripDays = [] }) {
     const [f, setF] = useState({
-        asal: criteria.asal ?? 'KNO', tujuan: criteria.tujuan ?? 'JED', tanggal: criteria.tanggal ?? '', penumpang: criteria.penumpang ?? 1,
-        kelas: criteria.kelas ?? 'ekonomi', jenis: criteria.jenis ?? '', transit: criteria.transit ?? '', hari: criteria.hari ? String(criteria.hari) : '',
+        asal: criteria.asal ?? 'KNO', tujuan: criteria.tujuan ?? 'JED', tanggal: criteria.tanggal ?? '',
+        jenis: criteria.jenis ?? '', hari: criteria.hari ? String(criteria.hari) : '',
     });
     const [policy, setPolicy] = useState(null);
     const [view, setView] = useState(() => { try { return localStorage.getItem('flights.view') || 'kartu'; } catch { return 'kartu'; } });
-    const pax = Number(criteria.penumpang ?? 1);
+    // jumlah seat tidak dipilih di sini — ditentukan pembeli di halaman pemesanan
+    const pax = 1;
 
     const changeView = (v) => { setView(v); try { localStorage.setItem('flights.view', v); } catch { /* abaikan */ } };
 
@@ -43,17 +44,14 @@ export default function Flights({ criteria, results, searched, airports, checked
             </section>
 
             <div className="container-app relative -mt-20">
-                <form onSubmit={search} className="card grid gap-3 p-4 sm:p-5 md:grid-cols-[1fr_auto_1fr_1fr] lg:grid-cols-[1fr_auto_1fr_1fr_110px]">
+                <form onSubmit={search} className="card grid gap-3 p-4 sm:p-5 md:grid-cols-[1fr_auto_1fr_1fr]">
                     <Airport label="Dari" value={f.asal} onChange={(v) => setF({ ...f, asal: v })} airports={airports} />
                     <button type="button" onClick={() => setF({ ...f, asal: f.tujuan, tujuan: f.asal })} className="btn-outline mx-auto h-10 w-10 self-end !p-0 md:mb-0.5" aria-label="Tukar asal dan tujuan"><ArrowLeftRight className="h-4 w-4" /></button>
                     <Airport label="Ke" value={f.tujuan} onChange={(v) => setF({ ...f, tujuan: v })} airports={airports} />
                     <div><label className="label">Tanggal berangkat</label><input type="date" className="input" value={f.tanggal} onChange={(e) => setF({ ...f, tanggal: e.target.value })} /></div>
-                    <div><label className="label">Jumlah seat</label><input type="number" min={1} max={999} inputMode="numeric" className="input" value={f.penumpang} onChange={(e) => setF({ ...f, penumpang: e.target.value })} /></div>
-                    <div className="grid grid-cols-2 gap-3 md:col-span-4 lg:col-span-5 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+                    <div className="grid grid-cols-2 gap-3 md:col-span-4 md:grid-cols-[1fr_1fr_auto]">
                         {/* memilih "Sekali jalan" mengosongkan filter lama perjalanan (khusus PP) */}
                         <div><label className="label">Jenis perjalanan</label><select className="input" value={f.jenis} onChange={(e) => setF({ ...f, jenis: e.target.value, hari: e.target.value === 'oneway' ? '' : f.hari })}><option value="">Semua</option><option value="oneway">Sekali jalan</option><option value="pp">Pulang-pergi (PP)</option></select></div>
-                        <div><label className="label">Rute</label><select className="input" value={f.transit} onChange={(e) => setF({ ...f, transit: e.target.value })}><option value="">Langsung & transit</option><option value="langsung">Langsung saja</option><option value="transit">Transit saja</option></select></div>
-                        <div><label className="label">Kelas</label><select className="input" value={f.kelas} onChange={(e) => setF({ ...f, kelas: e.target.value })}><option value="ekonomi">Ekonomi</option><option value="bisnis">Bisnis</option></select></div>
                         {/* Lama perjalanan PP: "12D" = berangkat tgl 1, terbang pulang tgl 12 → memilih ini otomatis menampilkan tiket PP saja */}
                         <div>
                             <label className="label" htmlFor="flt-hari">Lama perjalanan (PP)</label>
@@ -62,7 +60,7 @@ export default function Flights({ criteria, results, searched, airports, checked
                                 {[...new Set([...tripDays, ...(f.hari ? [Number(f.hari)] : [])])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d} hari ({d}D)</option>)}
                             </select>
                         </div>
-                        <button className="btn-primary col-span-2 h-[42px] self-end px-6 lg:col-span-1"><Search className="h-4 w-4" />Cari Seat</button>
+                        <button className="btn-primary col-span-2 h-[42px] self-end px-6 md:col-span-1"><Search className="h-4 w-4" />Cari Seat</button>
                     </div>
                 </form>
 
@@ -94,7 +92,7 @@ export default function Flights({ criteria, results, searched, airports, checked
                                 <div key={fl.id}>
                                     <FlightCard f={fl} pax={pax}
                                         action={<PickButton f={fl} pax={pax} className="w-full py-2.5" />}
-                                        footer={<button type="button" onClick={() => setPolicy(policy === fl.id ? null : fl.id)} className="ml-auto inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline"><Info className="h-3.5 w-3.5" />Kebijakan refund & reschedule</button>} />
+                                        footer={<button type="button" onClick={() => setPolicy(policy === fl.id ? null : fl.id)} className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-brand-700 hover:underline sm:text-xs"><Info className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />Kebijakan refund & reschedule</button>} />
                                     {policy === fl.id && (
                                         <div className="mt-2 grid animate-fade-up gap-3 rounded-2xl bg-gold-50 p-4 text-sm ring-1 ring-gold-200 sm:grid-cols-2">
                                             <div><p className="font-semibold text-gold-900">Kebijakan Refund</p><p className="mt-1 text-gold-900/80">{fl.refund_policy || '-'}</p></div>
@@ -140,7 +138,7 @@ function SeatTable({ rows, pax }) {
                                         <p className="font-semibold">{date(f.depart_at, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</p>
                                         <p className="text-xs text-slate-500">{time(f.depart_at)} – {time(f.arrive_at)}{out?.next_day > 0 && ` (+${out.next_day})`} · {f.duration_label}</p>
                                     </td>
-                                    <td className="px-4 py-3"><p className="font-semibold">{f.airline}</p><p className="text-xs text-slate-500">{f.flight_number}</p></td>
+                                    <td className="px-4 py-3"><div className="flex items-center gap-2.5">{f.airline_logo && <img src={f.airline_logo} alt="" loading="lazy" className="h-7 w-12 shrink-0 object-contain" />}<div><p className="font-semibold">{f.airline}</p><p className="text-xs text-slate-500">{f.flight_number}</p></div></div></td>
                                     <td className="px-4 py-3">
                                         <p className="whitespace-nowrap font-bold text-brand-800">{out?.path.join(' → ')}</p>
                                         <p className="mt-0.5 flex flex-wrap gap-1 text-[11px]">
@@ -171,13 +169,78 @@ function SeatTable({ rows, pax }) {
     );
 }
 
+/**
+ * Kolom kota yang bisa diketik bebas.
+ * Tanpa mengetik → saran kota yang tiketnya sedang tersedia; saat mengetik → saran dari semua bandara.
+ * Nilai yang dikirim: kode bandara bila cocok dengan saran (mis. "SUB"), selain itu teks ketikan apa adanya
+ * (server mencocokkan ke nama kota/kode bandara).
+ */
+const MAX_SUGGESTIONS = 8;
+
 function Airport({ label, value, onChange, airports }) {
+    const id = useId();
+    const byCode = Object.fromEntries(airports.map((a) => [a.code, a]));
+    const show = (v) => (byCode[v] ? `${byCode[v].city} (${v})` : v ?? '');
+    const [text, setText] = useState(show(value));
+    const [open, setOpen] = useState(false);
+    const [active, setActive] = useState(0);
+    const [typed, setTyped] = useState(false); // true selama customer mengetik (saran disaring dari teksnya)
+    const emitted = useRef(value);
+
+    // nilai berubah dari luar (mis. tombol tukar asal/tujuan) → tampilkan ulang
+    useEffect(() => {
+        if (value !== emitted.current) { emitted.current = value; setText(show(value)); }
+    }, [value]);
+
+    const resolve = (t) => {
+        const q = t.trim().toLowerCase();
+        const hit = airports.find((a) => a.code.toLowerCase() === q || a.city.toLowerCase() === q || `${a.city} (${a.code})`.toLowerCase() === q);
+        return hit ? hit.code : t.trim();
+    };
+    const emit = (v) => { emitted.current = v; onChange(v); };
+
+    const q = text.trim().toLowerCase();
+    const typing = typed && q !== '';
+    const available = airports.filter((a) => a.available);
+    const list = (typing
+        ? airports.filter((a) => a.city.toLowerCase().includes(q) || a.code.toLowerCase().startsWith(q))
+        : (available.length ? available : airports)
+    ).slice(0, MAX_SUGGESTIONS);
+
+    const pick = (a) => { setText(show(a.code)); emit(a.code); setOpen(false); setTyped(false); };
+
     return (
-        <div>
-            <label className="label">{label}</label>
-            <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-                {airports.map((a) => <option key={a.code} value={a.code}>{a.city} ({a.code})</option>)}
-            </select>
+        <div className="relative">
+            <label className="label" htmlFor={id}>{label}</label>
+            <div className="relative">
+                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-500" aria-hidden="true" />
+                <input id={id} type="text" className="input pl-9" autoComplete="off" placeholder="Ketik nama kota / kode bandara"
+                    role="combobox" aria-expanded={open && list.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list"
+                    value={text}
+                    onFocus={(e) => { setOpen(true); setActive(0); setTyped(false); e.target.select(); }}
+                    onChange={(e) => { setText(e.target.value); emit(resolve(e.target.value)); setOpen(true); setActive(0); setTyped(true); }}
+                    onBlur={() => setOpen(false)}
+                    onKeyDown={(e) => {
+                        if (!open || !list.length) return;
+                        if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => (i + 1) % list.length); }
+                        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => (i - 1 + list.length) % list.length); }
+                        else if (e.key === 'Enter' && typing) { e.preventDefault(); pick(list[active]); }
+                        else if (e.key === 'Escape') setOpen(false);
+                    }} />
+            </div>
+            {open && list.length > 0 && (
+                <ul id={`${id}-list`} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lift">
+                    {!typing && <li className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{available.length ? 'Kota dengan tiket tersedia' : 'Pilihan kota'}</li>}
+                    {list.map((a, i) => (
+                        <li key={a.code} role="option" aria-selected={i === active}
+                            onMouseDown={(e) => { e.preventDefault(); pick(a); }} onMouseEnter={() => setActive(i)}
+                            className={cx('flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm', i === active ? 'bg-brand-50 text-brand-900' : 'text-slate-700')}>
+                            <span className="min-w-0 truncate">{a.city} <span className="text-slate-400">({a.code})</span></span>
+                            {a.available && <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">tersedia</span>}
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }

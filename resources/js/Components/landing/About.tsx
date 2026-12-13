@@ -12,7 +12,8 @@ export default function About({ about }: { about: AboutContent }) {
                     <IslamicStar className="absolute -right-12 -top-12 h-48 w-48 text-primary-700 opacity-[0.09]" />
                     <IslamicStar className="absolute -bottom-10 right-1/3 h-32 w-32 text-gold-500 opacity-[0.12]" />
 
-                    <Reveal variant="left" className="relative min-h-[240px] sm:min-h-[320px]">
+                    {/* HP & tablet: foto disembunyikan agar tidak menumpuk tepat di bawah foto hero */}
+                    <Reveal variant="left" className="relative hidden min-h-[320px] lg:block">
                         <img src={about.image} alt={`Kantor & layanan ${about.title}`} loading="lazy" decoding="async"
                             className="about-slant absolute inset-0 h-full w-full object-cover object-[60%_70%]" />
                     </Reveal>

@@ -88,7 +88,7 @@ export default function Gallery({ heading, photos, videos = [], audio = null }: 
     );
 
     return (
-        <section id="galeri" className="scroll-mt-24 py-16 sm:py-20">
+        <section id="galeri" className="scroll-mt-24 pb-6 pt-16 sm:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <SectionHeading align="left" title={heading.title} subtitle={heading.subtitle} action={<span className="hidden sm:block">{tabs}</span>} />
                 <div className="-mt-4 mb-6 flex justify-center sm:hidden">{tabs}</div>

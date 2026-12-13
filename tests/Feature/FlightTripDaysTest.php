@@ -54,4 +54,22 @@ class FlightTripDaysTest extends TestCase
                 && collect($r)->pluck('id')->contains($f12->id)
                 && ! collect($r)->pluck('id')->contains($f15->id)));
     }
+
+    public function test_kota_asal_tujuan_bisa_diketik_bebas(): void
+    {
+        $month = now()->addMonths(2);
+        $f = $this->makePp($month->format('Y-m-01'), $month->format('Y-m-12')); // KNO → JED
+
+        foreach (['KNO', 'kno', 'Medan', 'med'] as $asal) {
+            $this->get('/tiket-pesawat?asal='.urlencode($asal).'&tujuan=jeddah')->assertOk()->assertInertia(fn (Assert $p) => $p
+                ->where('results', fn ($r) => collect($r)->pluck('id')->contains($f->id)));
+        }
+        // kota yang belum ada tiketnya → hasil kosong, bukan error
+        $this->get('/tiket-pesawat?asal=Surabaya&tujuan=JED')->assertOk()->assertInertia(fn (Assert $p) => $p->where('results', []));
+
+        // saran kota: semua bandara, yang ada tiketnya ditandai & tampil lebih dulu
+        $this->get('/tiket-pesawat')->assertInertia(fn (Assert $p) => $p
+            ->where('airports.0.available', true)
+            ->where('airports', fn ($a) => collect($a)->contains(fn ($x) => $x['code'] === 'SUB' && $x['available'] === false)));
+    }
 }

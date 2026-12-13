@@ -40,7 +40,7 @@ export default function SiteChrome({ children, onHome = false, className }: Site
 
                 <main id="konten" className={cn('flex-1', !onHome && 'pt-32 sm:pt-36')}>{children}</main>
 
-                <div className="landing-ds pt-16 font-jakarta sm:pt-20">
+                <div className="landing-ds pt-12 font-jakarta sm:pt-20">
                     <Footer company={company} onHome={onHome} />
                 </div>
                 <div className="landing-ds contents font-jakarta">
