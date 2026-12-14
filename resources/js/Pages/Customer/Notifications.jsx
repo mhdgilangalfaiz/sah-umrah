@@ -4,7 +4,7 @@ import NotificationList from '@/Components/NotificationList';
 export default function Notifications(props) {
     return (
         <CustomerLayout title="Notifikasi">
-            <NotificationList {...props} indexRoute="notifications.index" />
+            <NotificationList {...props} indexRoute="notifications.index" showFilter={false} />
         </CustomerLayout>
     );
 }
