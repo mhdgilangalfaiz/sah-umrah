@@ -3,6 +3,7 @@ import { ArrowRight, Info, SlidersHorizontal, User, Users } from 'lucide-react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { PackageCard } from '@/Components/Cards';
 import { Empty, Pagination } from '@/Components/ui';
+import FilterSelect from '@/Components/FilterSelect';
 
 const LOOK = {
     grup: { icon: Users, image: '/images/landing/hero-kaabah.webp' },
@@ -79,31 +80,22 @@ function PackageList({ packages, filters, types, ticketCounts }) {
             <div className="card mb-8 p-4">
                 <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700"><SlidersHorizontal className="h-4 w-4 text-gold-500" />Filter paket</div>
                 <div className={`grid grid-cols-2 gap-3 ${ticketFilter ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-                    <select className="input" value={filters.durasi ?? ''} onChange={(e) => set('durasi', e.target.value)}>
-                        <option value="">Semua durasi</option>
-                        {[9, 12, 13, 15].map((d) => <option key={d} value={d}>{d} hari</option>)}
-                    </select>
-                    <select className="input" value={filters.jenis ?? ''} onChange={(e) => set('jenis', e.target.value)}>
-                        <option value="">Semua jenis</option>
-                        {Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                    </select>
-                    <select className={`input ${ticketFilter ? '' : 'col-span-2 md:col-span-1'}`} value={filters.harga_maks ?? ''} onChange={(e) => set('harga_maks', e.target.value)}>
-                        <option value="">Semua harga</option>
-                        {[15, 25, 30, 35, 45, 60].map((h) => <option key={h} value={h * 1e6}>≤ Rp{h} juta</option>)}
-                    </select>
+                    <FilterSelect label="Durasi" value={filters.durasi} onChange={(v) => set('durasi', v)}
+                        options={[{ value: '', label: 'Semua durasi' }, ...[9, 12, 13, 15].map((d) => ({ value: d, label: `${d} hari` }))]} />
+                    <FilterSelect label="Jenis paket" value={filters.jenis} onChange={(v) => set('jenis', v)}
+                        options={[{ value: '', label: 'Semua jenis' }, ...Object.entries(types).map(([k, v]) => ({ value: k, label: v }))]} />
+                    <FilterSelect label="Harga maksimal" className={ticketFilter ? '' : 'col-span-2 md:col-span-1'} value={filters.harga_maks} onChange={(v) => set('harga_maks', v)}
+                        options={[{ value: '', label: 'Semua harga' }, ...[15, 25, 30, 35, 45, 60].map((h) => ({ value: h * 1e6, label: `≤ Rp${h} juta` }))]} />
                     {ticketFilter && (
-                        <select className="input" aria-label="Tiket pesawat" value={filters.tiket ?? ''} onChange={(e) => set('tiket', e.target.value)}>
-                            <option value="">Semua (dengan & tanpa tiket)</option>
-                            <option value="termasuk">Termasuk tiket pesawat</option>
-                            <option value="tanpa">Tanpa tiket pesawat</option>
-                        </select>
+                        <FilterSelect label="Tiket pesawat" value={filters.tiket} onChange={(v) => set('tiket', v)}
+                            options={[{ value: '', label: 'Semua tiket' }, { value: 'termasuk', label: 'Termasuk tiket pesawat' }, { value: 'tanpa', label: 'Tanpa tiket pesawat' }]} />
                     )}
                 </div>
                 {ticketFilter && (
-                    <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-slate-600">
-                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" aria-hidden="true" />
-                        <span>Paket <b>tanpa tiket pesawat</b> lebih murah karena hanya mencakup hotel & transportasi. Tiket pulang-pergi bisa diurus sendiri atau dipesan lewat menu{' '}
-                            <Link href={route('flights.index')} className="font-semibold text-brand-700 underline underline-offset-2">Tiket Pesawat</Link>.</span>
+                    <p className="note mt-3 text-slate-600">
+                        <Info className="-mt-0.5 mr-1 inline h-3.5 w-3.5 text-gold-500 sm:h-4 sm:w-4" aria-hidden="true" />
+                        Paket <b>tanpa tiket</b> lebih murah (hanya hotel & transportasi). Tiket pesawat bisa dipesan di menu{' '}
+                        <Link href={route('flights.index')} className="font-semibold text-brand-700 underline underline-offset-2">Tiket Pesawat</Link>.
                     </p>
                 )}
             </div>

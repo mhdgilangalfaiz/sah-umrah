@@ -52,7 +52,7 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
                     )}
                     {o.status === 'dibayar' && <ManifestCard o={o} manifest={manifest} files={documents.filter((d) => d.type === 'manifest')} />}
                     {revisionNote && (
-                        <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+                        <div className="note rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
                             <b>Invoice diperbarui</b> ({revisionNote.number}, {revisionNote.at}). {revisionNote.notes}
                         </div>
                     )}
@@ -165,7 +165,7 @@ function ManifestCard({ o, manifest, files }) {
                 </div>
             )}
             {manifest.warnings.length > 0 && (
-                <ul className="mt-3 space-y-1 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
+                <ul className="note mt-3 space-y-1 rounded-xl bg-amber-50 p-3 text-amber-900">
                     {manifest.warnings.map((w, i) => <li key={i} className="flex gap-2 [overflow-wrap:anywhere]"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{w}</li>)}
                 </ul>
             )}

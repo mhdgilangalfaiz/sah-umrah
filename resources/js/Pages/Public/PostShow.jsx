@@ -5,7 +5,7 @@ import { longDate } from '@/lib/format';
 
 export default function PostShow({ post, others }) {
     return (
-        <PublicLayout title={post.title}>
+        <PublicLayout title={post.title} back backHref={route('blog.index')}>
             <article className="container-app max-w-3xl py-10">
                 <Link href={route('blog.index')} className="text-sm text-brand-700 hover:underline">← Semua artikel</Link>
                 <h1 className="mt-3 text-3xl leading-tight sm:text-4xl">{post.title}</h1>

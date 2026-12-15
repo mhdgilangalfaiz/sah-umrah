@@ -35,7 +35,7 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
                 </div>
             )}
             {requests.some((r) => r.status === 'diajukan') && (
-                <div className="mb-6 flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+                <div className="note mb-6 flex gap-3 rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
                     <Clock className="h-5 w-5 shrink-0" />Pengajuan {requests.find((r) => r.status === 'diajukan').type_label.toLowerCase()} Anda sedang ditinjau admin.
                 </div>
             )}
@@ -45,7 +45,7 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
             )}
 
             {b.status === 'menunggu_pembayaran' && b.hold_expires_at && (
-                <div className="mb-6 flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+                <div className="note mb-6 flex gap-3 rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
                     <Clock className="h-5 w-5 shrink-0" />Kursi Anda ditahan hingga <b>{dateTime(b.hold_expires_at)}</b>. Bayar {b.payment_scheme === 'cicilan' ? `deposit minimal ${rupiah(deposit)}` : 'pelunasan'} sebelum batas waktu agar kursi tidak dilepas.
                 </div>
             )}
@@ -62,7 +62,7 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
                         </div>
                         <Progress className="mt-4" value={(b.paid_amount / b.total_amount) * 100} />
                         {b.payment_scheme === 'cicilan' && (
-                            <p className="mt-3 rounded-xl bg-brand-50 p-3 text-sm text-brand-900">
+                            <p className="note mt-3 rounded-xl bg-brand-50 p-3 text-brand-900">
                                 <b>Cicilan bebas</b> — bayar kapan saja dan berapa kali saja (minimal Rp500.000 per pembayaran), tanpa jadwal bulanan.
                                 Wajib lunas paling lambat <b>{date(b.payment_deadline)}</b> (H-{settlementDays} keberangkatan).
                             </p>
@@ -232,7 +232,7 @@ function WaitingDepartureInfo({ departureDate }) {
     latest.setDate(latest.getDate() - 7);
 
     return (
-        <div className="mb-6 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200 sm:p-5">
+        <div className="note mb-6 rounded-2xl bg-emerald-50 p-3 text-emerald-900 ring-1 ring-emerald-200 sm:p-5">
             <p className="flex items-center gap-2 font-semibold"><PartyPopper className="h-5 w-5 shrink-0" />Alhamdulillah, pembayaran Anda sudah lunas.</p>
             <p className="mt-2">
                 <b>Langkah berikutnya: menunggu info keberangkatan dari tim SAH.</b> Paling lambat <b>{date(latest)}</b> (7 hari sebelum berangkat),
@@ -266,7 +266,7 @@ function DepartureInfo({ info }) {
                         {info.maps_url && <a href={info.maps_url} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm mt-2 flex w-fit"><MapPin className="h-3.5 w-3.5" />Buka di Google Maps</a>}</span>
                 </p>
                 {info.flight_info && <p className="flex items-start gap-3"><Plane className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" /><span><span className="block text-xs text-slate-500">Penerbangan</span><b>{info.flight_info}</b></span></p>}
-                {info.notes && <p className="whitespace-pre-line rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200"><b className="block">Catatan dari tim SAH</b>{info.notes}</p>}
+                {info.notes && <p className="note whitespace-pre-line rounded-xl bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200"><b className="block">Catatan dari tim SAH</b>{info.notes}</p>}
                 <p className="text-xs text-slate-500">Dikirim {dateTime(info.sent_at)}. Bila ada pertanyaan, hubungi kami lewat Chat Bot atau WhatsApp.</p>
             </div>
         </section>

@@ -75,7 +75,7 @@ export default function CheckoutVisa({ services, selected, jamaah }) {
                                     {svc.price_usd && <span className="block text-xs text-slate-500">{usd(svc.price_usd * (Number(data.pax_count) || 0))} × kurs Rp{Number(svc.usd_rate).toLocaleString('id-ID')}</span>}</span>
                             </div>
                         )}
-                        {svc?.price_usd && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200">* Kurs menyesuaikan waktu pembelian. Nilai Rupiah final mengikuti kurs saat invoice diterbitkan.</p>}
+                        {svc?.price_usd && <p className="note rounded-lg bg-amber-50 px-3 py-2 font-medium text-amber-900 ring-1 ring-amber-200">* Kurs menyesuaikan waktu pembelian. Nilai Rupiah final mengikuti kurs saat invoice diterbitkan.</p>}
                         <p className="text-xs text-slate-500">Biaya final mengikuti invoice resmi yang diterbitkan admin. Berkas (ZIP/RAR) diunggah setelah invoice lunas.</p>
                         <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5" checked={data.agree} onChange={(e) => setData('agree', e.target.checked)} />Saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi.</label>
                         {errors.agree && <p className="error">{errors.agree}</p>}

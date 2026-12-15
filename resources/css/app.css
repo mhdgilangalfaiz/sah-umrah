@@ -10,6 +10,10 @@
     body { @apply bg-sand-50 text-slate-800 antialiased; }
     h1, h2, h3, .font-heading { @apply font-serif tracking-tight text-slate-900; }
     ::selection { @apply bg-gold-200 text-brand-900; }
+    /* Semua kalimat rata kiri-kanan (justify) agar rapi; baris terakhir tetap rata kiri.
+       Pemenggalan kata otomatis (lang="id") mencegah celah lebar di kolom sempit HP.
+       Kelas text-center / text-right tetap menang bila dipasang. */
+    p, li, blockquote, dd { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
     [type='checkbox'] { @apply rounded text-brand-700 focus:ring-brand-600; }
     /* Input unggah file: tidak melebihi lebar card + tombol "Pilih file" yang rapi */
     [type='file'] { @apply block w-full max-w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100; }
@@ -32,7 +36,9 @@
     /* teks/placeholder yang tidak muat diakhiri "…" (bukan terpotong di tengah huruf) */
     select.input, input.input { @apply overflow-hidden whitespace-nowrap; }
     .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
-    .hint { @apply mt-1 text-xs text-slate-500; }
+    .hint { @apply mt-1 text-[10px] leading-snug text-slate-500 sm:text-xs; }
+    /* Informasi tambahan (kotak info, catatan "i") — selalu lebih kecil dari kalimat utama, terutama di HP */
+    .note { @apply text-[10px] leading-snug sm:text-xs sm:leading-relaxed; }
     .error { @apply mt-1 text-xs font-medium text-red-600; }
 
     /* Tabel: teks satu baris; tabel lebar digulir menyamping di dalam pembungkus overflow-x-auto (tidak meluber keluar card). */

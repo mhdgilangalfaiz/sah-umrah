@@ -1,10 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeftRight, Info, LayoutGrid, List, MapPin, Search, Zap } from 'lucide-react';
+import { ArrowLeftRight, Info, MapPin, Search, Zap } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
-import { FlightCard, SeatUpdated, seatStatus } from '@/Components/FlightOffer';
+import { FlightCard } from '@/Components/FlightOffer';
 import { Empty, cx } from '@/Components/ui';
-import { date, rupiah, time } from '@/lib/format';
+import FilterSelect from '@/Components/FilterSelect';
+import { time } from '@/lib/format';
 
 const REFRESH_MS = 30000; // ketersediaan seat dicek ulang otomatis tiap 30 detik
 
@@ -14,11 +15,8 @@ export default function Flights({ criteria, results, searched, airports, checked
         jenis: criteria.jenis ?? '', hari: criteria.hari ? String(criteria.hari) : '',
     });
     const [policy, setPolicy] = useState(null);
-    const [view, setView] = useState(() => { try { return localStorage.getItem('flights.view') || 'kartu'; } catch { return 'kartu'; } });
     // jumlah seat tidak dipilih di sini — ditentukan pembeli di halaman pemesanan
     const pax = 1;
-
-    const changeView = (v) => { setView(v); try { localStorage.setItem('flights.view', v); } catch { /* abaikan */ } };
 
     const search = (e) => {
         e.preventDefault();
@@ -44,21 +42,20 @@ export default function Flights({ criteria, results, searched, airports, checked
             </section>
 
             <div className="container-app relative -mt-20">
-                <form onSubmit={search} className="card grid gap-3 p-4 sm:p-5 md:grid-cols-[1fr_auto_1fr_1fr]">
-                    <Airport label="Dari" value={f.asal} onChange={(v) => setF({ ...f, asal: v })} airports={airports} />
-                    <button type="button" onClick={() => setF({ ...f, asal: f.tujuan, tujuan: f.asal })} className="btn-outline mx-auto h-10 w-10 self-end !p-0 md:mb-0.5" aria-label="Tukar asal dan tujuan"><ArrowLeftRight className="h-4 w-4" /></button>
-                    <Airport label="Ke" value={f.tujuan} onChange={(v) => setF({ ...f, tujuan: v })} airports={airports} />
-                    <div><label className="label">Tanggal berangkat</label><input type="date" className="input" value={f.tanggal} onChange={(e) => setF({ ...f, tanggal: e.target.value })} /></div>
-                    <div className="grid grid-cols-2 gap-3 md:col-span-4 md:grid-cols-[1fr_1fr_auto]">
+                <form onSubmit={search} className="card grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-2 gap-y-3 p-4 sm:gap-x-3 sm:p-5 md:grid-cols-[1fr_auto_1fr_1fr]">
+                    <Airport label="Dari" align="left" value={f.asal} onChange={(v) => setF({ ...f, asal: v })} airports={airports} />
+                    <button type="button" onClick={() => setF({ ...f, asal: f.tujuan, tujuan: f.asal })} className="btn-outline mx-auto mb-px h-10 w-10 self-end !p-0 md:mb-0.5" aria-label="Tukar asal dan tujuan"><ArrowLeftRight className="h-4 w-4" /></button>
+                    <Airport label="Ke" align="right" value={f.tujuan} onChange={(v) => setF({ ...f, tujuan: v })} airports={airports} />
+                    <div className="col-span-3 md:col-span-1"><label className="label">Tanggal berangkat</label><input type="date" className="input" value={f.tanggal} onChange={(e) => setF({ ...f, tanggal: e.target.value })} /></div>
+                    <div className="col-span-3 grid grid-cols-2 gap-3 md:col-span-4 md:grid-cols-[1fr_1fr_auto]">
                         {/* memilih "Sekali jalan" mengosongkan filter lama perjalanan (khusus PP) */}
-                        <div><label className="label">Jenis perjalanan</label><select className="input" value={f.jenis} onChange={(e) => setF({ ...f, jenis: e.target.value, hari: e.target.value === 'oneway' ? '' : f.hari })}><option value="">Semua</option><option value="oneway">Sekali jalan</option><option value="pp">Pulang-pergi (PP)</option></select></div>
+                        <div><label className="label">Jenis perjalanan</label><FilterSelect label="Jenis perjalanan" value={f.jenis} onChange={(v) => setF({ ...f, jenis: v, hari: v === 'oneway' ? '' : f.hari })}
+                            options={[{ value: '', label: 'Semua' }, { value: 'oneway', label: 'Sekali jalan' }, { value: 'pp', label: 'Pulang-pergi (PP)' }]} /></div>
                         {/* Lama perjalanan PP: "12D" = berangkat tgl 1, terbang pulang tgl 12 → memilih ini otomatis menampilkan tiket PP saja */}
                         <div>
                             <label className="label" htmlFor="flt-hari">Lama perjalanan (PP)</label>
-                            <select id="flt-hari" className="input" value={f.hari} disabled={f.jenis === 'oneway'} onChange={(e) => setF({ ...f, hari: e.target.value, jenis: e.target.value ? 'pp' : f.jenis })}>
-                                <option value="">Semua durasi</option>
-                                {[...new Set([...tripDays, ...(f.hari ? [Number(f.hari)] : [])])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d} hari ({d}D)</option>)}
-                            </select>
+                            <FilterSelect id="flt-hari" label="Lama perjalanan" value={f.hari} disabled={f.jenis === 'oneway'} onChange={(v) => setF({ ...f, hari: String(v), jenis: v ? 'pp' : f.jenis })}
+                                options={[{ value: '', label: 'Semua durasi' }, ...[...new Set([...tripDays, ...(f.hari ? [Number(f.hari)] : [])])].sort((a, b) => a - b).map((d) => ({ value: d, label: `${d} hari (${d}D)` }))]} />
                         </div>
                         <button className="btn-primary col-span-2 h-[42px] self-end px-6 md:col-span-1"><Search className="h-4 w-4" />Cari Seat</button>
                     </div>
@@ -67,25 +64,16 @@ export default function Flights({ criteria, results, searched, airports, checked
                 <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h2 className="font-sans text-lg font-semibold">{searched ? `${results.length} seat penerbangan ditemukan` : 'Seat penerbangan terdekat'}</h2>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                        <p className="note mt-0.5 flex items-center gap-1.5 text-slate-500">
                             <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
                             Sisa seat diperbarui otomatis · dicek {time(checkedAt)} WIB
                         </p>
-                    </div>
-                    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-sm">
-                        {[['kartu', LayoutGrid, 'Kartu'], ['tabel', List, 'Tabel']].map(([k, Icon, l]) => (
-                            <button key={k} type="button" onClick={() => changeView(k)} className={cx('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium', view === k ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-100')}>
-                                <Icon className="h-4 w-4" />{l}
-                            </button>
-                        ))}
                     </div>
                 </div>
 
                 <div className="mt-4">
                     {results.length === 0 ? (
                         <div className="card"><Empty title="Tidak ada seat tersedia" text="Coba ubah tanggal (kami mencari ±3 hari), jenis perjalanan, atau rute lain. Anda juga dapat bertanya melalui Pusat Bantuan." /></div>
-                    ) : view === 'tabel' ? (
-                        <SeatTable rows={results} pax={pax} />
                     ) : (
                         <div className="space-y-4">
                             {results.map((fl) => (
@@ -115,60 +103,6 @@ function PickButton({ f, pax, className = '' }) {
     return <Link href={route('checkout.flight', { flight: f.id, penumpang: pax })} className={cx('btn-primary', className)}><Zap className="h-4 w-4" />Pilih Seat</Link>;
 }
 
-/** Tampilan ringkas untuk agen: bandingkan tanggal, rute, sisa seat & harga dalam satu tabel. */
-function SeatTable({ rows, pax }) {
-    return (
-        <div className="card overflow-hidden">
-            <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                    <thead className="bg-brand-800 text-left text-xs uppercase tracking-wide text-white">
-                        <tr>
-                            <th className="px-4 py-3">Berangkat</th><th className="px-4 py-3">Maskapai</th><th className="px-4 py-3">Rute</th>
-                            <th className="px-4 py-3">Kembali</th><th className="px-4 py-3 text-center">Sisa seat</th><th className="px-4 py-3 text-right">Harga / org</th><th className="px-4 py-3" />
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                        {rows.map((f) => {
-                            const s = seatStatus(f.seats_available, pax);
-                            const out = f.itinerary?.outbound;
-                            const back = f.itinerary?.inbound;
-                            return (
-                                <tr key={f.id} className={cx('align-top hover:bg-brand-50/40', f.seats_available <= 0 && 'opacity-60')}>
-                                    <td className="whitespace-nowrap px-4 py-3">
-                                        <p className="font-semibold">{date(f.depart_at, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</p>
-                                        <p className="text-xs text-slate-500">{time(f.depart_at)} – {time(f.arrive_at)}{out?.next_day > 0 && ` (+${out.next_day})`} · {f.duration_label}</p>
-                                    </td>
-                                    <td className="px-4 py-3"><div className="flex items-center gap-2.5">{f.airline_logo && <img src={f.airline_logo} alt="" loading="lazy" className="h-7 w-12 shrink-0 object-contain" />}<div><p className="font-semibold">{f.airline}</p><p className="text-xs text-slate-500">{f.flight_number}</p></div></div></td>
-                                    <td className="px-4 py-3">
-                                        <p className="whitespace-nowrap font-bold text-brand-800">{out?.path.join(' → ')}</p>
-                                        <p className="mt-0.5 flex flex-wrap gap-1 text-[11px]">
-                                            <span className={cx('rounded px-1.5 py-0.5 font-semibold', f.trip_type === 'pp' ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600')}>{f.trip_type === 'pp' ? `PP${f.trip_days ? ` ${f.trip_days}D` : ''}` : 'Sekali jalan'}</span>
-                                            <span className={cx('rounded px-1.5 py-0.5 font-semibold', out?.stops ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>{out?.stops ? out.layovers.map((l) => `via ${l.code}`).join(', ') : 'Langsung'}</span>
-                                        </p>
-                                    </td>
-                                    <td className="whitespace-nowrap px-4 py-3">
-                                        {back ? (<><p className="font-semibold">{date(back.depart_at, { day: '2-digit', month: 'short', year: 'numeric' })}</p><p className="text-xs text-slate-500">{back.path.join(' → ')}</p></>) : <span className="text-slate-400">—</span>}
-                                    </td>
-                                    <td className="px-4 py-3 text-center">
-                                        <p className={cx('text-2xl font-extrabold leading-none tabular-nums', s.text)}>{Math.max(0, f.seats_available)}{f.seats_total ? <span className="text-xs font-semibold text-slate-400">/{f.seats_total}</span> : null}</p>
-                                        <span className={cx('mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ring-1', s.tone)}>{s.label}</span>
-                                    </td>
-                                    <td className="whitespace-nowrap px-4 py-3 text-right">
-                                        <p className="text-base font-extrabold text-brand-800">{rupiah(f.price)}</p>
-                                        {pax > 1 && <p className="text-[11px] text-slate-500">Total {rupiah(f.price * pax)}</p>}
-                                        <SeatUpdated at={f.seats_updated_at} className="mt-0.5 justify-end text-[10px] text-slate-400" />
-                                    </td>
-                                    <td className="px-4 py-3 text-right"><PickButton f={f} pax={pax} className="btn-sm whitespace-nowrap" /></td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    );
-}
-
 /**
  * Kolom kota yang bisa diketik bebas.
  * Tanpa mengetik → saran kota yang tiketnya sedang tersedia; saat mengetik → saran dari semua bandara.
@@ -177,7 +111,7 @@ function SeatTable({ rows, pax }) {
  */
 const MAX_SUGGESTIONS = 8;
 
-function Airport({ label, value, onChange, airports }) {
+function Airport({ label, value, onChange, airports, align = 'left' }) {
     const id = useId();
     const byCode = Object.fromEntries(airports.map((a) => [a.code, a]));
     const show = (v) => (byCode[v] ? `${byCode[v].city} (${v})` : v ?? '');
@@ -213,8 +147,8 @@ function Airport({ label, value, onChange, airports }) {
         <div className="relative">
             <label className="label" htmlFor={id}>{label}</label>
             <div className="relative">
-                <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-500" aria-hidden="true" />
-                <input id={id} type="text" className="input pl-9" autoComplete="off" placeholder="Ketik nama kota / kode bandara"
+                <MapPin className="pointer-events-none absolute left-3 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-gold-500 sm:block" aria-hidden="true" />
+                <input id={id} type="text" className="input pl-3 sm:pl-9" autoComplete="off" placeholder="Kota / bandara"
                     role="combobox" aria-expanded={open && list.length > 0} aria-controls={`${id}-list`} aria-autocomplete="list"
                     value={text}
                     onFocus={(e) => { setOpen(true); setActive(0); setTyped(false); e.target.select(); }}
@@ -229,7 +163,7 @@ function Airport({ label, value, onChange, airports }) {
                     }} />
             </div>
             {open && list.length > 0 && (
-                <ul id={`${id}-list`} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lift">
+                <ul id={`${id}-list`} role="listbox" className={cx('absolute top-full z-30 mt-1 max-h-72 w-[min(18rem,calc(100vw-3rem))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lift md:inset-x-0 md:w-auto', align === 'right' ? 'right-0' : 'left-0')}>
                     {!typing && <li className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{available.length ? 'Kota dengan tiket tersedia' : 'Pilihan kota'}</li>}
                     {list.map((a, i) => (
                         <li key={a.code} role="option" aria-selected={i === active}

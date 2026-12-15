@@ -32,9 +32,9 @@ export default function VisaShow({ application: v, statuses, payments, documents
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
-                    {v.status === 'menunggu_invoice' && <div className="flex gap-3 rounded-2xl bg-sand-100 p-4 text-sm"><Hourglass className="h-5 w-5 text-gold-600" />Pengajuan diterima. Admin sedang menyiapkan invoice — Anda akan mendapat notifikasi saat invoice terbit.</div>}
+                    {v.status === 'menunggu_invoice' && <div className="note flex gap-3 rounded-2xl bg-sand-100 p-4"><Hourglass className="h-5 w-5 text-gold-600" />Pengajuan diterima. Admin sedang menyiapkan invoice — Anda akan mendapat notifikasi saat invoice terbit.</div>}
                     {v.status === 'ditolak' && (
-                        <div className="rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">
+                        <div className="note rounded-2xl bg-red-50 p-3 text-red-800 ring-1 ring-red-200 sm:p-4">
                             <b>Pengajuan ditolak.</b> {v.rejection_reason && <>Alasan: {v.rejection_reason}</>}
                             {canUpload && <p className="mt-1 text-red-700">Anda dapat <b>mengajukan ulang</b>: perbaiki dokumen sesuai alasan di atas, lalu unggah berkas baru di bagian <b>Ajukan ulang</b> di bawah.</p>}
                         </div>
@@ -53,7 +53,7 @@ export default function VisaShow({ application: v, statuses, payments, documents
                                 <BerkasUpload chunkUrl={route('customer.visa.upload.chunk', v.code)} maxUpload={maxUpload} chunkSize={chunkSize} resubmit={v.status === 'ditolak'} />
                             )}
                             {berkas[0]?.status === 'ditolak' && canUpload && (
-                                <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200">Beberapa dokumen perlu diperbaiki (tanda ✗ di bawah). Perbaiki dokumen tersebut, lalu unggah ulang <b>berkas lengkap</b>.</p>
+                                <p className="note mb-3 rounded-xl bg-red-50 p-3 text-red-800 ring-1 ring-red-200">Beberapa dokumen perlu diperbaiki (tanda ✗ di bawah). Perbaiki dokumen tersebut, lalu unggah ulang <b>berkas lengkap</b>.</p>
                             )}
                             <div className="space-y-2">
                                 {berkas.map((d) => <BerkasResult key={d.id} doc={d} />)}

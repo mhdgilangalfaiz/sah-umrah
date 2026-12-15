@@ -66,14 +66,14 @@ export function PackageCard({ p }) {
                     <p className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-gold-500" /><span className="truncate">Makkah: {p.hotel_makkah}</span><span className="flex shrink-0 text-gold-400">{Array.from({ length: p.hotel_makkah_star }).map((_, i) => <Star key={i} className="h-3 w-3 fill-current" />)}</span></p>
                     <p className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-gold-500" /><span className="truncate">Madinah: {p.hotel_madinah}</span><span className="flex shrink-0 text-gold-400">{Array.from({ length: p.hotel_madinah_star }).map((_, i) => <Star key={i} className="h-3 w-3 fill-current" />)}</span></p>
                 </div>
-                <TicketTag p={p} compact className="mt-2 self-start sm:mt-3" />
-                <div className="mt-2 flex flex-1 items-end justify-between gap-2 border-t border-slate-100 pt-2 sm:mt-3 sm:pt-3">
+                <TicketTag p={p} compact className="mb-2 mt-2 self-start sm:mb-3 sm:mt-3" />
+                <div className="mt-auto flex items-center justify-between gap-1.5 border-t border-slate-100 pt-2 sm:items-end sm:pt-3">
                     <div className="min-w-0">
                         <p className="hidden text-xs text-slate-500 sm:block">Mulai dari</p>
-                        <p className="text-sm font-bold text-brand-700 sm:text-lg">{rupiah(p.price_quad)}<span className="text-[10px] font-medium text-slate-500 sm:text-xs"> /orang</span></p>
+                        <p className="text-xs font-bold text-brand-700 sm:text-lg">{rupiah(p.price_quad)}<span className="hidden text-xs font-medium text-slate-500 sm:inline"> /orang</span></p>
                         <p className="hidden text-[11px] text-slate-500 sm:block">DP {rupiah(p.min_deposit)}/jamaah</p>
                     </div>
-                    <span className="btn-gold btn-sm hidden shrink-0 px-3 sm:inline-flex">Detail</span>
+                    <span className="btn-gold shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wide sm:btn-sm sm:px-3 sm:text-xs">Detail</span>
                 </div>
             </div>
         </Link>

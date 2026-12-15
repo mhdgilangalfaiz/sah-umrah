@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Clock, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
@@ -59,9 +59,8 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
     const submit = () => post(route('checkout.package.store'));
 
     return (
-        <PublicLayout title={`Pesan ${p.name}`}>
+        <PublicLayout title={`Pesan ${p.name}`} back backHref={route('packages.show', p.slug)}>
             <div className="container-app max-w-5xl py-8">
-                <Link href={route('packages.show', p.slug)} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft className="h-4 w-4" />{p.name}</Link>
                 <h1 className="text-2xl sm:text-3xl">Pemesanan Paket Umrah</h1>
                 <div className="card mt-6 p-4 sm:p-6"><Stepper steps={STEPS} current={step} /></div>
 
@@ -126,7 +125,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
 
                         {step === 1 && (
                             <div className="space-y-4">
-                                <p className="rounded-xl bg-sand-100 p-3 text-sm text-slate-600">Isi data sesuai identitas. Paspor dapat dilengkapi kemudian melalui menu Dokumen, namun wajib berlaku ≥ 6 bulan dari tanggal keberangkatan.</p>
+                                <p className="note rounded-xl bg-sand-100 p-3 text-slate-600">Isi data sesuai identitas. Paspor dapat dilengkapi kemudian melalui menu Dokumen, namun wajib berlaku ≥ 6 bulan dari tanggal keberangkatan.</p>
                                 {data.passengers.map((ps, i) => (
                                     <PassengerFields key={i} index={i} value={ps} saved={jamaah.filter((j) => !usedIds.includes(String(j.id)) || String(ps.jamaah_id) === String(j.id))}
                                         errors={errors} onChange={(v) => setData('passengers', data.passengers.map((x, j) => (j === i ? v : x)))} />
@@ -141,7 +140,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                                     note={!canInstall ? `Tidak tersedia — pelunasan wajib paling lambat H-${config.settlement_days} (${deadline ? date(deadline) : '-'}), jadi waktu untuk mencicil sudah kurang dari 7 hari. Keberangkatan ini hanya dapat dibayar lunas.` : null} />
                                 <SchemeOption active={data.scheme === 'lunas'} onClick={() => setData('scheme', 'lunas')} icon={CheckCircle2} title="Bayar lunas" desc={`Bayar penuh ${rupiah(total)} dalam satu transaksi.`} />
                                 {errors.scheme && <p className="error">{errors.scheme}</p>}
-                                <div className="flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><Clock className="h-4 w-4 shrink-0" />Kursi ditahan selama {config.hold_hours} jam. Bila pembayaran pertama tidak diterima, pesanan otomatis kedaluwarsa dan kursi dilepas.</div>
+                                <div className="note flex gap-2 rounded-xl bg-amber-50 p-3 text-amber-900"><Clock className="h-4 w-4 shrink-0" />Kursi ditahan selama {config.hold_hours} jam. Bila pembayaran pertama tidak diterima, pesanan otomatis kedaluwarsa dan kursi dilepas.</div>
                                 <Textarea label="Catatan (opsional)" rows={2} value={data.notes} onChange={(e) => setData('notes', e.target.value)} placeholder="Mis. permintaan kursi roda, sekamar dengan keluarga, dll." />
                             </div>
                         )}
@@ -154,7 +153,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                                         <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-slate-500">{k}</dt><dd className="text-right font-medium">{v}</dd></div>
                                     ))}
                                 </dl>
-                                <label className="flex items-start gap-3 rounded-xl bg-sand-100 p-3 text-sm">
+                                <label className="note flex items-start gap-3 rounded-xl bg-sand-100 p-3">
                                     <input type="checkbox" className="mt-0.5" checked={data.agree} onChange={(e) => setData('agree', e.target.checked)} />
                                     <span>Saya telah membaca dan menyetujui <a href={route('pages.show', 'syarat-ketentuan')} target="_blank" className="font-semibold text-brand-700 underline">Syarat & Ketentuan</a> serta <a href={route('pages.show', 'kebijakan-refund')} target="_blank" className="font-semibold text-brand-700 underline">Kebijakan Refund</a>.</span>
                                 </label>
