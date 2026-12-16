@@ -22,7 +22,7 @@ function PanelHead({ icon: Icon, title, action }) {
 }
 const seeAll = (href) => <Link href={href} className="flex items-center gap-0.5 text-sm font-bold text-primary-700 hover:underline">Semua <ChevronRight className="h-4 w-4" /></Link>;
 
-export default function Dashboard({ stats, chart, departures, recentPayments, alerts }) {
+export default function Dashboard({ stats, chart, departures, recentPayments, alerts, stuckQueue = { count: 0 } }) {
     const isAdmin = usePage().props.auth.user.role === 'admin'; // Super Admin: hanya lihat pembelian & laporan
     const orders = stats.orders.umrah + stats.orders.tiket + stats.orders.visa;
 
@@ -39,6 +39,15 @@ export default function Dashboard({ stats, chart, departures, recentPayments, al
 
     return (
         <AdminLayout title="Dashboard">
+            {stuckQueue.count > 0 && (
+                <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+                    <ShieldAlert className="h-5 w-5 shrink-0" />
+                    <div>
+                        <p className="font-bold">{stuckQueue.count} email/notifikasi tertahan di antrean sejak {stuckQueue.since}</p>
+                        <p>Pengirim antrean (queue worker) tidak berjalan, sehingga email pembayaran, lunas & refund belum terkirim. Di server pastikan cron <code>schedule:run</code> aktif; di komputer lokal jalankan <code>php artisan schedule:work</code> (biarkan terminal terbuka).</p>
+                    </div>
+                </div>
+            )}
             {isAdmin && alerts.length > 0 && (
                 <Link href={route('admin.finance.bank.index')} className="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/95 p-4 text-sm text-red-800">
                     <ShieldAlert className="h-5 w-5 shrink-0" /><div><p className="font-bold">{alerts.length} peringatan keamanan keuangan belum ditangani</p><p>{alerts[0].message}</p></div>

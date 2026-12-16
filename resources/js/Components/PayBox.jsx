@@ -130,7 +130,7 @@ export default function PayBox({ box, title = 'Pembayaran', paidNote = null, cho
                                 inputMode="numeric"
                                 min={box.minimum}
                                 max={box.outstanding}
-                                step={1000}
+                                step={1} /* sisa tagihan bisa tidak bulat ribuan (mis. 11.123.200) — step 1000 membuat browser menolaknya */
                                 value={data.amount}
                                 onChange={(e) => setData('amount', e.target.value)}
                                 className="input pl-10 text-base font-semibold"

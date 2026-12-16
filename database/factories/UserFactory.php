@@ -27,7 +27,7 @@ class UserFactory extends Factory
             'birth_date' => '1990-01-01',
             'gender' => 'L',
             'address' => 'Jl. Contoh No. 1',
-            'city' => 'Medan',
+            'province' => 'Sumatera Utara', 'city' => 'Kota Medan',
             'profile_completed_at' => now(),
             'pdp_consent_at' => now(),
         ];

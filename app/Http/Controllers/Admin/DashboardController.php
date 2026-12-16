@@ -59,6 +59,19 @@ class DashboardController extends Controller
             'recentPayments' => Payment::with('user:id,name')->where('status', 'dibayar')->latest('paid_at')->take(8)->get()
                 ->map(fn ($p) => ['code' => $p->code, 'user' => $p->user->name, 'amount' => $p->amount, 'method' => $p->method_label, 'paid_at' => $p->paid_at?->diffForHumans()]),
             'alerts' => SecurityAlert::whereNull('resolved_at')->latest()->take(5)->get(),
+            // Email & notifikasi dikirim lewat antrean (queue). Bila worker tidak berjalan, email diam-diam tertahan → beri tahu admin.
+            'stuckQueue' => $this->stuckQueue(),
         ]);
+    }
+
+    /** Jumlah pekerjaan antrean yang menunggu > 5 menit (0 = worker berjalan normal) */
+    private function stuckQueue(): array
+    {
+        if (config('queue.default') !== 'database') {
+            return ['count' => 0];
+        }
+        $q = \Illuminate\Support\Facades\DB::table(config('queue.connections.database.table', 'jobs'))->where('created_at', '<', now()->subMinutes(5)->getTimestamp());
+
+        return ['count' => $q->count(), 'since' => ($t = $q->min('created_at')) ? Carbon::createFromTimestamp($t)->translatedFormat('d M Y H:i') : null];
     }
 }

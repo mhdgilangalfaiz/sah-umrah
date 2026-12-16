@@ -124,4 +124,10 @@ class Package extends Model
     }
 
     public function scopeActive($q) { return $q->where('is_active', true); }
+
+    /** Benar-benar bisa dipesan sekarang: aktif, dan Private (tanggal bebas) atau punya jadwal mendatang yang dibuka */
+    public function scopeBookable($q)
+    {
+        return $q->active()->where(fn ($w) => $w->where('category', 'private')->orWhereHas('upcomingDepartures'));
+    }
 }

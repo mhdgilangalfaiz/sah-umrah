@@ -59,13 +59,13 @@ export default function Jamaah({ jamaah, relations }) {
                         <Select label="Hubungan" options={relations} {...f('relation')} />
                         <Select label="Jenis kelamin" options={{ L: 'Laki-laki', P: 'Perempuan' }} placeholder="Pilih" {...f('gender')} required />
                         <Input label="Tempat lahir" {...f('birth_place')} />
-                        <Input label="Tanggal lahir" type="date" {...f('birth_date')} required />
+                        <Input label="Tanggal lahir" type="date" max={new Date().toLocaleDateString('en-CA')} {...f('birth_date')} required />
                         <Input label="NIK" inputMode="numeric" maxLength={16} placeholder={edit?.has_nik ? '•••• tersimpan (kosongkan bila tidak diubah)' : ''} {...f('nik')} />
                         <Input label="No. HP" {...f('phone')} />
                         <Input label="Nomor paspor" placeholder={edit?.masked_passport ? `${edit.masked_passport} (kosongkan bila tidak diubah)` : ''} {...f('passport_number')} />
                         <Input label="Tempat terbit paspor" {...f('passport_place')} />
-                        <Input label="Tanggal terbit paspor" type="date" {...f('passport_issued_at')} />
-                        <Input label="Berlaku hingga" type="date" {...f('passport_expiry')} />
+                        <Input label="Tanggal terbit paspor" type="date" max={new Date().toLocaleDateString('en-CA')} {...f('passport_issued_at')} />
+                        <Input label="Berlaku hingga" type="date" min={new Date().toLocaleDateString('en-CA')} {...f('passport_expiry')} />
                         <Select label="Mahram" options={Object.fromEntries(jamaah.filter((x) => x.id !== edit?.id).map((x) => [x.id, x.full_name]))} placeholder="(Tidak ada)" {...f('mahram_id')} />
                         <Input label="Hubungan mahram" placeholder="suami / ayah / kakak" {...f('mahram_relation')} />
                     </div>

@@ -16,7 +16,7 @@ class LoginSecurityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['auth.login.captcha' => true, 'auth.login.free_attempts' => 1, 'auth.login.lockout_minutes' => 5]);
+        config(['auth.login.captcha' => true, 'auth.login.free_attempts' => 1, 'auth.login.lockout_minutes' => 1]);
     }
 
     private function login(array $data, string $captcha = 'ABCDE')
@@ -45,28 +45,31 @@ class LoginSecurityTest extends TestCase
             ['email' => 'tidakada@gmail.com', 'password' => 'x'],        // email tidak terdaftar
         ];
         foreach ($cases as $data) {
-            $this->login($data)->assertSessionHasErrors(['email' => LoginRequest::FAILED.' Demi keamanan, coba lagi dalam 5 menit.']);
+            $this->login($data)->assertSessionHasErrors(['email' => LoginRequest::FAILED.' Demi keamanan, coba lagi dalam 1 menit.']);
         }
     }
 
-    public function test_lockout_escalates_and_resets_after_success(): void
+    public function test_lockout_one_minute_extends_while_locked_and_survives_refresh(): void
     {
         $u = User::factory()->create(['email' => 'budi@gmail.com']);
 
-        // gagal 1x → kunci 5 menit, sandi benar pun ditolak selama terkunci
-        $this->login(['email' => $u->email, 'password' => 'salah'])->assertSessionHasErrors(['lockout' => '300']);
-        $this->login(['email' => $u->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        // gagal 1x → kunci 1 menit
+        $this->login(['email' => $u->email, 'password' => 'salah'])->assertSessionHasErrors(['lockout' => '60']);
+
+        // halaman login dibuka ulang (refresh) → sisa kunci tetap dikirim server
+        $this->travel(20)->seconds();
+        $this->get('/login')->assertInertia(fn ($p) => $p->where('lockoutSeconds', 40));
+
+        // tetap mencoba saat terkunci (sandi benar pun) → ditolak & sisa kunci +1 menit
+        $this->login(['email' => $u->email, 'password' => 'password'])->assertSessionHasErrors(['lockout' => '100']);
         $this->assertGuest();
 
-        // setelah 5 menit boleh mencoba; salah lagi → 10 menit
-        $this->travel(301)->seconds();
-        $this->login(['email' => $u->email, 'password' => 'salah'])->assertSessionHasErrors(['lockout' => '600']);
-
-        $this->travel(601)->seconds();
+        // setelah kunci habis boleh masuk; hitungan & sesi kunci direset
+        $this->travel(101)->seconds();
         $this->login(['email' => $u->email, 'password' => 'password'])->assertRedirect('/dashboard');
+        $this->assertNull(session('login_lock_email'));
         auth()->logout();
 
-        // hitungan direset: gagal berikutnya kembali 5 menit
-        $this->login(['email' => $u->email, 'password' => 'salah'])->assertSessionHasErrors(['lockout' => '300']);
+        $this->login(['email' => $u->email, 'password' => 'salah'])->assertSessionHasErrors(['lockout' => '60']);
     }
 }

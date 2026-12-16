@@ -31,6 +31,10 @@ class BookingService
         $booking = DB::transaction(function () use ($user, $departure, $roomType, $passengers, $scheme, $notes, $pax) {
             $dep = PackageDeparture::with('package')->lockForUpdate()->findOrFail($departure->id);
 
+            // Paket yang dinonaktifkan / dihapus admin tidak bisa dipesan, termasuk lewat departure_id yang dikirim langsung
+            if (! $dep->package || $dep->package->trashed() || ! $dep->package->is_active) {
+                throw ValidationException::withMessages(['departure' => 'Paket ini sudah tidak tersedia untuk dipesan.']);
+            }
             if ($dep->status !== 'open' || $dep->departure_date->lte(today())) {
                 throw ValidationException::withMessages(['departure' => 'Jadwal keberangkatan ini sudah ditutup.']);
             }

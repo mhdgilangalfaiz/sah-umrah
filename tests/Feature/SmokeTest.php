@@ -140,7 +140,7 @@ class SmokeTest extends TestCase
             '/admin/refund' => 'Admin/Refunds', '/admin/laporan' => 'Admin/Reports', '/admin/keamanan-keuangan' => 'Admin/FinanceSecurity',
             '/admin/bantuan' => 'Admin/Support/Index', '/admin/bantuan/'.SupportTicket::first()->code => 'Admin/Support/Show',
             '/admin/pengguna' => 'Admin/Users', '/admin/audit-log' => 'Admin/AuditLogs', '/admin/halaman' => 'Admin/Pages',
-            '/admin/pengaturan' => 'Admin/Settings', '/admin/promo' => 'Admin/Promotions',
+            '/admin/pengaturan' => 'Admin/Settings',
             '/profile' => 'Profile/Edit',
         ];
         foreach (['visa', 'chatbot', 'testimoni', 'faq', 'blog'] as $r) $pages["/admin/kelola/$r"] = 'Admin/Crud';

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Audit;
+use App\Support\Wilayah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,20 +24,27 @@ class ProfileController extends Controller
             'birth_date' => 'required|date|before:today',
             'gender' => 'required|in:L,P',
             'address' => 'required|string|max:500',
-            'city' => 'required|string|max:80',
+            // provinsi dari daftar resmi; kabupaten/kota harus milik provinsi yang dipilih (bukan teks bebas)
+            'province' => ['required', Rule::in(Wilayah::provinces())],
+            'city' => ['required', 'string', function ($attr, $value, $fail) {
+                if (! in_array($value, Wilayah::regencies(request('province')), true)) {
+                    $fail('Pilih kabupaten/kota dari daftar sesuai provinsi.');
+                }
+            }],
         ];
     }
 
     private function profileMessages(): array
     {
-        return ['phone.regex' => 'Nomor HP tidak valid (contoh: 081234567890).', 'nik.digits' => 'NIK harus 16 digit.'];
+        return ['phone.regex' => 'Nomor HP tidak valid (contoh: 081234567890).', 'nik.digits' => 'NIK harus 16 digit.',
+            'province.required' => 'Pilih provinsi.', 'province.in' => 'Pilih provinsi dari daftar.', 'city.required' => 'Pilih kabupaten/kota.'];
     }
 
     private function profileData($user): array
     {
         return [
             'name' => $user->name, 'phone' => $user->phone, 'nik' => $user->nik, 'birth_place' => $user->birth_place,
-            'birth_date' => $user->birth_date?->format('Y-m-d'), 'gender' => $user->gender, 'address' => $user->address, 'city' => $user->city,
+            'birth_date' => $user->birth_date?->format('Y-m-d'), 'gender' => $user->gender, 'address' => $user->address, 'province' => $user->province, 'city' => $user->city,
         ];
     }
 
@@ -99,11 +107,19 @@ class ProfileController extends Controller
         }
 
         $user->fill($data);
-        if ($user->isDirty('email')) $user->email_verified_at = null;
+        $emailChanged = $user->isDirty('email');
+        if ($emailChanged) $user->email_verified_at = null;
         $user->profile_completed_at ??= $user->isAdmin() ? null : now();
         $dirty = array_keys($user->getDirty());
         $user->save();
         Audit::log('akun.profil_ubah', 'Mengubah profil ('.implode(', ', $dirty).')', $user);
+
+        // email baru wajib diverifikasi ulang → langsung kirim tautan verifikasi ke alamat baru
+        if ($emailChanged && $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail) {
+            $user->sendEmailVerificationNotification();
+
+            return Redirect::route('profile.edit')->with('success', 'Profil diperbarui. Tautan verifikasi telah dikirim ke '.$user->email.' — buka email tersebut untuk mengaktifkan kembali akun.');
+        }
 
         return Redirect::route('profile.edit')->with('success', 'Profil berhasil diperbarui.');
     }

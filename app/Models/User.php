@@ -30,7 +30,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected $fillable = [
         'name', 'email', 'password', 'google_id', 'avatar', 'phone', 'nik', 'birth_place', 'birth_date',
-        'gender', 'address', 'city', 'profile_completed_at', 'pdp_consent_at', 'email_verified_at',
+        'gender', 'address', 'city', 'province', 'profile_completed_at', 'pdp_consent_at', 'email_verified_at',
     ];
 
     // role / is_primary_admin / is_active sengaja TIDAK fillable (cegah mass-assignment privilege escalation)

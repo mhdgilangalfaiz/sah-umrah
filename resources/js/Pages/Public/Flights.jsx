@@ -18,8 +18,12 @@ export default function Flights({ criteria, results, searched, airports, checked
     // jumlah seat tidak dipilih di sini — ditentukan pembeli di halaman pemesanan
     const pax = 1;
 
+    // tanggal lampau tidak bisa dicari (kalender sudah dibatasi, tapi tanggal masih bisa diketik manual)
+    const today = new Date().toLocaleDateString('en-CA');
+    const dateError = f.tanggal && f.tanggal < today ? 'Tanggal berangkat tidak boleh sebelum hari ini.' : null;
     const search = (e) => {
         e.preventDefault();
+        if (dateError) return;
         router.get(route('flights.index'), Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')), { preserveState: true });
     };
 
@@ -46,7 +50,7 @@ export default function Flights({ criteria, results, searched, airports, checked
                     <Airport label="Dari" align="left" value={f.asal} onChange={(v) => setF({ ...f, asal: v })} airports={airports} />
                     <button type="button" onClick={() => setF({ ...f, asal: f.tujuan, tujuan: f.asal })} className="btn-outline mx-auto mb-px h-10 w-10 self-end !p-0 md:mb-0.5" aria-label="Tukar asal dan tujuan"><ArrowLeftRight className="h-4 w-4" /></button>
                     <Airport label="Ke" align="right" value={f.tujuan} onChange={(v) => setF({ ...f, tujuan: v })} airports={airports} />
-                    <div className="col-span-3 md:col-span-1"><label className="label">Tanggal berangkat</label><input type="date" className="input" value={f.tanggal} onChange={(e) => setF({ ...f, tanggal: e.target.value })} /></div>
+                    <div className="col-span-3 md:col-span-1"><label className="label">Tanggal berangkat</label><input type="date" className={cx('input', dateError && 'border-red-400')} min={today} value={f.tanggal} onChange={(e) => setF({ ...f, tanggal: e.target.value })} />{dateError && <p className="error">{dateError}</p>}</div>
                     <div className="col-span-3 grid grid-cols-2 gap-3 md:col-span-4 md:grid-cols-[1fr_1fr_auto]">
                         {/* memilih "Sekali jalan" mengosongkan filter lama perjalanan (khusus PP) */}
                         <div><label className="label">Jenis perjalanan</label><FilterSelect label="Jenis perjalanan" value={f.jenis} onChange={(v) => setF({ ...f, jenis: v, hari: v === 'oneway' ? '' : f.hari })}

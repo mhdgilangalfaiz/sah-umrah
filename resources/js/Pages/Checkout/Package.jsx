@@ -9,10 +9,15 @@ import { addDaysIso, date, daysUntil, rupiah } from '@/lib/format';
 const STEPS = ['Jadwal & Kamar', 'Data Jamaah', 'Skema Bayar', 'Konfirmasi'];
 
 // Umrah Private: jadwal "virtual" dari tanggal pilihan jamaah (jadwal aslinya dibuat server saat pesanan disimpan)
-const customDeparture = (iso, days) => (iso ? { id: 'custom', departure_date: iso, return_date: addDaysIso(iso, Math.max(1, days) - 1), remaining: 10, unlimited: true } : undefined);
+// Tanggal Private hanya sah bila di dalam rentang (input tanggal tetap bisa diketik di luar min/max)
+const dateProblem = (iso, range) => (!iso || !range ? null
+    : !/^\d{4}-\d{2}-\d{2}$/.test(iso) ? 'Format tanggal tidak valid.'
+        : iso < range.min ? `Tanggal terlalu dekat atau sudah lewat. Paling cepat ${date(range.min)}.`
+            : iso > range.max ? `Paling lambat ${date(range.max)}.` : null);
+const customDeparture = (iso, days, range) => (iso && !dateProblem(iso, range) ? { id: 'custom', departure_date: iso, return_date: addDaysIso(iso, Math.max(1, days) - 1), remaining: 10, unlimited: true } : undefined);
 
-export default function CheckoutPackage({ package: p, selectedDeparture, selectedRoom, selectedPax, roomTypes, jamaah, config, flexible = null, selectedDate = null }) {
-    const initialDep = flexible ? customDeparture(selectedDate, p.duration_days) : p.upcoming_departures.find((d) => d.id === selectedDeparture && d.remaining > 0);
+export default function CheckoutPackage({ package: p, selectedDeparture, selectedRoom, selectedPax, roomTypes, jamaah, config, flexible = null, selectedDate = null, dateNotice = null }) {
+    const initialDep = flexible ? customDeparture(selectedDate, p.duration_days, flexible) : p.upcoming_departures.find((d) => d.id === selectedDeparture && d.remaining > 0);
     // Jadwal, kamar & jumlah jamaah sudah dipilih di halaman paket (dan kuota cukup) → mulai dari langkah Data Jamaah
     const preselected = !!(initialDep && selectedRoom && selectedPax && selectedPax <= initialDep.remaining);
     const [step, setStep] = useState(preselected ? 1 : 0);
@@ -43,7 +48,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
         else if (keys.includes('scheme')) setStep(2);
     }, [errors]);
 
-    const dep = flexible ? customDeparture(data.departure_date, p.duration_days) : p.upcoming_departures.find((d) => d.id === Number(data.departure_id));
+    const dep = flexible ? customDeparture(data.departure_date, p.duration_days, flexible) : p.upcoming_departures.find((d) => d.id === Number(data.departure_id));
     const unit = { quad: p.price_quad, triple: p.price_triple, double: p.price_double }[data.room_type];
     const total = unit * pax;
     const deposit = Math.min(total, p.min_deposit * (config.deposit_per_pax ? pax : 1));
@@ -72,11 +77,18 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                                 <div>
                                     <label htmlFor="co-tanggal" className="label">Pilih tanggal keberangkatan</label>
                                     <input id="co-tanggal" type="date" className="input sm:max-w-xs" min={flexible.min} max={flexible.max} value={data.departure_date} onChange={(e) => setData('departure_date', e.target.value)} />
-                                    {dep ? (
-                                        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                                            <CalendarDays className="h-4 w-4 text-gold-500" />{date(dep.departure_date)} – {date(dep.return_date)} ({p.duration_days} hari)
-                                            {!canInstall && <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Hanya bayar lunas</span>}
-                                        </p>
+                                    {dateNotice && !dep && <p className="error">{dateNotice}</p>}
+                                    {dateProblem(data.departure_date, flexible) ? <p className="error">{dateProblem(data.departure_date, flexible)}</p> : dep ? (
+                                        <>
+                                            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                                                <CalendarDays className="h-4 w-4 text-gold-500" />{date(dep.departure_date)} – {date(dep.return_date)} ({p.duration_days} hari)
+                                            </p>
+                                            <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${canInstall ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}>
+                                                {canInstall
+                                                    ? <><b>Bisa dicicil.</b> Bayar deposit dulu, cicil kapan saja, lunas paling lambat {date(deadline)}.</>
+                                                    : <><b>Wajib bayar lunas.</b> Keberangkatan sudah dekat (batas pelunasan H-{config.settlement_days}).</>}
+                                            </p>
+                                        </>
                                     ) : (
                                         <p className="mt-2 text-xs text-slate-500">Umrah private berangkat sesuai tanggal pilihan Anda, paling cepat {date(flexible.min)} dan paling lambat {date(flexible.max)}.</p>
                                     )}

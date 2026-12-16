@@ -20,7 +20,7 @@ export default function Index({ packages, filters, categories }) {
                                 return (
                                     <tr key={p.id}>
                                         <td><p className="font-semibold">{p.name}</p><p className="text-xs text-slate-500">{p.duration_days} hari · {p.airline} · {p.departures_count} jadwal</p></td>
-                                        <td><Badge className={p.category === 'mandiri' ? 'bg-sky-50 text-sky-700 ring-sky-600/20' : 'bg-primary-50 text-primary-800 ring-primary-600/20'}>{categories[p.category] ?? p.category}</Badge></td>
+                                        <td><Badge className={p.category === 'private' ? 'bg-sky-50 text-sky-700 ring-sky-600/20' : 'bg-primary-50 text-primary-800 ring-primary-600/20'}>{categories[p.category] ?? p.category}</Badge></td>
                                         <td className="capitalize">{p.type}</td>
                                         <td className="text-right">{rupiah(p.price_quad)}</td>
                                         <td className="text-right">{rupiah(p.min_deposit)}</td>

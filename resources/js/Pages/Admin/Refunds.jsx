@@ -22,18 +22,19 @@ export default function Refunds({ refunds, filters }) {
             <Card pad={false}>
                 {refunds.data.length === 0 ? <Empty title="Tidak ada pengajuan" /> : (
                     <div className="overflow-x-auto"><table className="table-app">
-                        <thead><tr><th>Kode</th><th>Pelanggan</th><th>Pesanan</th><th className="!text-right">Diajukan</th><th className="!text-right">Disetujui</th><th>Status</th><th>Tanggal</th><th></th></tr></thead>
+                        <thead><tr><th>Kode</th><th>Tinjau</th><th>Pelanggan</th><th>Pesanan</th><th className="!text-right">Diajukan</th><th className="!text-right">Disetujui</th><th>Status</th><th>Tanggal</th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
                             {refunds.data.map((r) => (
                                 <tr key={r.id}>
                                     <td className="whitespace-nowrap">{r.order_url
                                         ? <Link href={r.order_url} className="font-semibold text-brand-700 hover:underline" title={`Buka pesanan ${r.order}`}>{r.code}</Link>
                                         : <span className="font-semibold text-brand-700">{r.code}</span>}
-                                        <NewDot show={(r.order_url && isNew(r.order_url)) || isNew(route('admin.refunds.index'), r.code)} /><p className="text-[11px] font-semibold text-violet-700">{r.type_label}</p></td><td>{r.user}<p className="text-xs text-slate-500">{r.customer_code}</p></td>
+                                        <NewDot show={(r.order_url && isNew(r.order_url)) || isNew(route('admin.refunds.index'), r.code)} /><p className="text-[11px] font-semibold text-violet-700">{r.type_label}</p></td>
+                                    <td><button onClick={() => open(r)} className="btn-outline btn-sm"><Eye className="h-3.5 w-3.5" />Tinjau</button></td>
+                                    <td>{r.user}<p className="text-xs text-slate-500">{r.customer_code}</p></td>
                                     <td>{r.order}<p className="text-xs text-slate-500">dibayar {rupiah(r.paid)}</p></td>
                                     <td className="text-right">{rupiah(r.requested_amount)}</td><td className="text-right">{r.approved_amount != null ? rupiah(r.approved_amount) : '-'}</td>
                                     <td><StatusBadge status={r.status} /></td><td>{r.created_at}</td>
-                                    <td><button onClick={() => open(r)} className="btn-outline btn-sm"><Eye className="h-3.5 w-3.5" />Tinjau</button></td>
                                 </tr>
                             ))}
                         </tbody>

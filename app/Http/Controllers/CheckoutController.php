@@ -120,6 +120,10 @@ class CheckoutController extends Controller
             // Umrah Private: tanggal bebas dipilih jamaah (dari halaman paket lewat ?tanggal=YYYY-MM-DD)
             'flexible' => $package->flexible_date ? Package::flexibleDateRange() : null,
             'selectedDate' => $package->flexible_date && $this->validFlexibleDate((string) $request->query('tanggal')) ? $request->query('tanggal') : null,
+            // tanggal dari halaman paket tidak valid (lampau / di luar rentang) → beri tahu, jangan diam-diam kembali ke langkah 1
+            'dateNotice' => $package->flexible_date && $request->filled('tanggal') && ! $this->validFlexibleDate((string) $request->query('tanggal'))
+                ? 'Tanggal yang Anda pilih tidak dapat dipesan. Pilih tanggal antara '.Carbon::parse(Package::flexibleDateRange()['min'])->translatedFormat('d F Y').' dan '.Carbon::parse(Package::flexibleDateRange()['max'])->translatedFormat('d F Y').'.'
+                : null,
             'roomTypes' => Package::ROOM_TYPES,
             'jamaah' => $this->savedJamaah($request),
             'config' => [
@@ -155,8 +159,12 @@ class CheckoutController extends Controller
                 throw ValidationException::withMessages(['departure' => 'Tanggal keberangkatan harus antara '.Carbon::parse($range['min'])->translatedFormat('d F Y').' dan '.Carbon::parse($range['max'])->translatedFormat('d F Y').'.']);
             }
             $departure = DB::transaction(fn () => $package->departureForDate($data['departure_date']));
+            // Tanggal yang ditutup admin (mis. kantor libur / kuota hotel penuh) → pesan jelas, jamaah pilih tanggal lain
+            if ($departure->status !== 'open') {
+                throw ValidationException::withMessages(['departure' => 'Tanggal '.$departure->departure_date->translatedFormat('d F Y').' tidak tersedia untuk paket ini. Silakan pilih tanggal keberangkatan lain.']);
+            }
         } else {
-            $departure = PackageDeparture::findOrFail($data['departure_id']);
+            $departure = PackageDeparture::with('package')->findOrFail($data['departure_id']);
         }
         $passengers = DB::transaction(fn () => $this->passengers($request, $data['passengers'], false, $departure->departure_date->format('Y-m-d')));
         $booking = $bookings->create($request->user(), $departure, $data['room_type'], $passengers, $data['scheme'], $data['notes'] ?? null);
@@ -301,7 +309,7 @@ class CheckoutController extends Controller
         $data = $request->validate([
             'visa_service_id' => 'required|exists:visa_services,id',
             'pax_count' => 'required|integer|min:1|max:200',
-            'planned_departure' => 'nullable|date|after:today',
+            'planned_departure' => 'nullable|date|after:today|before:+2 years',
             'notes' => 'nullable|string|max:2000',
             'applicants' => 'nullable|array|max:200',
             'applicants.*.full_name' => 'required|string|max:120',

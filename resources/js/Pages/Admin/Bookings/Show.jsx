@@ -245,7 +245,7 @@ function ChangeForm({ b, passengers, categories, paid }) {
                             <tr key={p.id}>
                                 <td className="font-medium">{p.name}{p.age != null && <span className="block text-xs font-normal text-slate-400">{p.age} tahun</span>}</td>
                                 <td><select className="input w-auto py-1.5" value={p.category} onChange={(e) => set(i, { category: e.target.value })}>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-                                <td className="text-right"><input type="number" min={0} step={1000} className="input ml-auto w-40 py-1.5 text-right" value={p.price} onChange={(e) => set(i, { price: e.target.value })} /></td>
+                                <td className="text-right"><input type="number" min={0} step={1} className="input ml-auto w-40 py-1.5 text-right" value={p.price} onChange={(e) => set(i, { price: e.target.value })} /></td>
                             </tr>
                         ))}
                     </tbody>

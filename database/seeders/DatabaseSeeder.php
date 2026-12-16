@@ -33,7 +33,7 @@ class DatabaseSeeder extends Seeder
         $demo = User::create([
             'name' => 'Jaya Pratama', 'email' => 'jaya.demo@gmail.com', 'password' => 'Jamaah123',
             'phone' => '081234567890', 'nik' => '1271010101900001', 'birth_place' => 'Medan', 'birth_date' => '1990-01-01',
-            'gender' => 'L', 'address' => 'Jl. Gatot Subroto No. 10', 'city' => 'Medan',
+            'gender' => 'L', 'address' => 'Jl. Gatot Subroto No. 10', 'province' => 'Sumatera Utara', 'city' => 'Kota Medan',
             'email_verified_at' => now(), 'profile_completed_at' => now(), 'pdp_consent_at' => now(),
         ]);
         $self = $demo->jamaah()->create(['full_name' => 'Jaya Pratama', 'relation' => 'diri_sendiri', 'gender' => 'L', 'birth_date' => '1990-01-01',

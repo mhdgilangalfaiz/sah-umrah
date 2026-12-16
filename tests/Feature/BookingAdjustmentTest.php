@@ -154,7 +154,8 @@ class BookingAdjustmentTest extends TestCase
 
         // pengajuan yang masih "diajukan" → pesan rapi di form, bukan halaman error
         $this->post(route('customer.refunds.store'), $form())->assertStatus(302)->assertSessionHasErrors('order_code');
-        $this->post(route('customer.refunds.store'), $form(['amount' => 999_000_000]))->assertSessionHasErrors('amount');
+        // nominal hanya diketik untuk "pengembalian dana saja" — tetap dibatasi dana yang sudah dibayar
+        $this->post(route('customer.refunds.store'), $form(['type' => 'refund', 'amount' => 999_000_000, 'proof' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg')]))->assertSessionHasErrors('amount');
 
         // penolakan 422 di aksi admin (Inertia) → kembali dengan pesan merah
         $this->actingAs($this->admin)->post(route('admin.bookings.cancel', $b), ['reason' => 'x', 'refund_amount' => 0]);

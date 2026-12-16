@@ -240,7 +240,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::post('/kelola/{resource}/{id}', [Admin\CrudController::class, 'update'])->name('crud.update');
         Route::delete('/kelola/{resource}/{id}', [Admin\CrudController::class, 'destroy'])->name('crud.destroy');
 
-        // Halaman statis, pengaturan, promo, pelanggan, audit
+        // Halaman statis, pengaturan, pelanggan, audit (menu Kirim Promo dihapus — siaran lewat menu Agen)
         Route::get('/pengguna', [Admin\UserController::class, 'index'])->name('users.index');
         Route::post('/pengguna', [Admin\UserController::class, 'store'])->name('users.store');
         Route::put('/pengguna/{user}', [Admin\UserController::class, 'update'])->name('users.update');
@@ -252,8 +252,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::put('/halaman/{page}', [Admin\ContentController::class, 'updatePage'])->name('pages.update');
         Route::get('/pengaturan', [Admin\ContentController::class, 'settings'])->name('settings.index');
         Route::put('/pengaturan', [Admin\ContentController::class, 'updateSettings'])->name('settings.update');
-        Route::get('/promo', [Admin\PromotionController::class, 'index'])->name('promotions.index');
-        Route::post('/promo', [Admin\PromotionController::class, 'store'])->middleware('throttle:5,1')->name('promotions.store');
         // Agen (penanda internal) & siaran WhatsApp ke semua agen
         Route::get('/agen', [Admin\AgentController::class, 'index'])->name('agents.index');
         Route::get('/agen/cari', [Admin\AgentController::class, 'search'])->name('agents.search');

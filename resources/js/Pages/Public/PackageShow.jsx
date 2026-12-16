@@ -12,9 +12,10 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
     const hasItinerary = (p.itinerary ?? []).length > 0;
     const [tab, setTab] = useState(hasItinerary ? 'itinerary' : 'fasilitas');
     const [zoom, setZoom] = useState(false);
-    const [room, setRoom] = useState('quad');
+    // kamar default = tipe pertama yang dijual (paket bisa saja tidak menjual Quad)
+    const [room, setRoom] = useState(() => ['quad', 'triple', 'double'].find((k) => ({ quad: p.price_quad, triple: p.price_triple, double: p.price_double })[k] > 0) ?? 'quad');
     const [pax, setPax] = useState(1);
-    const [depId, setDepId] = useState(p.upcoming_departures[0]?.id);
+    const [depId, setDepId] = useState(p.upcoming_departures.find((d) => d.remaining > 0)?.id);
     const [img, setImg] = useState(0);
 
     const prices = { quad: p.price_quad, triple: p.price_triple, double: p.price_double };
@@ -25,9 +26,18 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
     const noFlight = p.includes_flight === false;
     // Umrah Private: jamaah memilih tanggal keberangkatan sendiri
     const [customDate, setCustomDate] = useState('');
+    // Tanggal yang diketik manual tidak dibatasi kalender (min/max) → cek sendiri agar tanggal lampau / di luar rentang tidak bisa dipesan
+    const dateError = flexible && customDate
+        ? (!/^\d{4}-\d{2}-\d{2}$/.test(customDate) ? 'Format tanggal tidak valid.'
+            : customDate < flexible.min ? `Tanggal terlalu dekat atau sudah lewat. Paling cepat ${date(flexible.min)}.`
+                : customDate > flexible.max ? `Paling lambat ${date(flexible.max)}.` : null)
+        : null;
     const dep = flexible
-        ? (customDate ? { departure_date: customDate, return_date: addDaysIso(customDate, Math.max(1, p.duration_days) - 1), remaining: 10, unlimited: true } : undefined)
+        ? (customDate && !dateError ? { departure_date: customDate, return_date: addDaysIso(customDate, Math.max(1, p.duration_days) - 1), remaining: 10, unlimited: true } : undefined)
         : p.upcoming_departures.find((d) => d.id === depId);
+    // Batas pelunasan H-40: masih > 7 hari lagi → boleh dicicil, selain itu wajib lunas
+    const settleBy = dep ? addDaysIso(dep.departure_date, -payment.settlement_days) : null;
+    const mustPayFull = dep ? daysUntil(dep.departure_date) - payment.settlement_days <= 7 : false;
 
     // Simulasi cicilan
     const sim = useMemo(() => {
@@ -155,10 +165,12 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
                                         <>
                                             <label htmlFor="tanggal-berangkat" className="label">Tanggal keberangkatan</label>
                                             <input id="tanggal-berangkat" type="date" className="input" min={flexible.min} max={flexible.max} value={customDate} onChange={(e) => setCustomDate(e.target.value)} />
-                                            <p className="note mt-1.5 text-slate-500">
-                                                {dep ? <>Pulang {date(dep.return_date)} ({p.duration_days} hari). </> : null}
-                                                Pilih sendiri tanggalnya, paling cepat {date(flexible.min)}.
-                                            </p>
+                                            {dateError ? <p className="error">{dateError}</p> : (
+                                                <p className="note mt-1.5 text-slate-500">
+                                                    {dep ? <>Pulang {date(dep.return_date)} ({p.duration_days} hari). </> : null}
+                                                    Pilih sendiri tanggalnya, paling cepat {date(flexible.min)}.
+                                                </p>
+                                            )}
                                         </>
                                     ) : (
                                         <>
@@ -168,6 +180,14 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
                                                 {p.upcoming_departures.map((d) => <option key={d.id} value={d.id} disabled={d.remaining <= 0}>{date(d.departure_date)} — {d.unlimited ? 'kuota fleksibel' : d.remaining > 0 ? `sisa ${d.remaining} kursi` : 'penuh'}</option>)}
                                             </select>
                                         </>
+                                    )}
+                                    {/* Skema bayar langsung terlihat begitu tanggal dipilih */}
+                                    {dep && (
+                                        <p className={cx('mt-2 rounded-lg px-3 py-2 text-xs', mustPayFull ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-900')}>
+                                            {mustPayFull
+                                                ? <><b>Wajib bayar lunas.</b> Keberangkatan sudah dekat (batas pelunasan H-{payment.settlement_days}).</>
+                                                : <><b>Bisa dicicil.</b> Bayar deposit dulu, cicil kapan saja, lunas paling lambat {date(settleBy)}.</>}
+                                        </p>
                                     )}
                                 </div>
                                 <div>

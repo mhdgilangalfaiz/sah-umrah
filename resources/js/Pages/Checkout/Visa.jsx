@@ -7,6 +7,7 @@ import { rupiah, usd } from '@/lib/format';
 const STEPS = ['Pengajuan', 'Invoice Admin', 'Pembayaran', 'Unggah Berkas', 'Verifikasi', 'Visa Terbit'];
 
 export default function CheckoutVisa({ services, selected, jamaah }) {
+    const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
     const { data, setData, post, processing, errors } = useForm({
         visa_service_id: selected ?? services[0]?.id ?? '',
         pax_count: 1,
@@ -38,7 +39,8 @@ export default function CheckoutVisa({ services, selected, jamaah }) {
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Input label="Jumlah pemohon" type="number" min={1} max={200} value={data.pax_count} onChange={(e) => setData('pax_count', e.target.value)} error={errors.pax_count} required />
-                            <Input label="Rencana keberangkatan" type="date" value={data.planned_departure} onChange={(e) => setData('planned_departure', e.target.value)} error={errors.planned_departure} />
+                            <Input label="Rencana keberangkatan" type="date" min={tomorrow} value={data.planned_departure} onChange={(e) => setData('planned_departure', e.target.value)}
+                                error={errors.planned_departure || (data.planned_departure && data.planned_departure < tomorrow ? 'Rencana keberangkatan harus setelah hari ini.' : null)} />
                         </div>
                         <Textarea label="Catatan untuk admin" rows={3} value={data.notes} onChange={(e) => setData('notes', e.target.value)} placeholder="Mis. rombongan travel mitra, kebutuhan khusus, dll." />
                     </div>

@@ -15,16 +15,17 @@ export default function Index({ applications, filters, statuses }) {
             <Card pad={false}>
                 {applications.data.length === 0 ? <Empty title="Belum ada pengajuan" /> : (
                     <div className="overflow-x-auto"><table className="table-app">
-                        <thead><tr><th>No. Invoice</th><th>Pemohon</th><th>Layanan</th><th>Jumlah</th><th className="!text-right">Total</th><th>Status</th><th></th></tr></thead>
+                        <thead><tr><th>No. Invoice</th><th>Detail</th><th>Status</th><th className="!text-right">Pembayaran</th><th>Jumlah</th><th>Layanan</th><th>Pemohon</th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
                             {applications.data.map((v) => (
                                 <tr key={v.id} className={['menunggu_invoice', 'menunggu_dokumen'].includes(v.status) ? 'bg-amber-50/40' : ''}>
                                     <td>{v.invoice_number ? <span className="font-semibold text-slate-900">{v.invoice_number}</span> : <span className="text-xs text-slate-500">Belum ada invoice</span>}<NewDot show={isNew(route('admin.visa.show', v.code))} /></td>
-                                    <td className="font-medium text-slate-900">{v.user.name}</td>
-                                    <td>{v.service.name}</td><td>{v.pax_count} org</td>
-                                    <td className="text-right">{v.total_amount ? rupiah(v.total_amount) : '-'}</td>
+                                    <td><Link href={route('admin.visa.show', v.code)} className="btn-outline btn-sm">Detail<ChevronRight className="h-3.5 w-3.5" /></Link></td>
                                     <td><StatusBadge status={v.status} label={statuses[v.status]} /></td>
-                                    <td className="text-right"><Link href={route('admin.visa.show', v.code)} className="btn-outline btn-sm">Detail<ChevronRight className="h-3.5 w-3.5" /></Link></td>
+                                    <td className="text-right">{v.total_amount ? rupiah(v.total_amount) : '-'}</td>
+                                    <td>{v.pax_count} org</td>
+                                    <td>{v.service.name}</td>
+                                    <td className="font-medium text-slate-900">{v.user.name}</td>
                                 </tr>
                             ))}
                         </tbody>

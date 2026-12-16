@@ -21,6 +21,8 @@ class AuthScreen
             'status' => session('status'),
             'canResetPassword' => Route::has('password.request'),
             'captchaEnabled' => Captcha::enabled(),
+            // sisa kunci login (detik) dari server → hitung mundur tetap berjalan walau halaman di-refresh
+            'lockoutSeconds' => $mode === 'login' ? LoginThrottle::remainingForSession((string) request()->ip()) : 0,
             'slides' => [
                 [
                     'title' => ['Mulai Perjalanan', 'Ibadah Anda', 'Bersama SAH'],

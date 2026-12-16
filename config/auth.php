@@ -116,13 +116,13 @@ return [
     | Keamanan halaman login (anti bot / tebak sandi):
     |  - captcha       : kode gambar wajib diisi setiap mencoba masuk
     |  - free_attempts : jumlah salah sebelum dikunci (1 = langsung dikunci setelah 1x salah)
-    |  - lockout_minutes : lama kunci, bertambah setiap salah lagi (5, 10, 15, … menit)
+    |  - lockout_minutes : lama kunci setiap salah (1 menit); mencoba lagi saat terkunci menambah 1 menit lagi
     | Kunci berlaku per kombinasi email + alamat IP dan reset setelah berhasil masuk.
     */
     'login' => [
         'captcha' => (bool) env('LOGIN_CAPTCHA', true),
         'free_attempts' => (int) env('LOGIN_FREE_ATTEMPTS', 1),
-        'lockout_minutes' => (int) env('LOGIN_LOCKOUT_MINUTES', 5),
+        'lockout_minutes' => (int) env('LOGIN_LOCKOUT_MINUTES', 1),
     ],
 
 ];

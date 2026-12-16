@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     BarChart3, BookOpen, BookUser, Bot, CalendarClock, ChevronsLeft, ClipboardList, CreditCard, FileText, Globe, Handshake, Headset, HelpCircle, Image, LayoutDashboard,
-    History, LayoutTemplate, LogOut, Megaphone, MessageSquareQuote, Package, Plane, Receipt, RotateCcw, ScrollText, Settings, ShieldAlert, Stamp, Ticket, UserCog, Users,
+    History, LayoutTemplate, LogOut, MessageSquareQuote, Package, Plane, Receipt, RotateCcw, ScrollText, Settings, ShieldAlert, Stamp, Ticket, UserCog, Users,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -50,7 +50,6 @@ export const GROUPS = [
         ['Testimoni', 'admin.crud.index', 'testimoni', MessageSquareQuote, A],
         ['Blog', 'admin.crud.index', 'blog', BookOpen, A],
         ['Halaman', 'admin.pages.index', null, FileText, A],
-        ['Kirim Promo', 'admin.promotions.index', null, Megaphone, A],
     ]],
     ['Sistem', [
         ['Audit Log', 'admin.audit.index', null, ScrollText, VIEW],

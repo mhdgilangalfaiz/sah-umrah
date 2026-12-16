@@ -33,7 +33,7 @@ export default function PassengerFields({ index, value, onChange, saved, errors,
                         {passportRequired && !picked.has_passport && (
                             <div className="mt-2 grid gap-2 sm:grid-cols-2">
                                 <input className="input" placeholder="Nomor paspor" value={value.passport_number} onChange={(e) => set('passport_number', e.target.value.toUpperCase())} />
-                                <input type="date" className="input" value={value.passport_expiry} onChange={(e) => set('passport_expiry', e.target.value)} />
+                                <input type="date" className="input" min={new Date().toLocaleDateString('en-CA')} value={value.passport_expiry} onChange={(e) => set('passport_expiry', e.target.value)} />
                             </div>
                         )}
                         {(err('passport_number') || err('passport_expiry')) && <p className="error">{err('passport_number') || err('passport_expiry')}</p>}
@@ -52,10 +52,10 @@ export default function PassengerFields({ index, value, onChange, saved, errors,
                     <F label="Jenis kelamin" err={err('gender')}>
                         <select className="input" value={value.gender} onChange={(e) => set('gender', e.target.value)}><option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
                     </F>
-                    <F label="Tanggal lahir" err={err('birth_date')}><input type="date" className="input" value={value.birth_date} onChange={(e) => set('birth_date', e.target.value)} /></F>
+                    <F label="Tanggal lahir" err={err('birth_date')}><input type="date" className="input" max={new Date().toLocaleDateString('en-CA')} value={value.birth_date} onChange={(e) => set('birth_date', e.target.value)} /></F>
                     {!passportRequired && <F label="NIK (opsional)" err={err('nik')}><input className="input" inputMode="numeric" maxLength={16} value={value.nik} onChange={(e) => set('nik', e.target.value.replace(/\D/g, ''))} /></F>}
                     <F label={`Nomor paspor${passportRequired ? '' : ' (bila sudah ada)'}`} err={err('passport_number')}><input className="input uppercase" value={value.passport_number} onChange={(e) => set('passport_number', e.target.value.toUpperCase())} /></F>
-                    <F label="Masa berlaku paspor" err={err('passport_expiry')}><input type="date" className="input" value={value.passport_expiry} onChange={(e) => set('passport_expiry', e.target.value)} /></F>
+                    <F label="Masa berlaku paspor" err={err('passport_expiry')}><input type="date" className="input" min={new Date().toLocaleDateString('en-CA')} value={value.passport_expiry} onChange={(e) => set('passport_expiry', e.target.value)} /></F>
                     {showMahram && (
                         <>
                             <F label="Nama mahram (opsional)"><input className="input" value={value.mahram_name} onChange={(e) => set('mahram_name', e.target.value)} /></F>

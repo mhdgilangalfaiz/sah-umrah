@@ -38,7 +38,8 @@ class AgentController extends Controller
             'agents' => $agents,
             'filters' => $request->only('q'),
             'options' => AgentMessage::options(),
-            'types' => AgentBroadcast::TYPES,
+            // "Promo" tidak lagi bisa dipilih (menu Kirim Promo dihapus) — promo cukup lewat Pesan Bebas
+            'types' => array_diff_key(AgentBroadcast::TYPES, ['promo' => true]),
             'broadcasts' => AgentBroadcast::with('sender:id,name')->withCount([
                 'recipientsList as sent_count' => fn ($q) => $q->whereIn('status', ['terkirim', 'simulasi']),
                 'recipientsList as failed_count' => fn ($q) => $q->where('status', 'gagal'),

@@ -19,7 +19,8 @@ class AgentMessage
     public static function options(): array
     {
         return [
-            'paket' => Package::where('is_active', true)->latest('id')->get(['id', 'name', 'duration_days', 'price_quad'])
+            // hanya paket yang masih bisa dipesan (paket aktif tanpa jadwal mendatang tidak ikut disebarkan)
+            'paket' => Package::bookable()->latest('id')->get(['id', 'name', 'category', 'duration_days', 'price_quad'])
                 ->map(fn ($p) => ['id' => $p->id, 'label' => $p->name, 'sub' => $p->duration_days.' hari · mulai '.self::rp($p->price_quad)])->values(),
             'tiket' => Flight::where('is_active', true)->where('depart_at', '>', now())->orderBy('depart_at')->take(100)->get()
                 ->map(fn ($f) => ['id' => $f->id, 'label' => "{$f->airline} {$f->route_label}", 'sub' => $f->depart_at->translatedFormat('d M Y H:i').' · '.self::rp($f->price)])->values(),
@@ -38,7 +39,7 @@ class AgentMessage
 
         switch ($type) {
             case 'paket':
-                $p = Package::with('upcomingDepartures')->find($id);
+                $p = Package::bookable()->with('upcomingDepartures')->find($id);
                 if (! $p) return null;
                 $dates = $p->upcomingDepartures->take(3)->map(fn ($d) => $d->departure_date->translatedFormat('d M Y'))->implode(', ');
                 $lines = array_filter([

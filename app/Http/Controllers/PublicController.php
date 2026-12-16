@@ -95,13 +95,13 @@ class PublicController extends Controller
         $criteria = $request->validate([
             'asal' => 'nullable|string|max:60',   // kode bandara atau nama kota yang diketik bebas
             'tujuan' => 'nullable|string|max:60',
-            'tanggal' => 'nullable|date',
+            'tanggal' => 'nullable|date|after_or_equal:today',
             'penumpang' => 'nullable|integer|min:1|max:999',
             'kelas' => 'nullable|in:ekonomi,bisnis',
             'jenis' => 'nullable|in:oneway,pp',
             'transit' => 'nullable|in:langsung,transit',
             'hari' => 'nullable|integer|min:1|max:90', // lama perjalanan PP, mis. 12 = "12D"
-        ]);
+        ], ['tanggal.after_or_equal' => 'Tanggal berangkat tidak boleh sebelum hari ini.']);
         $searched = $request->hasAny(['asal', 'tujuan', 'tanggal', 'jenis', 'transit', 'hari']);
 
         return Inertia::render('Public/Flights', [

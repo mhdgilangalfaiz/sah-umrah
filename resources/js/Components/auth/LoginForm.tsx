@@ -8,6 +8,7 @@ interface LoginFormProps {
     status: string | null;
     canResetPassword: boolean;
     captchaEnabled: boolean;
+    lockoutSeconds?: number;
     busy: boolean;
     onResult: (ok: boolean, redirectTo?: string) => void;
     onSwitch: () => void;
@@ -15,11 +16,13 @@ interface LoginFormProps {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-export default function LoginForm({ status, canResetPassword, captchaEnabled, busy, onResult, onSwitch }: LoginFormProps) {
+export default function LoginForm({ status, canResetPassword, captchaEnabled, lockoutSeconds = 0, busy, onResult, onSwitch }: LoginFormProps) {
     const form = useForm({ email: '', password: '', captcha: '', remember: false });
     const errors = form.errors as Partial<Record<'email' | 'password' | 'captcha' | 'lockout', string>>;
     const [captchaKey, setCaptchaKey] = useState(() => Date.now());
-    const [lockLeft, setLockLeft] = useState(0);
+    // sisa kunci dari server → tetap terhitung mundur walau halaman di-refresh
+    const [lockLeft, setLockLeft] = useState(lockoutSeconds);
+    useEffect(() => { if (lockoutSeconds > 0) setLockLeft(lockoutSeconds); }, [lockoutSeconds]);
 
     // Server mengirim lama kunci (detik) setelah gagal berulang → hitung mundur
     useEffect(() => { if (errors.lockout) setLockLeft(Number(errors.lockout) || 0); }, [errors.lockout]);
@@ -85,7 +88,7 @@ export default function LoginForm({ status, canResetPassword, captchaEnabled, bu
             {locked && (
                 <p className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{errors.email?.startsWith('Terlalu') ? 'Terlalu banyak percobaan masuk yang gagal.' : 'Email atau kata sandi salah.'} Coba lagi dalam <b className="tabular-nums">{clock(lockLeft)}</b>.</span>
+                    <span>{errors.email?.startsWith('Email') ? 'Email atau kata sandi salah.' : 'Terlalu banyak percobaan masuk yang gagal.'} Coba lagi dalam <b className="tabular-nums">{clock(lockLeft)}</b>.</span>
                 </p>
             )}
 

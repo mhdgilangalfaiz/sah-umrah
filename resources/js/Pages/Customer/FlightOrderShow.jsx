@@ -45,6 +45,15 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
                     {overdue ? <OverdueNotice deadline={o.settlement_due_at} outstanding={outstanding} service="tiket" /> : <StatusNote o={o} deposit={deposit} manifest={manifest} />}
+                    {/* E-ticket paling atas agar langsung terlihat begitu tiket terbit */}
+                    {o.status === 'tiket_terbit' && (
+                        <Card title="E-Ticket" className="ring-2 ring-emerald-200">
+                            <p className="text-sm">Kode booking (PNR): <b className="font-mono text-lg text-brand-700">{o.pnr}</b></p>
+                            <div className="mt-3 space-y-2">
+                                {documents.filter((d) => d.type === 'eticket').map((d) => <a key={d.id} href={d.url} className="btn-primary"><Ticket className="h-4 w-4" />Unduh {d.file_name}</a>)}
+                            </div>
+                        </Card>
+                    )}
                     {/* kartu tindakan langkah yang sedang berjalan */}
                     {!closed && paying && (
                         <div id="bayar" className="scroll-mt-24"><PayBox box={payBox} choices={firstPayChoices}
@@ -61,15 +70,6 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
                             <DefList items={[['Maskapai', flightDetails.airline], ['No. flight', flightDetails.flight_number], ['Rute', flightDetails.route], ['Berangkat', flightDetails.depart], ['Kembali', flightDetails.return], ['PNR', flightDetails.pnr ?? o.pnr]]} />
                         </Card>
                     ) : <FlightCard f={o.flight} pax={o.pax_count} booked />}
-
-                    {o.status === 'tiket_terbit' && (
-                        <Card title="E-Ticket">
-                            <p className="text-sm">Kode booking (PNR): <b className="font-mono text-lg text-brand-700">{o.pnr}</b></p>
-                            <div className="mt-3 space-y-2">
-                                {documents.filter((d) => d.type === 'eticket').map((d) => <a key={d.id} href={d.url} className="btn-primary"><Ticket className="h-4 w-4" />Unduh {d.file_name}</a>)}
-                            </div>
-                        </Card>
-                    )}
 
                     <Card title="Tagihan">
                         <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 sm:gap-3 sm:text-center">

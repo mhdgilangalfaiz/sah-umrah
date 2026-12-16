@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Login satu pintu untuk pelanggan & admin.
  *  - Wajib captcha (anti bot).
- *  - Setiap gagal → dikunci bertingkat 5, 10, 15 … menit (LoginThrottle).
+ *  - Sandi salah → dikunci 1 menit; mencoba lagi selama terkunci → +1 menit (LoginThrottle).
  *  - Pesan gagal SELALU sama: "Email atau kata sandi salah." — tidak membocorkan apakah email terdaftar,
  *    apakah itu akun admin, atau aturan domain email (pelanggan tetap hanya bisa @gmail.com).
  */
@@ -51,7 +51,8 @@ class LoginRequest extends FormRequest
         $email = Str::lower(trim($this->string('email')));
         $throttle = new LoginThrottle($email, (string) $this->ip());
 
-        if ($wait = $throttle->lockedFor()) {
+        if ($throttle->lockedFor()) {
+            $wait = $throttle->extend(); // terus mencoba saat terkunci → tambah 1 menit
             event(new Lockout($this));
             Captcha::check(null); // hanguskan captcha lama
             $this->fail('Terlalu banyak percobaan masuk yang gagal. Silakan coba lagi dalam '.LoginThrottle::human($wait).'.', $wait);

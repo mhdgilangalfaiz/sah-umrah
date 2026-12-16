@@ -23,6 +23,8 @@ export default function Refunds({ refunds, eligible, policy }) {
     const [showPolicy, setShowPolicy] = useState(false);
     const init = fromUrl();
     const initOrder = eligible.find((e) => `${e.type}:${e.code}` === init.order);
+    // Dibuka dari detail pesanan → formulir dikunci ke pesanan itu saja
+    const lockedOrder = !!initOrder;
     const initType = initOrder ? (init.type && (init.type !== 'pengurangan' || initOrder.type === 'booking') ? init.type : 'pembatalan') : 'pembatalan';
     const { data, setData, post, processing, errors, reset, transform } = useForm({
         order: initOrder ? init.order : '', order_type: initOrder?.type ?? '', order_code: initOrder?.code ?? '', type: initType, passenger_ids: [],
@@ -52,6 +54,8 @@ export default function Refunds({ refunds, eligible, policy }) {
         setData((d) => ({ ...d, passenger_ids: ids, amount: suggest(d.type, selected, ids) }));
     };
     const needBank = Number(data.amount) > 0;
+    // Nominal pembatalan / pengurangan dihitung sistem dari dana yang sudah dibayar; hanya "pengembalian dana saja" yang diisi sendiri
+    const amountFixed = data.type !== 'refund';
 
     const submit = (e) => {
         e.preventDefault();
@@ -67,11 +71,24 @@ export default function Refunds({ refunds, eligible, policy }) {
                 {showPolicy && <div className="prose-app border-t border-slate-100 p-5 text-sm" dangerouslySetInnerHTML={{ __html: policy }} />}
             </div>
 
+            {init.order && !initOrder && (
+                <p className="mb-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                    Pesanan <b>{init.order.split(':')[1] ?? init.order}</b> tidak dapat diajukan saat ini — sudah ada pengajuan yang sedang ditinjau admin, atau pesanan sudah dibatalkan / dananya sudah dikembalikan. Lihat statusnya di Riwayat Pengajuan di bawah.
+                </p>
+            )}
             {eligible.length > 0 && (
                 <Card title="Ajukan pembatalan / refund" className="mb-6">
                     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-                        <Select className="sm:col-span-2" label="Pesanan" value={data.order} onChange={(e) => pick(e.target.value)} placeholder="Pilih pesanan"
-                            options={Object.fromEntries(eligible.map((e) => [`${e.type}:${e.code}`, `${e.label} — dibayar ${rupiah(e.paid)}`]))} error={errors.order_code} required />
+                        {lockedOrder ? (
+                            <div className="sm:col-span-2">
+                                <p className="label">Pesanan</p>
+                                <p className="input bg-slate-50 font-semibold">{selected?.label} — dibayar {rupiah(selected?.paid ?? 0)}</p>
+                                {errors.order_code && <p className="error">{errors.order_code}</p>}
+                            </div>
+                        ) : (
+                            <Select className="sm:col-span-2" label="Pesanan" value={data.order} onChange={(e) => pick(e.target.value)} placeholder="Pilih pesanan"
+                                options={Object.fromEntries(eligible.map((e) => [`${e.type}:${e.code}`, `${e.label} — dibayar ${rupiah(e.paid)}`]))} error={errors.order_code} required />
+                        )}
 
                         <div className="sm:col-span-2">
                             <label className="label">Jenis pengajuan</label>
@@ -104,8 +121,17 @@ export default function Refunds({ refunds, eligible, policy }) {
                             </div>
                         )}
 
-                        <Input label="Dana yang diminta dikembalikan" type="number" min={0} value={data.amount} max={selected?.paid} onChange={(e) => setData('amount', e.target.value)} error={errors.amount}
-                            hint={data.type === 'refund' ? undefined : 'Saran otomatis; nominal akhir ditentukan admin sesuai kebijakan refund.'} required />
+                        {amountFixed ? (
+                            <div>
+                                <p className="label">Dana yang dikembalikan</p>
+                                <p className="input bg-slate-50 font-semibold">{data.amount !== '' ? rupiah(Number(data.amount)) : '-'}</p>
+                                <p className="hint">{data.type === 'pembatalan' ? 'Sesuai seluruh dana yang sudah Anda bayar.' : 'Dihitung otomatis dari porsi jamaah yang dibatalkan.'} Potongan (bila ada) mengikuti kebijakan refund.</p>
+                                {errors.amount && <p className="error">{errors.amount}</p>}
+                            </div>
+                        ) : (
+                            <Input label="Dana yang diminta dikembalikan" type="number" min={10000} step={1} value={data.amount} max={selected?.paid} onChange={(e) => setData('amount', e.target.value)} error={errors.amount}
+                                hint="Isi sebesar kelebihan / pembayaran ganda yang ingin dikembalikan." required />
+                        )}
                         <Input label="Nama bank" placeholder="Mandiri / BSI / Muamalat / ..." value={data.bank_name} onChange={(e) => setData('bank_name', e.target.value)} error={errors.bank_name} required={needBank} />
                         <Input label="Nomor rekening" inputMode="numeric" value={data.account_number} onChange={(e) => setData('account_number', e.target.value.replace(/\D/g, ''))} error={errors.account_number} hint="Disimpan terenkripsi" required={needBank} />
                         <Input label="Atas nama" value={data.account_holder} onChange={(e) => setData('account_holder', e.target.value)} error={errors.account_holder} required={needBank} />

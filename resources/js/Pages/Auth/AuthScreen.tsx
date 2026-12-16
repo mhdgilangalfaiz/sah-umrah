@@ -14,6 +14,7 @@ interface AuthScreenProps {
     status: string | null;
     canResetPassword: boolean;
     captchaEnabled: boolean;
+    lockoutSeconds?: number;
     slides: AuthSlide[];
     /** Diisi setelah login Google berhasil: pesawat langsung terbang lalu menuju alamat ini */
     autoFly?: string | null;
@@ -48,7 +49,7 @@ function useDesktop(): boolean {
  * Login & Registrasi dalam satu komponen. Desktop: double slider (panel visual & form bertukar tempat).
  * Pesawat: melayang (idle), jatuh saat gagal, terbang lalu menuju dashboard saat berhasil.
  */
-export default function AuthScreen({ mode: initialMode, status, canResetPassword, captchaEnabled, slides, autoFly = null }: AuthScreenProps) {
+export default function AuthScreen({ mode: initialMode, status, canResetPassword, captchaEnabled, lockoutSeconds = 0, slides, autoFly = null }: AuthScreenProps) {
     const [mode, setMode] = useState<AuthMode>(initialMode);
     const [plane, setPlane] = useState<PlaneState>('idle');
     const [planeKey, setPlaneKey] = useState(0);
@@ -107,7 +108,7 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
                     initial={{ opacity: 0, x: mode === 'register' ? 28 : -28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: mode === 'register' ? -28 : 28 }}
                     transition={{ duration: 0.3, ease: 'easeOut' }}>
                     {mode === 'login'
-                        ? <LoginForm status={status} canResetPassword={canResetPassword} captchaEnabled={captchaEnabled} busy={plane === 'fly' || !!autoFly} onResult={onResult} onSwitch={() => switchMode('register')} />
+                        ? <LoginForm status={status} canResetPassword={canResetPassword} captchaEnabled={captchaEnabled} lockoutSeconds={lockoutSeconds} busy={plane === 'fly' || !!autoFly} onResult={onResult} onSwitch={() => switchMode('register')} />
                         : <RegisterForm busy={plane === 'fly'} onResult={onResult} onSwitch={() => switchMode('login')} />}
                 </motion.div>
             </AnimatePresence>

@@ -46,8 +46,9 @@ class PaymentService
             throw ValidationException::withMessages(['method' => 'Metode pembayaran tidak tersedia.']);
         }
 
-        $key = $idempotencyKey ? 'client:'.substr($idempotencyKey, 0, 64) : null;
-        if ($key && ($existing = Payment::where('idempotency_key', $key)->first())) {
+        // Kunci idempotensi dibatasi per pengguna: kunci yang sama dari pengguna lain tidak pernah mengembalikan transaksi orang lain
+        $key = $idempotencyKey ? 'client:'.$user->id.':'.substr($idempotencyKey, 0, 60) : null;
+        if ($key && ($existing = Payment::where('idempotency_key', $key)->where('user_id', $user->id)->first())) {
             return $existing;
         }
 

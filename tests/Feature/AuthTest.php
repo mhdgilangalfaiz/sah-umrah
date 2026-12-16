@@ -108,7 +108,7 @@ class AuthTest extends TestCase
 
         $this->actingAs($u)->post('/lengkapi-profil', [
             'name' => 'Jaya', 'phone' => '081234567890', 'nik' => '1271010101900001', 'birth_place' => 'Medan',
-            'birth_date' => '1990-01-01', 'gender' => 'L', 'address' => 'Jl. A', 'city' => 'Medan',
+            'birth_date' => '1990-01-01', 'gender' => 'L', 'address' => 'Jl. A', 'province' => 'Sumatera Utara', 'city' => 'Kota Medan',
         ])->assertRedirect();
         $this->assertNotNull($u->fresh()->profile_completed_at);
         $this->actingAs($u->fresh())->get('/dashboard')->assertOk();
