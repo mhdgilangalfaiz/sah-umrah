@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Clock, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
-import PassengerFields, { emptyPassenger } from '@/Components/PassengerFields';
+import PassengerFields, { emptyPassenger, passengerProblems } from '@/Components/PassengerFields';
 import { Stepper, Textarea, cx } from '@/Components/ui';
 import { addDaysIso, date, daysUntil, rupiah } from '@/lib/format';
 
@@ -22,6 +22,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
     const preselected = !!(initialDep && selectedRoom && selectedPax && selectedPax <= initialDep.remaining);
     const [step, setStep] = useState(preselected ? 1 : 0);
     const [pax, setPax] = useState(preselected ? selectedPax : 1);
+    const [showAll, setShowAll] = useState(false); // tampilkan semua peringatan setelah jamaah menekan Lanjut
     const { data, setData, post, processing, errors } = useForm({
         departure_id: flexible ? '' : (initialDep?.id ?? p.upcoming_departures.find((d) => d.remaining > 0)?.id ?? ''),
         departure_date: flexible ? (selectedDate ?? '') : '',
@@ -58,8 +59,21 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
     useEffect(() => { if (!canInstall && data.scheme === 'cicilan') setData('scheme', 'lunas'); }, [canInstall]);
 
     const usedIds = data.passengers.map((x) => String(x.jamaah_id)).filter(Boolean);
-    const passengerOk = data.passengers.every((x) => x.jamaah_id || (x.full_name && x.gender && x.birth_date));
-    const canNext = [!!dep && dep.remaining >= pax, passengerOk && new Set(usedIds).size === usedIds.length, true, data.agree][step];
+    const minMonths = config.passport_min_months ?? 8;
+    const passengerErrors = data.passengers.map((x) => passengerProblems(x, jamaah.find((j) => String(j.id) === String(x.jamaah_id)), { departureDate: dep?.departure_date, minMonths }));
+    const passengerOk = passengerErrors.every((e) => Object.keys(e).length === 0);
+    const duplicate = new Set(usedIds).size !== usedIds.length;
+    const canNext = [!!dep && dep.remaining >= pax, !duplicate, true, data.agree][step];
+
+    // Langkah Data Jamaah: jangan lanjut bila masih ada isian yang salah — tampilkan semua peringatan & gulir ke yang pertama
+    const next = () => {
+        if (step === 1 && !passengerOk) {
+            setShowAll(true);
+            window.setTimeout(() => document.querySelector('[data-error]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            return;
+        }
+        setStep(step + 1);
+    };
 
     const submit = () => post(route('checkout.package.store'));
 
@@ -137,11 +151,16 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
 
                         {step === 1 && (
                             <div className="space-y-4">
-                                <p className="note rounded-xl bg-sand-100 p-3 text-slate-600">Isi data sesuai identitas. Paspor dapat dilengkapi kemudian melalui menu Dokumen, namun wajib berlaku ≥ 6 bulan dari tanggal keberangkatan.</p>
+                                <p className="note rounded-xl bg-sand-100 p-3 text-slate-600">Isi data sesuai identitas. Paspor dapat dilengkapi kemudian melalui menu Dokumen, namun wajib masih berlaku minimal {minMonths} bulan dari tanggal keberangkatan{dep ? ` (${date(dep.departure_date)})` : ''}.</p>
                                 {data.passengers.map((ps, i) => (
                                     <PassengerFields key={i} index={i} value={ps} saved={jamaah.filter((j) => !usedIds.includes(String(j.id)) || String(ps.jamaah_id) === String(j.id))}
-                                        errors={errors} onChange={(v) => setData('passengers', data.passengers.map((x, j) => (j === i ? v : x)))} />
+                                        errors={errors} departureDate={dep?.departure_date} minMonths={minMonths} showAll={showAll}
+                                        onChange={(v) => setData('passengers', data.passengers.map((x, j) => (j === i ? v : x)))} />
                                 ))}
+                                {showAll && !passengerOk && (
+                                    <p className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle className="h-4 w-4 shrink-0" />Masih ada data yang perlu diperbaiki (ditandai merah) sebelum lanjut.</p>
+                                )}
+                                {duplicate && <p className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle className="h-4 w-4 shrink-0" />Satu jamaah tersimpan dipilih lebih dari sekali.</p>}
                             </div>
                         )}
 
@@ -177,7 +196,7 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                         <div className="flex justify-between gap-3">
                             <button type="button" onClick={() => setStep(step - 1)} disabled={step === 0} className="btn-outline"><ArrowLeft className="h-4 w-4" />Kembali</button>
                             {step < 3 ? (
-                                <button type="button" onClick={() => setStep(step + 1)} disabled={!canNext} className="btn-primary">Lanjut<ArrowRight className="h-4 w-4" /></button>
+                                <button type="button" onClick={next} disabled={!canNext} className="btn-primary">Lanjut<ArrowRight className="h-4 w-4" /></button>
                             ) : (
                                 <button type="button" onClick={submit} disabled={!canNext || processing} className="btn-gold px-6">{processing ? 'Memproses…' : 'Buat Pesanan'}</button>
                             )}

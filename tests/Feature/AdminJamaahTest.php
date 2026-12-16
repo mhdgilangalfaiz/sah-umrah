@@ -24,7 +24,7 @@ class AdminJamaahTest extends TestCase
         $res = $this->actingAs($admin)->get(route('admin.jamaah.index'))->assertOk()
             ->assertInertia(fn ($p) => $p->component('Admin/Jamaah')
                 ->has('accounts.data', 2) // satu baris per akun perwakilan
-                ->where('summary.accounts', 2)->where('summary.total', 3)->where('summary.segera', 1));
+                ->where('summary.accounts', 2)->where('summary.total', 3)->where('summary.segera', 1)->where('passportMonths', 8));
         $this->assertStringNotContainsString('1271010101900001', $res->getContent()); // NIK tidak pernah dikirim
         $this->assertStringNotContainsString('A1234567', $res->getContent());         // paspor tersamar
 

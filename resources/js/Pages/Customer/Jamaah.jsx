@@ -6,23 +6,50 @@ import Modal from '@/Components/Modal';
 import { Card, Empty, Input, PageHeader, Select } from '@/Components/ui';
 import { date } from '@/lib/format';
 
+const todayIso = () => new Date().toLocaleDateString('en-CA');
+
+/** Periksa isian di browser (sama dengan aturan server) agar kesalahan langsung tampil saat pindah kolom */
+const problemsOf = (d) => {
+    const e = {};
+    if (!d.full_name.trim()) e.full_name = 'Nama lengkap wajib diisi.';
+    if (!d.gender) e.gender = 'Pilih jenis kelamin.';
+    if (!d.birth_date) e.birth_date = 'Tanggal lahir wajib diisi.';
+    else if (d.birth_date >= todayIso()) e.birth_date = 'Tanggal lahir harus sebelum hari ini.';
+    if (d.nik && d.nik.length !== 16) e.nik = `NIK harus 16 digit (baru ${d.nik.length} digit).`;
+    if (d.passport_number && !/^[A-Z0-9]{6,9}$/.test(d.passport_number)) e.passport_number = 'Nomor paspor terdiri dari 6–9 huruf/angka tanpa spasi (contoh: C1234567).';
+    if (d.passport_issued_at && d.passport_issued_at > todayIso()) e.passport_issued_at = 'Tanggal pembuatan paspor tidak boleh di masa depan.';
+    if (d.passport_expiry && d.passport_issued_at && d.passport_expiry <= d.passport_issued_at) e.passport_expiry = 'Masa berlaku harus setelah tanggal pembuatan paspor.';
+    else if (d.passport_expiry && d.passport_expiry <= todayIso()) e.passport_expiry = 'Paspor ini sudah habis masa berlakunya.';
+    return e;
+};
+
 const blank = { full_name: '', relation: 'lainnya', gender: '', birth_place: '', birth_date: '', nik: '', phone: '', passport_number: '', passport_place: '', passport_issued_at: '', passport_expiry: '', mahram_id: '', mahram_relation: '' };
 
 export default function Jamaah({ jamaah, relations }) {
     const [edit, setEdit] = useState(null);
     const form = useForm(blank);
+    const [touched, setTouched] = useState({});
+    const problems = problemsOf(form.data);
 
     const open = (j) => {
         setEdit(j ?? {});
         form.clearErrors();
+        setTouched({});
         form.setData(j ? { ...blank, ...Object.fromEntries(Object.entries(j).map(([k, v]) => [k, v ?? ''])), nik: '', passport_number: '' } : blank);
     };
     const submit = (e) => {
         e.preventDefault();
+        if (Object.keys(problems).length) { setTouched(Object.fromEntries(Object.keys(blank).map((k) => [k, true]))); return; }
         const opts = { preserveScroll: true, onSuccess: () => setEdit(null) };
         edit.id ? form.put(route('customer.jamaah.update', edit.id), opts) : form.post(route('customer.jamaah.store'), opts);
     };
-    const f = (k) => ({ value: form.data[k], onChange: (e) => form.setData(k, e.target.value), error: form.errors[k] });
+    const clean = { nik: (v) => v.replace(/\D/g, ''), passport_number: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '') };
+    const f = (k) => ({
+        value: form.data[k],
+        onChange: (e) => form.setData(k, clean[k] ? clean[k](e.target.value) : e.target.value),
+        onBlur: () => setTouched((t) => (t[k] ? t : { ...t, [k]: true })),
+        error: (touched[k] && problems[k]) || form.errors[k],
+    });
 
     return (
         <CustomerLayout title="Data Jamaah">
@@ -62,10 +89,10 @@ export default function Jamaah({ jamaah, relations }) {
                         <Input label="Tanggal lahir" type="date" max={new Date().toLocaleDateString('en-CA')} {...f('birth_date')} required />
                         <Input label="NIK" inputMode="numeric" maxLength={16} placeholder={edit?.has_nik ? '•••• tersimpan (kosongkan bila tidak diubah)' : ''} {...f('nik')} />
                         <Input label="No. HP" {...f('phone')} />
-                        <Input label="Nomor paspor" placeholder={edit?.masked_passport ? `${edit.masked_passport} (kosongkan bila tidak diubah)` : ''} {...f('passport_number')} />
+                        <Input label="Nomor paspor" maxLength={9} placeholder={edit?.masked_passport ? `${edit.masked_passport} (kosongkan bila tidak diubah)` : ''} {...f('passport_number')} />
                         <Input label="Tempat terbit paspor" {...f('passport_place')} />
-                        <Input label="Tanggal terbit paspor" type="date" max={new Date().toLocaleDateString('en-CA')} {...f('passport_issued_at')} />
-                        <Input label="Berlaku hingga" type="date" min={new Date().toLocaleDateString('en-CA')} {...f('passport_expiry')} />
+                        <Input label="Tanggal pembuatan paspor" type="date" max={new Date().toLocaleDateString('en-CA')} {...f('passport_issued_at')} />
+                        <Input label="Masa berlaku paspor (s.d.)" type="date" min={new Date().toLocaleDateString('en-CA')} {...f('passport_expiry')} />
                         <Select label="Mahram" options={Object.fromEntries(jamaah.filter((x) => x.id !== edit?.id).map((x) => [x.id, x.full_name]))} placeholder="(Tidak ada)" {...f('mahram_id')} />
                         <Input label="Hubungan mahram" placeholder="suami / ayah / kakak" {...f('mahram_relation')} />
                     </div>

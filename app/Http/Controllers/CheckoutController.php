@@ -28,6 +28,7 @@ class CheckoutController extends Controller
         return $request->user()->jamaah()->orderBy('full_name')->get()->map(fn ($j) => [
             'id' => $j->id, 'full_name' => $j->full_name, 'gender' => $j->gender, 'relation' => $j->relation,
             'birth_date' => $j->birth_date?->format('Y-m-d'), 'passport_expiry' => $j->passport_expiry?->format('Y-m-d'),
+            'passport_issued_at' => $j->passport_issued_at?->format('Y-m-d'),
             'masked_passport' => $j->masked_passport, 'has_passport' => (bool) $j->passport_number, 'has_nik' => (bool) $j->nik,
             'mahram_name' => $j->mahram?->full_name, 'mahram_relation' => $j->mahram_relation,
         ]);
@@ -42,14 +43,21 @@ class CheckoutController extends Controller
             if (! empty($p['jamaah_id'])) {
                 $j = Jamaah::where('user_id', $request->user()->id)->findOrFail($p['jamaah_id']);
             }
+            // Paspor baru yang diisi di form (mis. paspor tersimpan sudah diperpanjang) menggantikan data tersimpan
+            $newPassport = ! empty($p['passport_number']) || ! empty($p['passport_expiry']);
             $passport = $p['passport_number'] ?? $j?->passport_number;
             $expiry = $p['passport_expiry'] ?? $j?->passport_expiry?->format('Y-m-d');
+            $issued = $p['passport_issued_at'] ?? ($newPassport ? null : $j?->passport_issued_at?->format('Y-m-d'));
 
             if ($passportRequired && (! $passport || ! $expiry)) {
                 throw ValidationException::withMessages(["passengers.$i.passport_number" => 'Nomor & masa berlaku paspor wajib diisi sesuai paspor.']);
             }
-            if ($expiry && $travelDate && \Carbon\Carbon::parse($expiry)->lt(\Carbon\Carbon::parse($travelDate)->addMonths(6))) {
-                throw ValidationException::withMessages(["passengers.$i.passport_expiry" => 'Paspor harus berlaku minimal 6 bulan dari tanggal keberangkatan.']);
+            if ($issued && $expiry && Carbon::parse($expiry)->lte(Carbon::parse($issued))) {
+                throw ValidationException::withMessages(["passengers.$i.passport_expiry" => 'Masa berlaku paspor harus setelah tanggal pembuatan paspor.']);
+            }
+            $months = Jamaah::PASSPORT_MIN_MONTHS;
+            if ($expiry && $travelDate && Carbon::parse($expiry)->lt(Carbon::parse($travelDate)->addMonths($months))) {
+                throw ValidationException::withMessages(["passengers.$i.passport_expiry" => "Paspor harus masih berlaku minimal $months bulan dari tanggal keberangkatan (sampai ".Carbon::parse($travelDate)->addMonths($months)->translatedFormat('d F Y').' atau lebih).']);
             }
 
             $row = [
@@ -60,6 +68,7 @@ class CheckoutController extends Controller
                 'birth_date' => $p['birth_date'] ?? $j?->birth_date?->format('Y-m-d'),
                 'nik' => $p['nik'] ?? $j?->nik,
                 'passport_number' => $passport ? strtoupper($passport) : null,
+                'passport_issued_at' => $issued,
                 'passport_expiry' => $expiry,
                 'nationality' => $p['nationality'] ?? 'Indonesia',
                 'mahram_name' => $p['mahram_name'] ?? $j?->mahram?->full_name,
@@ -68,15 +77,18 @@ class CheckoutController extends Controller
 
             // Setiap orang yang dipesankan selalu tercatat di Data Jamaah pemilik akun (dipantau admin).
             // Orang yang sama (nama + tanggal lahir) dipakai ulang agar tidak dobel; paspor yang baru diisi ikut dilengkapi.
+            if ($j && $newPassport) {
+                $j->fill(array_filter(['passport_number' => $row['passport_number'], 'passport_issued_at' => $issued, 'passport_expiry' => $expiry]))->save();
+            }
             if (! $j) {
                 $j = $request->user()->jamaah()->whereRaw('LOWER(full_name) = ?', [mb_strtolower(trim($row['full_name']))])
                     ->whereDate('birth_date', $row['birth_date'])->first();
                 if ($j) {
-                    $j->fill(array_filter(['passport_number' => $row['passport_number'], 'passport_expiry' => $row['passport_expiry'], 'nik' => $row['nik']]))->save();
+                    $j->fill(array_filter(['passport_number' => $row['passport_number'], 'passport_issued_at' => $issued, 'passport_expiry' => $row['passport_expiry'], 'nik' => $row['nik']]))->save();
                 } else {
                     $j = $request->user()->jamaah()->create([
                         'full_name' => trim($row['full_name']), 'gender' => $row['gender'], 'birth_date' => $row['birth_date'],
-                        'nik' => $row['nik'], 'passport_number' => $row['passport_number'], 'passport_expiry' => $row['passport_expiry'],
+                        'nik' => $row['nik'], 'passport_number' => $row['passport_number'], 'passport_issued_at' => $issued, 'passport_expiry' => $row['passport_expiry'],
                         'relation' => $p['relation'] ?? 'lainnya', 'mahram_relation' => $row['mahram_relation'],
                     ]);
                 }
@@ -99,6 +111,7 @@ class CheckoutController extends Controller
             'passengers.*.birth_date' => 'required_without:passengers.*.jamaah_id|nullable|date|before:today',
             'passengers.*.nik' => 'nullable|digits:16',
             'passengers.*.passport_number' => 'nullable|string|max:20|regex:/^[A-Za-z0-9]+$/',
+            'passengers.*.passport_issued_at' => 'nullable|date|before_or_equal:today',
             'passengers.*.passport_expiry' => 'nullable|date|after:today',
             'passengers.*.mahram_name' => 'nullable|string|max:120',
             'passengers.*.mahram_relation' => 'nullable|string|max:30',
@@ -128,6 +141,7 @@ class CheckoutController extends Controller
             'jamaah' => $this->savedJamaah($request),
             'config' => [
                 'deposit_per_pax' => config('payment.deposit_per_pax'),
+                'passport_min_months' => Jamaah::PASSPORT_MIN_MONTHS,
                 'min_installment' => config('payment.min_installment_amount'),
                 'settlement_days' => config('payment.settlement_days_before_departure'),
                 'hold_hours' => config('payment.seat_hold_hours'),
@@ -146,7 +160,13 @@ class CheckoutController extends Controller
             'scheme' => 'required|in:lunas,cicilan',
             'notes' => 'nullable|string|max:1000',
             'agree' => 'accepted',
-        ] + $this->passengerRules(false), ['agree.accepted' => 'Anda harus menyetujui syarat & ketentuan serta kebijakan refund.']);
+        ] + $this->passengerRules(false), [
+            'agree.accepted' => 'Anda harus menyetujui syarat & ketentuan serta kebijakan refund.',
+            'passengers.*.nik.digits' => 'NIK harus 16 digit angka.',
+            'passengers.*.passport_issued_at.before_or_equal' => 'Tanggal pembuatan paspor tidak boleh di masa depan.',
+            'passengers.*.passport_expiry.after' => 'Paspor sudah habis masa berlakunya.',
+            'passengers.*.passport_number.regex' => 'Nomor paspor hanya boleh huruf dan angka tanpa spasi.',
+        ]);
 
         if (! empty($data['departure_date'])) {
             $package = Package::findOrFail($data['package_id']);

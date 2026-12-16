@@ -7,12 +7,12 @@ import UserAvatar from '@/Components/portal/UserAvatar';
 import { Empty, PageHeader, Pagination } from '@/Components/ui';
 
 /** Data jamaah per akun perwakilan. Satu baris = satu akun; tombol Detail → halaman akun berisi semua jamaahnya. */
-export default function Jamaah({ accounts, summary, filters }) {
+export default function Jamaah({ accounts, summary, filters, passportMonths = 8 }) {
     const filtered = !!(filters.gender || filters.paspor);
     const tiles = [
         ['Akun perwakilan', summary.accounts, 'Akun yang memesan', 'jamaah-akun', 'green', null],
         ['Total jamaah', summary.total, 'Semua orang terdaftar', 'jamaah-total', 'blue', null],
-        ['Paspor < 6 bulan', summary.segera, 'Perlu diperpanjang', 'jamaah-segera', 'gold', 'segera'],
+        [`Paspor < ${passportMonths} bulan`, summary.segera, 'Perlu diperpanjang', 'jamaah-segera', 'gold', 'segera'],
         ['Paspor habis / kosong', summary.habis + summary.kosong, `${summary.habis} kedaluwarsa · ${summary.kosong} kosong`, 'jamaah-habis', 'red', 'habis'],
     ];
 
@@ -30,7 +30,7 @@ export default function Jamaah({ accounts, summary, filters }) {
             <FilterBar routeName="admin.jamaah.index" filters={filters} fields={[
                 { name: 'q', type: 'search', label: 'Nama / email / kode akun, atau nama jamaah' },
                 { name: 'gender', type: 'select', label: 'Semua jenis kelamin', options: { L: 'Laki-laki', P: 'Perempuan' } },
-                { name: 'paspor', type: 'select', label: 'Semua status paspor', options: { aman: 'Berlaku', segera: 'Kurang dari 6 bulan', habis: 'Kedaluwarsa', kosong: 'Belum diisi' } },
+                { name: 'paspor', type: 'select', label: 'Semua status paspor', options: { aman: 'Berlaku', segera: `Kurang dari ${passportMonths} bulan`, habis: 'Kedaluwarsa', kosong: 'Belum diisi' } },
                 { name: 'dokumen', type: 'select', label: 'Semua dokumen', options: { menunggu: `Dokumen menunggu verifikasi (${summary.dokumen ?? 0})` } },
             ]} />
             {filters.dokumen === 'menunggu' && (

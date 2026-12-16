@@ -60,8 +60,20 @@ class LandingContentTest extends TestCase
             ->where('rating.average', 4.5));
     }
 
-    public function test_visitor_can_submit_review_pending_approval(): void
+    public function test_guest_must_login_before_writing_review(): void
     {
+        $this->get(route('testimonials.create'))->assertRedirect(route('login'));
+        $this->post(route('testimonials.store'), ['name' => 'Tamu', 'rating' => 5, 'content' => 'Ulasan tanpa login tidak boleh tersimpan.'])
+            ->assertRedirect(route('login'));
+        $this->assertSame(0, \App\Models\Testimonial::count());
+
+        // setelah login, tombol "Tulis Ulasan" membawa jamaah kembali ke form ulasan di beranda
+        $this->actingAs(User::factory()->create())->get(route('testimonials.create'))->assertRedirect('/?ulasan=tulis#testimoni');
+    }
+
+    public function test_customer_can_submit_review_pending_approval(): void
+    {
+        $this->actingAs(User::factory()->create());
         $this->post(route('testimonials.store'), [
             'name' => 'Ahmad', 'city' => 'Medan', 'rating' => 5, 'departure_month' => '2025-10',
             'package_name' => 'Umrah Reguler', 'content' => 'Pembimbing sabar dan hotel dekat Masjidil Haram.',

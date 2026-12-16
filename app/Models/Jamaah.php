@@ -13,6 +13,9 @@ class Jamaah extends Model
         'orang_tua' => 'Orang Tua', 'saudara' => 'Saudara', 'lainnya' => 'Lainnya',
     ];
 
+    /** Paspor umrah wajib masih berlaku minimal sekian bulan dari tanggal keberangkatan. */
+    public const PASSPORT_MIN_MONTHS = 8;
+
     protected $fillable = [
         'user_id', 'full_name', 'relation', 'nik', 'passport_number', 'passport_place', 'passport_issued_at',
         'passport_expiry', 'birth_place', 'birth_date', 'gender', 'phone', 'mahram_id', 'mahram_relation',

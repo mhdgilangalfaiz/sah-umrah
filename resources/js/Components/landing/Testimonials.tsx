@@ -1,11 +1,12 @@
-import { CalendarDays, MapPin, PenLine, Quote, Star } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { CalendarDays, LogIn, MapPin, PenLine, Quote, Star } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cn, formatMonth, initials } from './lib';
 import { Reveal } from './motion';
 import ReviewDialog from './ReviewDialog';
 import { IslamicStar, SectionHeading } from './shared';
-import type { Heading, RatingSummary, Testimonial } from './types';
+import type { Heading, RatingSummary, SharedProps, Testimonial } from './types';
 
 interface TestimonialsProps {
     heading: Heading;
@@ -15,8 +16,22 @@ interface TestimonialsProps {
 }
 
 export default function Testimonials({ heading, testimonials, rating, packageOptions }: TestimonialsProps) {
+    const { auth } = usePage<SharedProps>().props;
     const [writing, setWriting] = useState(false);
     const reduce = useReducedMotion();
+    // Ulasan hanya dari jamaah yang login; admin tidak menulis ulasan
+    const canWrite = !!auth.user && !auth.user.is_admin;
+
+    // Kembali dari login lewat "Tulis Ulasan" (/?ulasan=tulis) → langsung buka form ulasan
+    useEffect(() => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('ulasan') !== 'tulis') return;
+        if (canWrite) setWriting(true);
+        url.searchParams.delete('ulasan');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }, [canWrite]);
+
+    const btn = 'group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary-700 to-primary-900 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-primary-700/25 transition hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2';
 
     // Satu putaran minimal 6 kartu agar lintasan selalu penuh, lalu digandakan untuk geser -50% tanpa putus
     const loop: Testimonial[] = [];
@@ -34,10 +49,18 @@ export default function Testimonials({ heading, testimonials, rating, packageOpt
                         <Stars value={rating.average} size="h-5 w-5" center />
                         <p className="mt-1 text-sm text-neutral-600">dari {rating.count} ulasan jamaah</p>
                     </div>
-                    <button type="button" onClick={() => setWriting(true)}
-                        className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary-700 to-primary-900 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-primary-700/25 transition hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
-                        <PenLine className="h-4 w-4" aria-hidden="true" /> Tulis Ulasan
-                    </button>
+                    {canWrite ? (
+                        <button type="button" onClick={() => setWriting(true)} className={btn}>
+                            <PenLine className="h-4 w-4" aria-hidden="true" /> Tulis Ulasan
+                        </button>
+                    ) : !auth.user && (
+                        <div className="flex flex-col items-center gap-1 sm:items-end">
+                            <Link href={route('testimonials.create')} className={btn}>
+                                <LogIn className="h-4 w-4" aria-hidden="true" /> Masuk untuk Ulas
+                            </Link>
+                            <span className="text-[10px] text-neutral-600 sm:text-xs">Ulasan khusus jamaah terdaftar</span>
+                        </div>
+                    )}
                 </Reveal>
             </div>
 
@@ -61,7 +84,7 @@ export default function Testimonials({ heading, testimonials, rating, packageOpt
                 </div>
             )}
 
-            <ReviewDialog open={writing} onOpenChange={setWriting} packageOptions={packageOptions} />
+            {canWrite && <ReviewDialog open={writing} onOpenChange={setWriting} packageOptions={packageOptions} />}
         </section>
     );
 }

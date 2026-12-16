@@ -69,7 +69,7 @@ export default function Show({ booking: b, customer, passengers, payments, outst
                                 <tr key={p.id}>
                                     <td><p className="font-medium text-slate-900">{p.full_name}</p><p className="text-xs text-slate-500">{categories[p.category] ?? p.category}</p></td>
                                     <td><p>{p.gender ?? '-'}</p><p className="text-xs text-slate-500">{p.birth_date ?? '-'}</p></td>
-                                    <td><p className="font-mono">{p.passport_number ?? '-'}</p>{p.passport_expiry && <p className="text-xs text-slate-500">Exp {p.passport_expiry}</p>}</td>
+                                    <td><p className="font-mono">{p.passport_number ?? '-'}</p>{p.passport_issued_at && <p className="text-xs text-slate-500">Dibuat {p.passport_issued_at}</p>}{p.passport_expiry && <p className="text-xs text-slate-500">Exp {p.passport_expiry}</p>}</td>
                                     <td className="font-mono text-xs">{p.nik ?? '-'}</td>
                                     <td>{p.mahram_name ? <><p>{p.mahram_name}</p><p className="text-xs text-slate-500">{p.mahram_relation}</p></> : '-'}</td>
                                     <td className="text-right">{rupiah(p.price)}</td>

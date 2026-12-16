@@ -31,7 +31,11 @@ Route::get('/blog', [PublicController::class, 'blog'])->name('blog.index');
 Route::get('/blog/{post:slug}', [PublicController::class, 'post'])->name('blog.show');
 Route::get('/kontak', [PublicController::class, 'contact'])->name('pages.contact');
 Route::get('/halaman/{slug}', [PublicController::class, 'page'])->name('pages.show');
-Route::post('/ulasan', [TestimonialController::class, 'store'])->middleware('throttle:3,10')->name('testimonials.store');
+// Ulasan hanya dari jamaah yang login. Tamu yang menekan "Tulis Ulasan" diarahkan login lalu kembali ke form ulasan.
+Route::middleware(['auth', 'verified', 'customer'])->group(function () {
+    Route::get('/ulasan/tulis', fn () => redirect('/?ulasan=tulis#testimoni'))->name('testimonials.create');
+    Route::post('/ulasan', [TestimonialController::class, 'store'])->middleware('throttle:3,10')->name('testimonials.store');
+});
 
 // Pusat bantuan (chatbox) — tamu dapat bertanya ke asisten otomatis; hubungi admin wajib login
 Route::prefix('bantuan/chat')->middleware('throttle:40,1')->group(function () {

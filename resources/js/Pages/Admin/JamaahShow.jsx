@@ -8,14 +8,14 @@ import { date, rupiah } from '@/lib/format';
 
 const PASSPORT = {
     aman: ['Berlaku', 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'],
-    segera: ['< 6 bulan', 'bg-amber-50 text-amber-800 ring-amber-600/20'],
+    segera: ['< 8 bulan', 'bg-amber-50 text-amber-800 ring-amber-600/20'],
     habis: ['Kedaluwarsa', 'bg-red-50 text-red-700 ring-red-600/20'],
     kosong: ['Belum diisi', 'bg-slate-100 text-slate-500 ring-slate-300'],
 };
 const panel = 'rounded-3xl border border-white bg-white/90 shadow-[0_10px_30px_-16px_rgba(11,77,42,0.3),inset_0_1px_0_#fff]';
 
 /** Detail akun perwakilan: profil, semua jamaah yang ia daftarkan, dan riwayat pesanannya. */
-export default function JamaahShow({ account, jamaah, bookings, flightOrders, accountDocuments = [] }) {
+export default function JamaahShow({ account, jamaah, bookings, flightOrders, accountDocuments = [], passportMonths = 8 }) {
     const orders = [...bookings, ...flightOrders];
 
     return (
@@ -63,7 +63,7 @@ export default function JamaahShow({ account, jamaah, bookings, flightOrders, ac
             <h3 className="mb-3 mt-6 flex items-center gap-2 font-jakarta text-lg font-extrabold"><Users className="h-5 w-5 text-primary-700" />Jamaah yang didaftarkan ({jamaah.length})</h3>
             {jamaah.length === 0 ? <p className={cx(panel, 'p-6 text-sm text-slate-500')}>Akun ini belum mendaftarkan jamaah.</p> : (
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-                    {jamaah.map((j) => <JamaahCard key={j.id} j={j} />)}
+                    {jamaah.map((j) => <JamaahCard key={j.id} j={j} months={passportMonths} />)}
                 </div>
             )}
 
@@ -100,8 +100,8 @@ function Stat({ icon: Icon, value, label }) {
     );
 }
 
-function JamaahCard({ j }) {
-    const [label, cls] = PASSPORT[j.passport_status];
+function JamaahCard({ j, months }) {
+    const [label, cls] = j.passport_status === 'segera' ? [`< ${months} bulan`, PASSPORT.segera[1]] : PASSPORT[j.passport_status];
     const verified = j.documents.filter((d) => d.status === 'diverifikasi').length;
 
     return (

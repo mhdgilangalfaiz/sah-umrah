@@ -186,8 +186,8 @@ class FlightGroupOrderTest extends TestCase
         $this->assertSame('A1234567', $rows[0]->passport_number);
         $this->assertSame('1985-03-12', $rows[0]->birth_date->toDateString());
         $this->assertSame('1271000000000001', $rows[0]->nik);
-        // paspor Siti habis < 6 bulan setelah berangkat → catatan
-        $this->assertTrue(collect($order->fresh()->manifest_warnings)->contains(fn ($w) => str_contains($w, '6 bulan') && str_contains($w, 'SITI')));
+        // paspor Siti habis < 8 bulan setelah berangkat → catatan
+        $this->assertTrue(collect($order->fresh()->manifest_warnings)->contains(fn ($w) => str_contains($w, '8 bulan') && str_contains($w, 'SITI')));
     }
 
     /** Isi template resmi dengan $n penumpang */

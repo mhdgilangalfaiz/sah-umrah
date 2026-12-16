@@ -12,11 +12,11 @@ use Inertia\Inertia;
 /**
  * Data jamaah dikelompokkan per akun perwakilan (pemilik akun yang memesan).
  * Satu baris = satu akun; dibuka → daftar orang yang ia daftarkan.
- * Hanya lihat: NIK tidak ditampilkan, nomor paspor tersamar. Paspor wajib berlaku ≥ 6 bulan → ditandai.
+ * Hanya lihat: NIK tidak ditampilkan, nomor paspor tersamar. Paspor wajib berlaku ≥ 8 bulan (Jamaah::PASSPORT_MIN_MONTHS) → ditandai.
  */
 class JamaahController extends Controller
 {
-    public const PASSPORT_MIN_MONTHS = 6;
+    public const PASSPORT_MIN_MONTHS = Jamaah::PASSPORT_MIN_MONTHS;
 
     public function index(Request $request)
     {
@@ -61,6 +61,7 @@ class JamaahController extends Controller
             ]);
 
         return Inertia::render('Admin/Jamaah', [
+            'passportMonths' => self::PASSPORT_MIN_MONTHS,
             'accounts' => $accounts,
             'summary' => [
                 'accounts' => User::customers()->whereHas('jamaah')->count(),
@@ -97,6 +98,7 @@ class JamaahController extends Controller
         ];
 
         return Inertia::render('Admin/JamaahShow', [
+            'passportMonths' => self::PASSPORT_MIN_MONTHS,
             // dokumen akun yang tidak dikaitkan ke jamaah tertentu
             'accountDocuments' => $user->documents()->whereNull('jamaah_id')->whereIn('type', \App\Models\Document::JAMAAH_TYPES)->latest()->get()->map($docRow)->values(),
             'account' => [

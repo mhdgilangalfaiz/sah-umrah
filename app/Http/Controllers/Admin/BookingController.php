@@ -53,7 +53,7 @@ class BookingController extends Controller
                 'category' => $p->category ?: 'dewasa', 'price' => (int) ($p->price ?? $booking->unit_price),
                 'age' => $p->birth_date?->age,
                 'birth_date' => $p->birth_date?->format('d/m/Y'), 'passport_number' => $p->passport_number,
-                'passport_expiry' => $p->passport_expiry?->format('d/m/Y'), 'nik' => $p->nik,
+                'passport_expiry' => $p->passport_expiry?->format('d/m/Y'), 'passport_issued_at' => $p->passport_issued_at?->format('d/m/Y'), 'nik' => $p->nik,
             ]),
             'payments' => $booking->payments()->get(),
             'outstanding' => $booking->outstandingAmount(),

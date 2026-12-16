@@ -3,6 +3,7 @@
 namespace App\Services\Flights;
 
 use App\Models\FlightOrder;
+use App\Models\Jamaah;
 use App\Models\User;
 use App\Services\FileStorage;
 use App\Support\AdminNotifier;
@@ -55,7 +56,7 @@ class FlightManifest
         $sheet->setCellValue('A1', 'MANIFEST PENUMPANG — '.$order->code);
         $sheet->setCellValue('A2', trim(($f['airline'] ?? '').' '.($f['flight_number'] ?? '').' · '.($f['route'] ?? '').' · '.($f['depart'] ?? '')).' · '.$order->pax_count.' seat'
             .($order->bill_company ? ' · '.$order->bill_company : ''));
-        $sheet->setCellValue('A3', 'Isi data sesuai paspor (huruf kapital). Format tanggal DD/MM/YYYY. Masa berlaku paspor minimal 6 bulan dari tanggal keberangkatan.');
+        $sheet->setCellValue('A3', 'Isi data sesuai paspor (huruf kapital). Format tanggal DD/MM/YYYY. Masa berlaku paspor minimal '.Jamaah::PASSPORT_MIN_MONTHS.' bulan dari tanggal keberangkatan.');
         $sheet->setCellValue('A4', 'Sapaan & Jenis Kelamin: klik sel lalu pilih dari daftar — Sapaan: '.implode(' / ', self::SALUTATIONS).' (Anak = 2–11 tahun, Bayi = di bawah 2 tahun).');
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         $sheet->getStyle('A3:A4')->getFont()->setItalic(true)->getColor()->setRGB('92400E');
@@ -264,7 +265,7 @@ class FlightManifest
         if ($n !== $order->pax_count) {
             $w[] = "Jumlah penumpang di manifest {$n} orang, sedangkan seat yang dibeli {$order->pax_count} seat.";
         }
-        $limit = $order->flight?->depart_at?->copy()->addMonths(6);
+        $limit = $order->flight?->depart_at?->copy()->addMonths(Jamaah::PASSPORT_MIN_MONTHS);
         $missing = ['passport_number' => [], 'passport_expiry' => [], 'birth_date' => [], 'expiring' => []];
         foreach ($rows as $i => $r) {
             $label = ($i + 1).'. '.$r['full_name'];
@@ -277,7 +278,7 @@ class FlightManifest
         if ($missing['passport_number']) $w[] = 'Nomor paspor kosong: '.$names($missing['passport_number']).'.';
         if ($missing['passport_expiry']) $w[] = 'Masa berlaku paspor kosong/tidak terbaca: '.$names($missing['passport_expiry']).'.';
         if ($missing['birth_date']) $w[] = 'Tanggal lahir kosong/tidak terbaca: '.$names($missing['birth_date']).'.';
-        if ($missing['expiring']) $w[] = 'Paspor berlaku kurang dari 6 bulan dari keberangkatan: '.$names($missing['expiring']).'.';
+        if ($missing['expiring']) $w[] = 'Paspor berlaku kurang dari '.Jamaah::PASSPORT_MIN_MONTHS.' bulan dari keberangkatan: '.$names($missing['expiring']).'.';
 
         return $w;
     }

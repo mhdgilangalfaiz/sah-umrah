@@ -6,7 +6,7 @@ use App\Models\Testimonial;
 use App\Support\AdminNotifier;
 use Illuminate\Http\Request;
 
-/** Ulasan jamaah dari tombol "Tulis Ulasan" di landing page. Tampil setelah disetujui admin. */
+/** Ulasan jamaah (wajib login) dari tombol "Tulis Ulasan" di landing page. Tampil setelah disetujui admin. */
 class TestimonialController extends Controller
 {
     public function store(Request $request)
