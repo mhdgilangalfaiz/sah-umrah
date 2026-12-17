@@ -52,7 +52,8 @@ export default function PortalLayout({ title, children }: { title?: string; chil
 
                 <div className="min-w-0 flex-1">
                     <Topbar />
-                    <main className="mt-6 pb-24 lg:pb-0">{children}</main>
+                    {/* HP: ruang bawah cukup agar isi paling bawah bisa digulir melewati menu bawah & tombol chatbot */}
+                    <main className="mt-6 pb-44 lg:pb-0">{children}</main>
                 </div>
             </div>
 

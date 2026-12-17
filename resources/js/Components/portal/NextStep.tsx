@@ -73,7 +73,7 @@ export default function NextStep({ stats, trip, events }: { stats: DashboardStat
                             <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11', t.icon)}><Icon className="h-5 w-5" aria-hidden="true" /></span>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate font-jakarta text-sm font-extrabold text-neutral-900 sm:text-base">{s.title}</p>
-                                <p className="line-clamp-2 text-xs leading-snug text-neutral-600 sm:text-sm">{s.detail}</p>
+                                <p className="line-clamp-3 text-xs leading-snug text-neutral-600 sm:text-sm">{s.detail}</p>
                             </div>
                             <Link href={s.href}
                                 className={cn('group inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r px-3.5 py-2 text-xs font-bold text-white shadow-md transition hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 sm:px-5 sm:text-sm', t.btn)}>

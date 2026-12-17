@@ -1,7 +1,7 @@
 import { Bot, X } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import ChatWidget from '@/Components/ChatWidget';
 
 /*
@@ -14,7 +14,7 @@ let chatOpen = false;
 
 /**
  * Kanan bawah: pill "Chat Bot" yang membuka chatbot internal.
- * Bisa digeser (mouse/sentuh) ke mana saja di layar agar tidak menutupi isi halaman.
+ * Bisa digeser (mouse/sentuh) ke mana saja di layar agar tidak menutupi isi halaman; selama digeser layar dikunci.
  * Setiap pindah halaman kembali ke posisi awal di kanan bawah.
  */
 export default function FloatingActions({ chat }: { chat: boolean }) {
@@ -29,44 +29,85 @@ export default function FloatingActions({ chat }: { chat: boolean }) {
 
     useEffect(() => { entered = true; }, []);
 
-    // geser: klik setelah menggeser tidak dianggap membuka chat
     const box = useRef<HTMLDivElement>(null);
     const x = useMotionValue(0);
     const y = useMotionValue(0);
 
-    // pindah halaman → kembali ke kanan bawah
-    useEffect(() => router.on('navigate', () => {
-        if (reduce) { x.set(0); y.set(0); return; }
-        animate(x, 0, { duration: 0.3 });
-        animate(y, 0, { duration: 0.3 });
-    }), [x, y, reduce]);
-    const moved = useRef(false);
+    // pindah halaman (URL berubah) → kembali ke kanan bawah; muat ulang data di halaman yang sama tidak mereset posisi
+    useEffect(() => {
+        let path = window.location.pathname;
+        return router.on('navigate', () => {
+            if (window.location.pathname === path) return;
+            path = window.location.pathname;
+            if (reduce) { x.set(0); y.set(0); return; }
+            animate(x, 0, { duration: 0.3 });
+            animate(y, 0, { duration: 0.3 });
+        });
+    }, [x, y, reduce]);
+    const moved = useRef(false); // klik setelah menggeser tidak dianggap membuka chat
+
+    // batas bawah: tepat di atas menu bawah HP (diukur langsung), atau dasar layar
+    const bottomLimit = () => {
+        const m = 12;
+        let top = window.innerHeight;
+        if (window.innerWidth < 1024) {
+            for (const el of document.querySelectorAll<HTMLElement>('[data-bottom-nav]')) {
+                const r = el.getBoundingClientRect();
+                if (r.height > 0 && r.top > window.innerHeight * 0.6 && r.top < top) top = r.top;
+            }
+        }
+        return top - m;
+    };
 
     /*
-     * Tanpa dragConstraints (batas berbasis elemen dihitung ulang library saat halaman meluncur jauh dan bisa
-     * menggeser tombol ke bawah bar navigasi). Cukup: setelah selesai digeser, rapikan agar tetap di dalam layar
-     * dan tidak menutupi navigasi bawah HP (±100px).
+     * Geser manual: sejak tombol ditekan, gerakan jari/mouse didengarkan di seluruh layar (bukan hanya di atas tombol),
+     * jadi tombol selalu menempel ke arah mana pun digeser — termasuk gerakan cepat — dan langsung dibatasi di dalam
+     * layar, tepat di atas menu bawah. Selama ditekan layar dikunci (touchmove dicegah) agar halaman tidak ikut bergulir.
      */
-    const keepInside = () => {
-        const el = box.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const m = 12;
-        const bottom = window.innerHeight - (window.innerWidth >= 1024 ? 16 : 100);
-        const dx = r.left < m ? m - r.left : r.right > window.innerWidth - m ? window.innerWidth - m - r.right : 0;
-        const dy = r.top < m ? m - r.top : r.bottom > bottom ? bottom - r.bottom : 0;
-        if (dx) animate(x, x.get() + dx, { duration: 0.2 });
-        if (dy) animate(y, y.get() + dy, { duration: 0.2 });
+    const stop = useRef<(() => void) | null>(null);
+    useEffect(() => () => stop.current?.(), []);
+
+    const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+        if (e.button !== 0 || !box.current || stop.current) return;
+        x.stop(); y.stop();
+        const r = box.current.getBoundingClientRect();
+        const m = 12, id = e.pointerId, sx = e.clientX, sy = e.clientY, ox = x.get(), oy = y.get();
+        const minX = ox + (m - r.left), maxX = ox + (window.innerWidth - m - r.right);
+        const minY = oy + (m - r.top), maxY = oy + (bottomLimit() - r.bottom);
+        moved.current = false;
+
+        const move = (ev: globalThis.PointerEvent) => {
+            if (ev.pointerId !== id) return;
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            if (!moved.current && Math.hypot(dx, dy) < 5) return; // ketukan biasa tetap membuka chat
+            moved.current = true;
+            x.set(Math.min(maxX, Math.max(minX, ox + dx)));
+            y.set(Math.min(maxY, Math.max(minY, oy + dy)));
+        };
+        const block = (ev: TouchEvent) => { if (ev.cancelable) ev.preventDefault(); };
+        const end = (ev?: globalThis.PointerEvent) => {
+            if (ev && ev.pointerId !== id) return;
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', end);
+            window.removeEventListener('pointercancel', end);
+            window.removeEventListener('touchmove', block);
+            stop.current = null;
+            if (moved.current) setTimeout(() => { moved.current = false; }, 80);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', end);
+        window.addEventListener('pointercancel', end);
+        if (e.pointerType !== 'mouse') window.addEventListener('touchmove', block, { passive: false });
+        stop.current = () => end();
     };
     const guard = (fn: () => void) => () => { if (moved.current) return; fn(); };
 
     return (
         <>
-            <motion.div ref={box} drag dragMomentum={false} style={{ x, y, touchAction: 'none' }}
-                onDragStart={() => { moved.current = true; }}
-                onDragEnd={() => { keepInside(); setTimeout(() => { moved.current = false; }, 80); }}
+            <motion.div ref={box} style={{ x, y, touchAction: 'none' }}
+                onPointerDown={onPointerDown}
                 title="Geser untuk memindahkan"
-                className="fixed bottom-[7.5rem] right-4 z-50 flex cursor-grab flex-col items-end gap-3 active:cursor-grabbing sm:right-6 lg:bottom-6">
+                className="fixed bottom-[7.5rem] right-4 z-50 flex cursor-grab select-none flex-col items-end gap-3 active:cursor-grabbing sm:right-6 lg:bottom-6">
                 {chat && (
                     <motion.button type="button" onClick={guard(() => setOpen((o) => !o))} aria-label={open ? 'Tutup Chat Bot' : 'Buka Chat Bot'} aria-expanded={open}
                         initial={reduce || !firstEntrance ? false : { opacity: 0, y: 80, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -39,7 +39,7 @@ export default function BottomNav({ items, label, idPrefix, raised = false, chil
         <div className={cn('pointer-events-none fixed inset-x-0 bottom-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden', raised ? 'z-[60]' : 'z-40')}>
             <div className="pointer-events-auto relative mx-auto max-w-md pt-6">
                 {children}
-                <nav aria-label={label} className="relative">
+                <nav aria-label={label} data-bottom-nav className="relative">
                     {/* bar kaca glossy dengan lekukan */}
                     <motion.div aria-hidden="true" initial={false}
                         animate={{ '--notch-x': active ? x : '-20%' } as never} transition={spring}

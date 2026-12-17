@@ -10,10 +10,6 @@
     body { @apply bg-sand-50 text-slate-800 antialiased; }
     h1, h2, h3, .font-heading { @apply font-serif tracking-tight text-slate-900; }
     ::selection { @apply bg-gold-200 text-brand-900; }
-    /* Semua kalimat rata kiri-kanan (justify) agar rapi; baris terakhir tetap rata kiri.
-       Pemenggalan kata otomatis (lang="id") mencegah celah lebar di kolom sempit HP.
-       Kelas text-center / text-right tetap menang bila dipasang. */
-    p, li, blockquote, dd { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
     [type='checkbox'] { @apply rounded text-brand-700 focus:ring-brand-600; }
     /* Input unggah file: tidak melebihi lebar card + tombol "Pilih file" yang rapi */
     [type='file'] { @apply block w-full max-w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100; }
