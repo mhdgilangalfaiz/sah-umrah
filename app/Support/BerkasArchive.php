@@ -18,6 +18,12 @@ class BerkasArchive
         'pdf' => 'application/pdf', 'txt' => 'text/plain',
     ];
 
+    /**
+     * Batas ukuran SATU file di dalam ZIP yang boleh dibuka (setelah diekstrak di memori).
+     * ZIP 50 MB bisa berisi file terkompresi berukuran puluhan GB ("zip bomb") yang menghabiskan memori server.
+     */
+    public const MAX_ENTRY_BYTES = 30 * 1024 * 1024;
+
     /** @return array<int, array{name: string, size: int, previewable: bool}>|null  null bila bukan ZIP / tidak terbaca */
     public static function entries(Document $doc): ?array
     {
@@ -29,7 +35,7 @@ class BerkasArchive
                 if (str_ends_with($name, '/') || str_starts_with($name, '__MACOSX/') || str_starts_with(basename($name), '.') || basename($name) === 'Thumbs.db') {
                     continue;
                 }
-                $out[] = ['name' => $name, 'size' => (int) $stat['size'], 'previewable' => isset(self::MIME[self::ext($name)])];
+                $out[] = ['name' => $name, 'size' => (int) $stat['size'], 'previewable' => isset(self::MIME[self::ext($name)]) && (int) $stat['size'] <= self::MAX_ENTRY_BYTES];
             }
             usort($out, fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
 
@@ -41,7 +47,14 @@ class BerkasArchive
     public static function read(Document $doc, string $name): ?array
     {
         return self::open($doc, function (ZipArchive $zip) use ($name) {
-            $content = $zip->getFromName($name);
+            $stat = $zip->statName($name);
+            if (! $stat || (int) $stat['size'] > self::MAX_ENTRY_BYTES) {
+                return null; // terlalu besar / tidak ada → tidak diekstrak
+            }
+            $content = $zip->getFromName($name, self::MAX_ENTRY_BYTES + 1);
+            if ($content !== false && strlen($content) > self::MAX_ENTRY_BYTES) {
+                return null; // ukuran di header ZIP bisa dipalsukan → potong saat membaca
+            }
 
             return $content === false ? null : [$content, self::MIME[self::ext($name)] ?? 'application/octet-stream'];
         });

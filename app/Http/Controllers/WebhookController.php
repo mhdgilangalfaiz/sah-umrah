@@ -15,7 +15,7 @@ class WebhookController extends Controller
 {
     public function __invoke(Request $request, string $gateway, PaymentService $payments)
     {
-        if ($gateway === 'simulator' && config('payment.gateway') !== 'simulator' && ! app()->environment('local', 'testing')) {
+        if ($gateway === 'simulator' && ! \App\Services\Payment\SimulatorGateway::allowed()) {
             abort(404);
         }
 

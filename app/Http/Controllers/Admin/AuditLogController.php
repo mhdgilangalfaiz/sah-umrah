@@ -80,10 +80,10 @@ class AuditLogController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['Waktu (WIB)', 'Pelaku', 'Peran', 'Aksi', 'Deskripsi', 'Objek', 'IP'], ';');
             foreach ($rows as $l) {
-                fputcsv($out, [
+                fputcsv($out, \App\Support\SpreadsheetSafe::csvRow([ // anti formula injection
                     $l->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i:s'), $l->user_name, self::ROLES[$l->role] ?? $l->role,
                     self::label($l->action), $l->description, $l->auditable_type ? class_basename($l->auditable_type).' #'.$l->auditable_id : '', $l->ip,
-                ], ';');
+                ]), ';');
             }
             fclose($out);
         }, 'audit-log-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -125,10 +125,10 @@ class ActivityLogController extends Controller
             fwrite($out, "\xEF\xBB\xBF"); // agar Excel membaca UTF-8
             fputcsv($out, ['Waktu (WIB)', 'Nama', 'Email', 'Peran', 'Aktivitas', 'IP', 'Perangkat'], ';');
             foreach ($rows as $l) {
-                fputcsv($out, [
+                fputcsv($out, \App\Support\SpreadsheetSafe::csvRow([ // anti formula injection
                     $l->created_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i:s'), $l->user_name, $l->user?->email,
                     $l->role === 'super_admin' ? 'Super Admin' : 'Admin', self::ACTIONS[$l->action] ?? $l->action, $l->ip, self::device($l->user_agent),
-                ], ';');
+                ]), ';');
             }
             fclose($out);
         }, 'log-aktivitas-admin-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

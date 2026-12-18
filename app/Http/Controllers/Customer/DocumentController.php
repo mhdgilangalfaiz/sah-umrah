@@ -16,6 +16,7 @@ use Inertia\Inertia;
 class DocumentController extends Controller
 {
     private const USER_TYPES = Document::JAMAAH_TYPES;
+    private const MAX_DOCUMENTS = 100;
 
     public function index(Request $request)
     {
@@ -42,6 +43,11 @@ class DocumentController extends Controller
             'jamaah_id' => ['nullable', Rule::exists('jamaah', 'id')->where('user_id', $u->id)],
             'file' => 'required|file|max:5120|mimes:jpg,jpeg,png,pdf',
         ], ['file.max' => 'Ukuran file maksimal 5 MB.', 'file.mimes' => 'Format file harus JPG, PNG, atau PDF.']);
+
+        // batas jumlah dokumen per akun: mencegah penyimpanan server dibanjiri unggahan (20/menit × 5 MB)
+        if (\App\Models\Document::where('user_id', $u->id)->whereIn('type', self::USER_TYPES)->count() >= self::MAX_DOCUMENTS) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['file' => 'Jumlah dokumen sudah mencapai batas ('.self::MAX_DOCUMENTS.'). Hapus dokumen lama yang tidak dipakai terlebih dahulu.']);
+        }
 
         // Penamaan: {jenis}_{nama-jamaah-atau-pengguna}.ext
         $owner = $u;

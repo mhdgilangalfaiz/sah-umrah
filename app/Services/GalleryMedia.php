@@ -48,7 +48,7 @@ class GalleryMedia
 
     public static function extension(UploadedFile $file, string $type): string
     {
-        $ext = strtolower($file->extension() ?: $file->getClientOriginalExtension());
+        $ext = FileStorage::safeExtension($file); // dari isi file, bukan nama kiriman pengunggah
         if ($type === 'foto') {
             return $ext === 'jpeg' ? 'jpg' : $ext;
         }

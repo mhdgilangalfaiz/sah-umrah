@@ -27,6 +27,9 @@ return [
     'simulator' => [
         // secret untuk menandatangani webhook simulasi (HMAC-SHA256)
         'secret' => env('PAYMENT_SIMULATOR_SECRET', 'local-simulator-secret'),
+        // Di APP_ENV=production simulator DITOLAK (siapa pun bisa "membayar" sendiri). Untuk server demo/staging
+        // yang memang memakai simulator, set PAYMENT_SIMULATOR_ALLOW_PRODUCTION=true DAN secret acak sendiri.
+        'allow_production' => (bool) env('PAYMENT_SIMULATOR_ALLOW_PRODUCTION', false),
     ],
 
     // Masa berlaku VA/QRIS (jam)

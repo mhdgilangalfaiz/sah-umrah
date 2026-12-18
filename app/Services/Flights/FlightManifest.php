@@ -131,7 +131,8 @@ class FlightManifest
     public function read(UploadedFile $file): array
     {
         try {
-            $sheet = IOFactory::load($file->getRealPath())->getActiveSheet();
+            // hanya pembaca Excel/CSV (pembaca HTML/XML/SLK dll. tidak dipakai walau isi file mirip)
+            $sheet = IOFactory::load($file->getRealPath(), 0, [IOFactory::READER_XLSX, IOFactory::READER_XLS, IOFactory::READER_CSV])->getActiveSheet();
         } catch (\Throwable) {
             throw ValidationException::withMessages(['file' => 'File tidak dapat dibaca. Pastikan formatnya Excel (.xlsx/.xls) atau CSV.']);
         }

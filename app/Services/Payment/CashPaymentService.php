@@ -88,9 +88,16 @@ class CashPaymentService
 
     public function reject(Payment $payment, User $admin, string $note): void
     {
-        abort_unless($payment->status === 'menunggu_verifikasi', 422, 'Pembayaran ini sudah diproses.');
-        $payment->update(['status' => 'ditolak', 'review_note' => $note, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
-        Audit::log('pembayaran.tunai_ditolak', "Pembayaran tunai {$payment->code} ditolak: {$note}", $payment);
+        // dikunci seperti approve(): dua admin bersamaan (satu setujui, satu tolak) tidak boleh menghasilkan
+        // transaksi "ditolak" padahal dananya sudah tercatat ke pesanan
+        $payment = DB::transaction(function () use ($payment, $admin, $note) {
+            $payment = Payment::lockForUpdate()->findOrFail($payment->id);
+            abort_unless($payment->status === 'menunggu_verifikasi', 422, 'Pembayaran ini sudah diproses.');
+            $payment->update(['status' => 'ditolak', 'review_note' => $note, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
+            Audit::log('pembayaran.tunai_ditolak', "Pembayaran tunai {$payment->code} ditolak: {$note}", $payment);
+
+            return $payment;
+        });
 
         $payable = $payment->payable;
         $payment->user->notify(new SystemNotification('pembayaran', 'Kwitansi Ditolak — '.$payable->code,

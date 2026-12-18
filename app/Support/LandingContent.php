@@ -121,7 +121,10 @@ class LandingContent
             return null;
         }
 
-        return Str::startsWith($path, ['/', 'http://', 'https://']) ? $path : Storage::disk('public')->url($path);
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        return Str::startsWith($path, ['/', 'http://', 'https://']) ? $path : $disk->url($path);
     }
 
     public static function save(array $content): void
@@ -132,7 +135,7 @@ class LandingContent
     public static function storeImage(UploadedFile $file, string $key): string
     {
         $file = \App\Services\ImageOptimizer::optimize($file); // dikompres dulu (foto PNG bisa jadi .jpg)
-        $name = now()->format('d-m-y').'-'.Str::slug(str_replace('.', '-', $key)).'-'.Str::random(6).'.'.$file->extension();
+        $name = now()->format('d-m-y').'-'.Str::slug(str_replace('.', '-', $key)).'-'.Str::random(6).'.'.\App\Services\FileStorage::safeExtension($file); // dari isi file, bukan nama kiriman
 
         return $file->storeAs('landing', $name, 'public');
     }

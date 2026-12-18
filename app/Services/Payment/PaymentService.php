@@ -166,7 +166,7 @@ class PaymentService
                     'signature_valid' => true, 'payload' => $data->raw,
                 ]);
 
-                $result = $this->processWebhook($data);
+                $result = $this->processWebhook($data, $gatewayName);
                 $event->update(['result' => $result, 'processed_at' => now()]);
 
                 return $result;
@@ -177,11 +177,17 @@ class PaymentService
     }
 
     /** Terapkan hasil webhook ke transaksi. Dipanggil di dalam transaksi DB. */
-    private function processWebhook(WebhookData $data): string
+    private function processWebhook(WebhookData $data, string $gatewayName): string
     {
         $payment = Payment::where('code', $data->paymentCode)->lockForUpdate()->first();
         if (! $payment) return 'payment_tidak_ditemukan';
         if ($payment->status === 'dibayar') return 'sudah_dibayar'; // idempotensi tingkat transaksi
+        // Webhook gateway A tidak boleh melunasi transaksi gateway B (mis. webhook simulator untuk VA Xendit / transaksi tunai)
+        if ($payment->gateway !== $gatewayName) {
+            Log::error('Webhook dari gateway lain', ['payment' => $payment->code, 'gateway_transaksi' => $payment->gateway, 'gateway_webhook' => $gatewayName]);
+
+            return 'gateway_tidak_cocok';
+        }
 
         if ($data->status === 'expired') {
             $payment->update(['status' => 'kedaluwarsa']);
@@ -198,6 +204,11 @@ class PaymentService
 
         if ($data->amount !== (int) $payment->amount) {
             Log::error('Nominal webhook tidak cocok', ['payment' => $payment->code, 'webhook' => $data->amount]);
+            // uang pelanggan sudah keluar tapi tidak tercatat → admin wajib tahu (bukan hanya di log)
+            \App\Support\AdminNotifier::notify('pembayaran', 'PERIKSA: nominal pembayaran tidak cocok '.$payment->code,
+                'Gateway melaporkan Rp'.number_format($data->amount, 0, ',', '.').' sedangkan tagihan transaksi Rp'.number_format((int) $payment->amount, 0, ',', '.')
+                .'. Pembayaran TIDAK dicatat otomatis. Cocokkan di dashboard gateway lalu tindak lanjuti manual.',
+                route('admin.payments.index', ['q' => $payment->code]), true, 'danger');
             return 'nominal_tidak_cocok';
         }
 
@@ -209,6 +220,11 @@ class PaymentService
     /** Tandai lunas + terapkan ke pesanan + perbarui status invoice + notifikasi. Harus dipanggil di dalam transaksi DB. */
     public function markPaid(Payment $payment, ?\Carbon\CarbonInterface $paidAt = null): void
     {
+        // Penjaga terakhir anti dobel: status dibaca ulang dari database DENGAN kunci baris. Tanpa ini, dua jalur yang
+        // berjalan bersamaan (webhook + tombol "Cek gateway" admin) sama-sama menambah paid_amount pesanan.
+        if (Payment::whereKey($payment->getKey())->lockForUpdate()->value('status') === 'dibayar') {
+            return;
+        }
         $payment->update(['status' => 'dibayar', 'paid_at' => $paidAt ?? now()]);
 
         /** @var Model&Payable $payable */

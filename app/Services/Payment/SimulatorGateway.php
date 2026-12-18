@@ -34,6 +34,24 @@ class SimulatorGateway implements PaymentGateway
 
     public function cancelCharge(Payment $payment): void {}
 
+    /** Secret bawaan yang tertulis di kode / .env.example — tidak boleh dipakai di luar komputer lokal */
+    private const PUBLIC_SECRETS = ['', 'local-simulator-secret', 'ganti-dengan-string-acak'];
+
+    /**
+     * Simulator boleh dipakai? Lokal/testing: ya. Server lain: hanya bila diizinkan eksplisit DAN secret bukan bawaan.
+     * Tanpa penjaga ini, server produksi yang lupa mengganti PAYMENT_GATEWAY (bawaan: simulator) membuat
+     * siapa pun bisa menandai pesanan "lunas" lewat tombol simulasi / webhook palsu bertanda tangan secret publik.
+     */
+    public static function allowed(): bool
+    {
+        if (app()->environment('local', 'testing')) {
+            return true;
+        }
+
+        return (bool) config('payment.simulator.allow_production')
+            && ! in_array((string) config('payment.simulator.secret'), self::PUBLIC_SECRETS, true);
+    }
+
     public static function sign(string $body): string
     {
         return hash_hmac('sha256', $body, (string) config('payment.simulator.secret'));
@@ -53,6 +71,9 @@ class SimulatorGateway implements PaymentGateway
 
     public function parseWebhook(Request $request): ?WebhookData
     {
+        if (! self::allowed()) {
+            throw new InvalidSignatureException('Simulator pembayaran tidak diizinkan di server ini');
+        }
         $sig = (string) $request->header('X-Simulator-Signature');
         if (! hash_equals(self::sign($request->getContent()), $sig)) {
             throw new InvalidSignatureException('Signature simulator tidak valid');

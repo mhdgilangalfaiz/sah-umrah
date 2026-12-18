@@ -105,7 +105,18 @@ class PaymentController extends Controller
         $paid = collect($res->json('data', []))->contains(fn ($p) => ($p['status'] ?? '') === 'SUCCEEDED' && (int) ($p['amount'] ?? 0) === (int) $payment->amount);
 
         if ($paid) {
-            DB::transaction(fn () => $service->markPaid(Payment::lockForUpdate()->find($payment->id)));
+            $applied = DB::transaction(function () use ($service, $payment) {
+                $locked = Payment::lockForUpdate()->find($payment->id);
+                if ($locked->status !== 'menunggu_pembayaran') {
+                    return false; // webhook sudah lebih dulu memproses → jangan dicatat dua kali
+                }
+                $service->markPaid($locked);
+
+                return true;
+            });
+            if (! $applied) {
+                return back()->with('success', 'Pembayaran ini sudah tercatat lebih dulu lewat webhook.');
+            }
             Audit::log('pembayaran.rekonsiliasi', "Sinkron manual dari gateway: {$payment->code} ditandai DIBAYAR", $payment);
 
             return back()->with('success', 'Gateway mengonfirmasi pembayaran. Status diperbarui.');

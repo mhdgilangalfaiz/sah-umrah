@@ -135,7 +135,7 @@ class PaymentController extends Controller
     public function simulate(Request $request, Payment $payment)
     {
         $this->ensureOwner($payment);
-        abort_unless($payment->gateway === 'simulator' && config('payment.gateway') === 'simulator', 404);
+        abort_unless($payment->gateway === 'simulator' && config('payment.gateway') === 'simulator' && SimulatorGateway::allowed(), 404);
 
         $body = json_encode(SimulatorGateway::payloadFor($payment, $request->input('status', 'PAID')));
         $webhook = Request::create(route('webhooks.payment', 'simulator'), 'POST', [], [], [], [

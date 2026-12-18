@@ -91,7 +91,8 @@ class InvoiceReportExport
         $r = $head;
         foreach ($rows as $row) {
             $r++;
-            $sheet->fromArray([$row['number'], $row['buyer'], $row['departure'], $row['qty'].' PAX', $row['rate'], $row['total'], $row['issued'], $row['paid_off']], null, "A{$r}");
+            // nama pemesan diketik pelanggan → ditulis dengan pengikat aman (anti formula injection)
+            \App\Support\SpreadsheetSafe::writeRow($sheet, [$row['number'], $row['buyer'], $row['departure'], $row['qty'].' PAX', $row['rate'], $row['total'], $row['issued'], $row['paid_off']], "A{$r}");
         }
         $first = $head + 1;
         $end = max($r, $head);

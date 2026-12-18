@@ -83,7 +83,8 @@ class RefundController extends Controller
         switch ($data['action']) {
             case 'setujui':
                 abort_unless($refund->status === 'diajukan', 422, 'Pengajuan ini sudah diputuskan.');
-                $order = $refund->refundable;
+                // baris pesanan ikut dikunci: dua pengajuan berbeda untuk pesanan yang sama tidak bisa menghitung "dana tersedia" bersamaan
+                $order = $refund->refundable()->lockForUpdate()->first();
                 // Pesanan yang sudah dibatalkan / dananya sudah dikembalikan tidak bisa di-refund lagi (kecuali dana kelebihan,
                 // yang memang tidak pernah dihitung ke pesanan)
                 if (! $refund->excess_payment && Refund::availableFor($order) <= 0) {

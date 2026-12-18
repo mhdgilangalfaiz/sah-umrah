@@ -17,6 +17,31 @@ use Illuminate\Support\Str;
  */
 class FileStorage
 {
+    /**
+     * Ekstensi yang boleh dipakai untuk menyimpan file. Ekstensi SELALU ditentukan dari ISI file (magic bytes),
+     * bukan dari nama yang dikirim pengunggah: aturan validasi `mimes` Laravel hanya memeriksa isi, sehingga
+     * JPEG asli bernama "foto.html" / "foto.svg" lolos validasi. Bila namanya dipakai, file itu tersimpan sebagai .html
+     * di storage publik dan dibuka browser sebagai halaman web (stored XSS / pencurian sesi admin).
+     */
+    private const SAFE_EXTENSIONS = [
+        'jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'zip', 'rar', 'xlsx', 'xls', 'csv',
+        'mp3', 'm4a', 'aac', 'ogg', 'oga', 'wav', 'weba', 'mp4', 'webm', 'mov',
+    ];
+
+    /** Ekstensi aman dari isi file; selain daftar di atas → .bin (tidak pernah dijalankan/ditampilkan browser) */
+    public static function safeExtension(UploadedFile $file): string
+    {
+        $ext = strtolower((string) $file->guessExtension());
+        $ext = match ($ext) { 'jpeg' => 'jpg', 'qt' => 'mov', 'mpga' => 'mp3', 'txt' => 'csv', default => $ext };
+        // isi ZIP dikenali juga sebagai xlsx; pakai nama asli hanya bila keduanya sama-sama aman (mis. .xlsx berisi ZIP)
+        $client = strtolower($file->getClientOriginalExtension());
+        if ($ext === 'zip' && in_array($client, ['xlsx'], true)) {
+            return 'xlsx';
+        }
+
+        return in_array($ext, self::SAFE_EXTENSIONS, true) ? $ext : 'bin';
+    }
+
     public static function disk(): string
     {
         return config('filesystems.private_disk', 'local');
@@ -54,7 +79,7 @@ class FileStorage
     {
         $actor ??= auth()->user() ?? $owner;
         $disk = self::disk();
-        $ext = $file->getClientOriginalExtension() ?: $file->extension();
+        $ext = self::safeExtension($file);
         $label = match ($type) {
             'berkas_visa' => 'berkas_visa',
             'foto' => 'foto',
@@ -85,7 +110,7 @@ class FileStorage
     {
         $actor ??= auth()->user();
         $disk = self::disk();
-        $name = self::nameFor($actor, $label, $file->getClientOriginalExtension() ?: 'bin', $owner);
+        $name = self::nameFor($actor, $label, self::safeExtension($file), $owner);
         $path = self::uniquePath($disk, $folder, $name);
         Storage::disk($disk)->put($path, Crypt::encrypt(file_get_contents($file->getRealPath()), false));
 
@@ -103,7 +128,10 @@ class FileStorage
     public static function storePublic(UploadedFile $file, string $folder, string $label): string
     {
         $file = ImageOptimizer::optimize($file); // foto paket, testimoni, blog, logo: dikompres dulu (foto PNG bisa jadi .jpg)
-        $name = now()->format('d-m-y').'-'.Str::slug($label).'-'.Str::lower(Str::random(4)).'.'.strtolower($file->getClientOriginalExtension());
+        $ext = self::safeExtension($file);
+        // storage publik dilayani langsung oleh web server: hanya media yang dikenali yang boleh masuk
+        abort_if($ext === 'bin' || $ext === 'pdf' || $ext === 'zip' || $ext === 'rar', 422, 'Format file tidak didukung.');
+        $name = now()->format('d-m-y').'-'.Str::slug($label).'-'.Str::lower(Str::random(4)).'.'.$ext;
 
         return $file->storeAs($folder, $name, 'public');
     }
