@@ -109,8 +109,8 @@ export default function BookingShow({ booking: b, outstanding, overdue, deposit,
                         <p className="mb-2 mt-6 text-sm font-semibold">Jamaah ({b.pax_count})</p>
                         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
                             {b.passengers.map((p) => (
-                                <li key={p.id} className="flex flex-wrap justify-between gap-3 p-3 text-sm">
-                                    <span className="font-medium">{p.full_name} <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">{categories[p.category] ?? p.category ?? 'Dewasa'}</span></span>
+                                <li key={p.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 p-3 text-sm">
+                                    <span className="font-medium">{p.full_name} <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold uppercase text-slate-600">{categories[p.category] ?? p.category ?? 'Dewasa'}</span></span>
                                     <span className="text-slate-500">{p.gender === 'P' ? 'Perempuan' : 'Laki-laki'}{p.mahram_name && ` · mahram ${p.mahram_name}`} · {rupiah(p.price ?? b.unit_price)}</span>
                                 </li>
                             ))}

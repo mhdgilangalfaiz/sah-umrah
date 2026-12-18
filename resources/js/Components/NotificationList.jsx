@@ -30,7 +30,7 @@ export default function NotificationList({ notifications, filter, indexRoute, sh
                                         <span className="shrink-0 text-xs text-slate-400">{n.created_at}</span>
                                     </div>
                                     <p className="mt-1 text-sm text-slate-500">{n.data.message}</p>
-                                    <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 text-[10px] uppercase tracking-wide text-slate-500">{n.data.category}</span>
+                                    <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 text-[11px] uppercase tracking-wide text-slate-500">{n.data.category}</span>
                                 </button>
                             </li>
                         ))}

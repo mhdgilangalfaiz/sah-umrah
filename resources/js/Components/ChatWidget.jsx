@@ -172,7 +172,7 @@ export default function ChatWidget({ open: openProp, onOpenChange, launcher = tr
                             <Send className="h-4 w-4" />
                         </button>
                     </form>
-                    <p className="flex shrink-0 items-center justify-center gap-1 bg-white pb-2 text-[10px] text-slate-400">
+                    <p className="flex shrink-0 items-center justify-center gap-1 bg-white pb-2 text-[11px] text-slate-400">
                         <ShieldCheck className="h-3 w-3" /> Percakapan tersimpan aman di sistem
                     </p>
                 </div>
@@ -208,7 +208,7 @@ function Message({ m, onNavigate }) {
                     ))}
                 </div>
             )}
-            <span className="mx-1 mt-0.5 text-[10px] text-slate-400">{m.created_at}</span>
+            <span className="mx-1 mt-0.5 text-[11px] text-slate-400">{m.created_at}</span>
         </div>
     );
 }

@@ -16,7 +16,7 @@ export function seatStatus(available, pax = 1) {
 export function TripBadges({ f, className = '', compact = false }) {
     const stops = f.itinerary?.outbound?.stops ?? f.transit_count;
     return (
-        <div className={cx('flex flex-wrap font-semibold', compact ? 'gap-1 text-[10px]' : 'gap-1.5 text-[11px]', className)}>
+        <div className={cx('flex flex-wrap font-semibold', compact ? 'gap-1 text-[11px]' : 'gap-1.5 text-[11px]', className)}>
             <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 ring-1', f.trip_type === 'pp' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-brand-800 ring-brand-200')}>
                 {f.trip_type === 'pp' ? <><ArrowLeftRight className="h-3 w-3" />Pulang-Pergi{f.trip_days ? <b className="ml-0.5">· {f.trip_days}D</b> : null}</> : <><ArrowRight className="h-3 w-3" />Sekali Jalan</>}
             </span>
@@ -40,8 +40,8 @@ export function ItineraryRow({ dir, label, icon: Icon = PlaneTakeoff }) {
                 <span className="font-semibold text-slate-600 sm:font-bold sm:uppercase sm:tracking-wide sm:text-slate-500">{date(dir.depart_at, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
             </p>
             <div className="flex items-center gap-2 sm:gap-3">
-                <div className="w-14 shrink-0 sm:w-16">
-                    <p className="text-lg font-bold leading-none text-slate-900 sm:text-xl">{time(dir.depart_at)}</p>
+                <div className="w-[4.5rem] shrink-0">
+                    <p className="whitespace-nowrap text-lg font-bold leading-none text-slate-900 sm:text-xl">{time(dir.depart_at)}</p>
                     <p className="mt-1 text-xs font-bold text-slate-600">{first.origin_code}</p>
                     <p className="truncate text-[11px] text-slate-400">{first.origin_city}</p>
                 </div>
@@ -53,7 +53,7 @@ export function ItineraryRow({ dir, label, icon: Icon = PlaneTakeoff }) {
                             <span key={l.code} className="flex flex-1 items-center">
                                 <span className="relative grid place-items-center">
                                     <span className="h-2.5 w-2.5 rounded-full border-2 border-amber-500 bg-white" />
-                                    <span className="absolute top-3 hidden whitespace-nowrap sm:block text-[10px] font-bold text-amber-700">{l.code}</span>
+                                    <span className="absolute top-3 hidden whitespace-nowrap sm:block text-[11px] font-bold text-amber-700">{l.code}</span>
                                 </span>
                                 <span className="h-0.5 flex-1 rounded bg-brand-200" />
                             </span>
@@ -64,8 +64,8 @@ export function ItineraryRow({ dir, label, icon: Icon = PlaneTakeoff }) {
                         {dir.stops ? dir.layovers.map((l) => `Transit di ${l.city}`).join(' · ') : 'Penerbangan langsung'}
                     </span>
                 </div>
-                <div className="w-14 shrink-0 text-right sm:w-16">
-                    <p className="text-lg font-bold leading-none text-slate-900 sm:text-xl">{time(dir.arrive_at)}{dir.next_day > 0 && <sup className="ml-0.5 text-[10px] font-bold text-red-600">+{dir.next_day}</sup>}</p>
+                <div className="w-[4.5rem] shrink-0 text-right">
+                    <p className="whitespace-nowrap text-lg font-bold leading-none text-slate-900 sm:text-xl">{time(dir.arrive_at)}{dir.next_day > 0 && <sup className="ml-0.5 text-[11px] font-bold text-red-600">+{dir.next_day}</sup>}</p>
                     <p className="mt-1 text-xs font-bold text-slate-600">{last.destination_code}</p>
                     <p className="truncate text-[11px] text-slate-400">{last.destination_city}</p>
                 </div>
@@ -141,7 +141,7 @@ export function FlightCard({ f, pax = 1, action, footer, booked = false }) {
                 {/* HP: harga di kiri, sisa seat di atas tombol di kanan */}
                 <div className="flex items-center justify-between gap-3 sm:hidden">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">Harga /{booked ? 'seat' : 'orang'}{f.trip_type === 'pp' ? ' · PP' : ''}</p>
+                        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga /{booked ? 'seat' : 'orang'}{f.trip_type === 'pp' ? ' · PP' : ''}</p>
                         <p className="text-xl font-extrabold leading-tight text-brand-800">{rupiah(f.price)}</p>
                         {pax > 1 && <p className="text-[11px] text-slate-500">Total {pax} {booked ? 'seat' : 'org'}: <b className="text-slate-700">{rupiah(f.price * pax)}</b></p>}
                     </div>
@@ -156,7 +156,7 @@ export function FlightCard({ f, pax = 1, action, footer, booked = false }) {
                 {/* Tablet: harga, sisa seat & tombol dalam satu baris ringkas */}
                 <div className="hidden items-center gap-3 border-t border-slate-100 pt-3 sm:flex lg:hidden">
                     <div className="min-w-0 flex-1">
-                        <p className="text-lg font-extrabold leading-tight text-brand-800">{rupiah(f.price)}<span className="text-[10px] font-medium text-slate-500"> /{booked ? 'seat' : 'org'}{f.trip_type === 'pp' ? ' PP' : ''}</span></p>
+                        <p className="text-lg font-extrabold leading-tight text-brand-800">{rupiah(f.price)}<span className="text-xs font-medium text-slate-500"> /{booked ? 'seat' : 'org'}{f.trip_type === 'pp' ? ' PP' : ''}</span></p>
                         {booked
                             ? <p className="text-xs font-semibold text-brand-800">{pax} seat dipesan</p>
                             : <p className={cx('text-xs font-semibold', s.text)}>Sisa {Math.max(0, f.seats_available)}{f.seats_total ? `/${f.seats_total}` : ''} seat · {s.label}</p>}
@@ -182,7 +182,7 @@ export function FlightCard({ f, pax = 1, action, footer, booked = false }) {
             </div>
             {/* Bagasi & kebijakan refund sejajar satu baris (HP: tanpa wrap, font mengecil) */}
             <div className="flex flex-nowrap items-center gap-x-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-500 sm:flex-wrap sm:gap-x-4 sm:gap-y-1 sm:px-5 sm:py-2.5 sm:text-xs">
-                <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] sm:text-xs"><Luggage className="h-3 w-3 sm:h-3.5 sm:w-3.5" />Bagasi {f.baggage_kg} kg + kabin {f.cabin_baggage_kg} kg</span>
+                <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs"><Luggage className="h-3 w-3 sm:h-3.5 sm:w-3.5" />Bagasi {f.baggage_kg} kg + kabin {f.cabin_baggage_kg} kg</span>
                 {!booked && <SeatUpdated at={f.seats_updated_at} className="hidden sm:inline-flex" />}
                 {footer}
             </div>

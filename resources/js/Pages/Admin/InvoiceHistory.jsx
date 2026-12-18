@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ExternalLink, FileDown, History } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Badge, Card, DefList, PageHeader, StatusBadge } from '@/Components/ui';
+import { Badge, Card, CardField, CardList, CardSection, DefList, ListCard, PageHeader, StatusBadge } from '@/Components/ui';
 import { date, dateTime, rupiah } from '@/lib/format';
 
 const STATUS = {
@@ -34,7 +34,26 @@ export default function InvoiceHistory({ order: o, invoices, backUrl }) {
             </Card>
 
             <h2 className="mb-3 mt-8 flex items-center gap-2 font-sans text-base font-bold text-slate-900"><History className="h-5 w-5 text-brand-700" />Invoice dari awal sampai terbaru</h2>
-            <Card pad={false}>
+            {/* HP & tablet: kartu per versi invoice */}
+            <div className="lg:hidden"><CardList>
+                {invoices.map((h, n) => {
+                    const [label, tone] = STATUS[h.status] ?? [h.status, 'bg-slate-100 text-slate-600 ring-slate-200'];
+                    return (
+                        <ListCard key={h.id} tone={h.current ? 'border-2 border-brand-300' : undefined}>
+                            <div className="flex items-center gap-3">
+                                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${h.current ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600'}`}>{n + 1}</span>
+                                <p className="min-w-0 flex-1 font-semibold text-slate-900 [overflow-wrap:anywhere]">{h.number}</p>
+                                <span className="shrink-0"><Badge className={tone}>{label}</Badge></span>
+                            </div>
+                            <CardSection className="flex items-center justify-between gap-3 text-sm">
+                                <CardField label="Tanggal invoice"><span className="font-normal">{h.issued_at ? dateTime(h.issued_at) : '-'}</span></CardField>
+                                <a href={h.pdf_url} target="_blank" rel="noreferrer" className="btn-outline btn-sm shrink-0"><FileDown className="h-4 w-4 text-red-600" />PDF</a>
+                            </CardSection>
+                        </ListCard>
+                    );
+                })}
+            </CardList></div>
+            <Card pad={false} className="hidden lg:block">
                 <div className="overflow-x-auto"><table className="table-app">
                     <thead><tr>
                         <th className="w-14 !text-center">No</th><th>No. Invoice</th><th className="w-40 !text-center">Status</th>

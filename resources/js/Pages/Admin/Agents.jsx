@@ -329,8 +329,18 @@ function HistoryRow({ b }) {
                 <div className="mt-3 grid gap-4 lg:grid-cols-2">
                     <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-3 font-sans text-xs text-slate-700">{b.message}</pre>
                     <div className="max-h-64 overflow-auto rounded-xl border border-slate-100">
-                        {!rows ? <p className="p-3 text-sm text-slate-500"><Loader2 className="inline h-4 w-4 animate-spin" /> Memuat…</p> : (
-                            <table className="table-app text-xs">
+                        {!rows ? <p className="p-3 text-sm text-slate-500"><Loader2 className="inline h-4 w-4 animate-spin" /> Memuat…</p> : (<>
+                            <ul className="divide-y divide-slate-100 lg:hidden">
+                                {rows.map((r) => (
+                                    <li key={r.id} className="space-y-1 p-3 text-xs">
+                                        <span className="flex items-center justify-between gap-2"><b className="text-sm text-slate-900">{r.name}</b><Badge className={STATUS_CLS[r.status]}>{r.status_label}</Badge></span>
+                                        <span className="block text-slate-500">{r.channel === 'email' ? <Mail className="mr-1 inline h-3 w-3" /> : <MessageCircle className="mr-1 inline h-3 w-3" />}{r.channel_label} · <span className="break-all font-mono">{r.target ?? '-'}</span></span>
+                                        {r.error && <span className="block text-red-600">{r.error}</span>}
+                                        {r.sent_at && <span className="block text-slate-400">{r.sent_at}</span>}
+                                    </li>
+                                ))}
+                            </ul>
+                            <table className="table-app hidden text-xs lg:table">
                                 <thead><tr><th>Agen</th><th>Lewat</th><th>Tujuan</th><th>Status</th></tr></thead>
                                 <tbody className="divide-y divide-slate-100">
                                     {rows.map((r) => (
@@ -341,7 +351,7 @@ function HistoryRow({ b }) {
                                     ))}
                                 </tbody>
                             </table>
-                        )}
+                        </>)}
                     </div>
                 </div>
             )}

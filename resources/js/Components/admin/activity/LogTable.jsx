@@ -24,8 +24,31 @@ export default function LogTable({ logs, filters }) {
                 <a href={exportUrl} className="inline-flex items-center gap-2 rounded-xl border-2 border-primary-700 bg-white px-4 py-1.5 text-sm font-bold text-primary-700 hover:bg-primary-50"><Download className="h-4 w-4" />Ekspor</a>
             </div>
 
-            {logs.data.length === 0 ? <Empty icon={History} title="Belum ada aktivitas" text="Aktivitas tercatat setiap kali Admin atau Super Admin login, logout, atau gagal login." /> : (
-                <div className="overflow-x-auto px-3">
+            {logs.data.length === 0 ? <Empty icon={History} title="Belum ada aktivitas" text="Aktivitas tercatat setiap kali Admin atau Super Admin login, logout, atau gagal login." /> : (<>
+                {/* HP & tablet: kartu per aktivitas */}
+                <ul className="grid gap-3 px-3 md:grid-cols-2 lg:hidden">
+                    {logs.data.map((l) => {
+                        const [Icon, cls] = ACTION[l.action] ?? [History, 'bg-slate-100 text-slate-600 ring-slate-300'];
+                        return (
+                            <li key={l.id} className={cx('rounded-2xl border bg-white p-4 shadow-sm', l.action === 'auth.login_gagal' ? 'border-red-300' : 'border-slate-200')}>
+                                <div className="flex items-start justify-between gap-3">
+                                    <span className="flex min-w-0 items-center gap-3"><UserAvatar name={l.name} className="h-9 w-9 shrink-0 text-xs" />
+                                        <span className="min-w-0"><span className="flex items-center gap-1 font-semibold text-slate-900">{l.role === 'super_admin' && <KeyRound className="h-3.5 w-3.5 text-gold-500" />}{l.name}</span><span className="block break-all text-xs text-slate-500">{l.email}</span></span></span>
+                                    <RowMenu log={l} />
+                                </div>
+                                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-dashed border-slate-200 pt-4 text-xs text-slate-600">
+                                    <span className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold ring-1', cls)}><Icon className="h-3.5 w-3.5" />{l.action_label}</span>
+                                    <span><b className="text-slate-900">{l.at}</b> · {l.ago}</span>
+                                </div>
+                                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                                    <span className="font-mono">{l.ip ?? '-'}</span>
+                                    <span className="flex items-center gap-1.5">{l.browser && <BrowserIcon name={l.browser} />}{l.device ?? '-'}</span>
+                                </p>
+                            </li>
+                        );
+                    })}
+                </ul>
+                <div className="hidden overflow-x-auto px-3 lg:block">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead><tr className="bg-primary-50 text-xs font-bold text-primary-900 [&>th:first-child]:rounded-l-xl [&>th:last-child]:rounded-r-xl">
                             {th(Clock, 'Waktu (WIB)')}{th(User, 'Akun')}{th(Layers, 'Aktivitas')}{th(Monitor, 'IP')}{th(Monitor, 'Perangkat')}<th className="w-10" />
@@ -48,7 +71,7 @@ export default function LogTable({ logs, filters }) {
                         </tbody>
                     </table>
                 </div>
-            )}
+            </>)}
 
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm text-slate-600">
                 <span>Menampilkan {logs.from ?? 0}–{logs.to ?? 0} dari {logs.total} data</span>

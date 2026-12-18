@@ -25,7 +25,7 @@ export default function NotificationBell({ dark = false }) {
             aria-label={count > 0 ? `Notifikasi, ${count} belum dibaca` : 'Notifikasi'}>
             <Bell className="h-5 w-5" />
             {count > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">
                     {count > 99 ? '99+' : count}
                 </span>
             )}

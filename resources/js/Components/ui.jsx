@@ -154,7 +154,7 @@ export function Stepper({ steps, current, failed = false }) {
                             </div>
                             <div className={cx('h-0.5 flex-1', i === steps.length - 1 ? 'opacity-0' : done ? 'bg-brand-600' : 'bg-slate-200')} />
                         </div>
-                        <span className={cx('mt-1.5 break-words px-0.5 text-[10px] font-medium leading-tight sm:mt-2 sm:block sm:px-1 sm:text-xs', steps.length > 4 && !active && 'hidden', active ? (failed ? 'text-red-600' : 'text-brand-800') : done ? 'text-slate-700' : 'text-slate-400')}>
+                        <span className={cx('mt-1.5 break-words px-0.5 text-[11px] font-medium leading-tight sm:mt-2 sm:block sm:px-1 sm:text-xs', steps.length > 4 && !active && 'hidden', active ? (failed ? 'text-red-600' : 'text-brand-800') : done ? 'text-slate-700' : 'text-slate-400')}>
                             {s}
                         </span>
                     </li>
@@ -269,12 +269,42 @@ export function ConfirmButton({ href, method = 'post', data = {}, confirm = 'Yak
     );
 }
 
+/*
+ * Daftar kartu untuk HP & tablet (pengganti tabel admin yang harus digeser kiri-kanan).
+ * Pakai bersama tabel: <CardList>…</CardList> tampil di bawah lg, tabelnya dibungkus `hidden lg:block`.
+ */
+export function CardList({ children }) {
+    return <ul className="grid gap-4 md:grid-cols-2 lg:hidden">{children}</ul>;
+}
+
+/** tone: warna garis tepi kartu (mis. urgensi atau ada perubahan belum disimpan). */
+export function ListCard({ tone = 'border-slate-200', className = '', children }) {
+    return <li className={cx('rounded-2xl border bg-white p-4 shadow-sm', tone, className)}>{children}</li>;
+}
+
+/** Bagian di dalam kartu, dipisah garis putus-putus agar detail 1 dan detail 2 tidak menempel. */
+export function CardSection({ className = '', children }) {
+    return <div className={cx('mt-4 border-t border-dashed border-slate-200 pt-4', className)}>{children}</div>;
+}
+
+/** Label kecil + nilai di dalam kartu. */
+export function CardField({ label, children, sub, className = '' }) {
+    return (
+        <div className={cx('min-w-0', className)}>
+            <p className="text-xs font-medium text-slate-400">{label}</p>
+            <div className="mt-1 font-semibold text-slate-800">{children}</div>
+            {sub && <p className="text-xs text-slate-500">{sub}</p>}
+        </div>
+    );
+}
+
 export function DefList({ items }) {
     return (
-        // auto-fit: card sempit (kolom samping) → 1 kolom; card lebar → 2+ kolom. Teks panjang (email) tidak keluar card.
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3 text-sm">
+        // HP: 2 kolom berjarak lega agar tidak perlu menggulir jauh; nilai panjang (email, nama hotel panjang) memakai satu baris penuh.
+        // Tablet/laptop: auto-fit — card sempit (kolom samping) → 1 kolom; card lebar → 2+ kolom. Teks panjang tidak keluar card.
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] sm:gap-x-6 sm:gap-y-3">
             {items.filter(Boolean).map(([k, v]) => (
-                <div key={k} className="min-w-0">
+                <div key={k} className={cx('min-w-0', ((typeof v === 'string' && v.length > 22) || (v && typeof v === 'object')) && 'col-span-2 sm:col-span-1')}>
                     <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{k}</dt>
                     <dd className="mt-0.5 font-medium text-slate-800 [overflow-wrap:anywhere]">{v ?? '-'}</dd>
                 </div>

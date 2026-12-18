@@ -16,5 +16,5 @@ export function useUnread() {
 /** Penanda merah "Baru" di samping kode item yang notifikasinya belum dibuka */
 export function NewDot({ show }) {
     if (!show) return null;
-    return <span className="ml-1.5 inline-flex items-center rounded-full bg-red-500 px-1.5 py-px align-middle text-[10px] font-bold uppercase text-white" title="Notifikasi belum dibuka">Baru</span>;
+    return <span className="ml-1.5 inline-flex items-center rounded-full bg-red-500 px-1.5 py-px align-middle text-[11px] font-bold uppercase text-white" title="Notifikasi belum dibuka">Baru</span>;
 }

@@ -18,7 +18,7 @@ export default function ActiveTrip({ trip }: { trip: Trip | null }) {
     const [open, setOpen] = useState(false);
     const action = (
         <Link href={route('packages.index')} className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-bold text-primary-700 hover:underline">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Pesan Paket
+            <Plus className="h-4 w-4" aria-hidden="true" /> Pesan<span className="hidden sm:inline">&nbsp;Paket</span>
         </Link>
     );
 
@@ -47,16 +47,16 @@ export default function ActiveTrip({ trip }: { trip: Trip | null }) {
                         trip.overdue ? 'border-red-200' : 'border-primary-100')}>
                     <img src={trip.image} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                     <span className="min-w-0 flex-1">
-                        <span className="block truncate font-jakarta text-sm font-extrabold text-neutral-900">{trip.package}</span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-xs">
-                            <span className="truncate font-semibold text-primary-700">{trip.code}</span>
+                        <span className="line-clamp-2 block font-jakarta text-sm font-extrabold leading-snug text-neutral-900">{trip.package}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs">
+                            <span className="whitespace-nowrap font-semibold text-primary-700">{trip.code}</span>
                             {trip.days_left >= 0 && <span className="shrink-0 font-extrabold text-primary-700">· H-{trip.days_left}</span>}
                         </span>
                         <span className="mt-1.5 flex items-center gap-2">
                             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-primary-900/10">
                                 <span className="block h-full rounded-full bg-gradient-to-r from-primary-500 to-primary-700" style={{ width: `${pct}%` }} />
                             </span>
-                            <span className="text-[11px] font-extrabold tabular-nums text-neutral-900">{pct}%</span>
+                            <span className="text-xs font-extrabold tabular-nums text-neutral-900">{pct}%</span>
                         </span>
                     </span>
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700" aria-hidden="true">

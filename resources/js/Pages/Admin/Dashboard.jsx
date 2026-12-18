@@ -60,7 +60,7 @@ export default function Dashboard({ stats, chart, departures, recentPayments, al
                         <Link href={href} className={cn(panel, 'group relative flex h-full min-h-[120px] flex-col items-stretch overflow-hidden bg-gradient-to-br to-white transition hover:-translate-y-0.5 sm:flex-row', from)}>
                             <img src={img} alt="" className="h-16 w-full shrink-0 object-cover [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] sm:h-auto sm:w-[27%] sm:max-w-[118px] sm:[mask-image:linear-gradient(to_right,#000_70%,transparent)]" />
                             <span className="min-w-0 flex-1 px-3 pb-3 pt-1 sm:py-4 sm:pl-2 sm:pr-9">
-                                <span className="block text-[10px] font-extrabold uppercase leading-tight tracking-wide text-neutral-600 sm:text-[11px] sm:tracking-wider">{label}</span>
+                                <span className="block text-[11px] font-extrabold uppercase leading-tight tracking-wide text-neutral-600 sm:tracking-wider">{label}</span>
                                 <span className="mt-1 block whitespace-nowrap font-jakarta text-[clamp(1.05rem,1.75vw,1.9rem)] font-extrabold leading-none tracking-tight">{value}</span>
                                 <span className="mt-1.5 block truncate text-[11px] text-neutral-600 sm:text-xs">{sub}</span>
                             </span>
@@ -81,7 +81,7 @@ export default function Dashboard({ stats, chart, departures, recentPayments, al
                             <BarChart data={chart} margin={{ left: 0, right: 8, top: 8 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dfe9e2" />
                                 <XAxis dataKey="bulan" tick={{ fontSize: 12, fill: '#555' }} axisLine={false} tickLine={false} />
-                                <YAxis tickFormatter={(v) => shortRupiah(v).replace('Rp', '')} tick={{ fontSize: 11, fill: '#555' }} axisLine={false} tickLine={false} width={56} />
+                                <YAxis tickFormatter={(v) => shortRupiah(v).replace('Rp', '').replace(',0 ', ' ')} tick={{ fontSize: 11, fill: '#555' }} axisLine={false} tickLine={false} width={64} />
                                 <Tooltip formatter={(v) => rupiah(v)} cursor={{ fill: '#FDF3D7' }} contentStyle={{ borderRadius: 12, border: '1px solid #E8F3EC' }} />
                                 <Legend wrapperStyle={{ fontSize: 12 }} iconType="square" />
                                 <Bar dataKey="tiket" name="Tiket" stackId="a" fill="#E8B923" />
@@ -94,7 +94,21 @@ export default function Dashboard({ stats, chart, departures, recentPayments, al
 
                 <Reveal delay={0.2} className={panel}>
                     <PanelHead icon={Wallet} title="Pembayaran terbaru" action={seeAll(route('admin.payments.index'))} />
-                    <div className="overflow-x-auto p-3">
+                    {/* HP & tablet: daftar ringkas */}
+                    <ul className="divide-y divide-primary-900/5 px-4 pb-2 lg:hidden">
+                        {recentPayments.length === 0 && <li className="py-10 text-center text-sm text-neutral-600"><Wallet className="mx-auto mb-2 h-10 w-10 text-neutral-600/40" />Belum ada pembayaran</li>}
+                        {recentPayments.map((p) => (
+                            <li key={p.code} className="flex items-center justify-between gap-3 py-3.5">
+                                <span className="min-w-0">
+                                    <span className="block font-semibold text-slate-900">{p.user}</span>
+                                    <span className="block break-all text-xs text-neutral-600">{p.code}</span>
+                                    <span className="block text-xs text-neutral-600">{p.method} · {p.paid_at}</span>
+                                </span>
+                                <span className="shrink-0 font-bold text-slate-900">{rupiah(p.amount)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="hidden overflow-x-auto p-3 lg:block">
                         <table className="w-full min-w-[560px] text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
                             <thead><tr className="bg-primary-50 text-left text-xs font-bold uppercase tracking-wide text-neutral-600">
                                 <th className="rounded-l-xl px-3 py-2.5">Kode</th><th className="px-3 py-2.5">Pelanggan</th><th className="px-3 py-2.5">Metode</th><th className="px-3 py-2.5 text-right">Nominal</th><th className="rounded-r-xl px-3 py-2.5">Waktu</th>

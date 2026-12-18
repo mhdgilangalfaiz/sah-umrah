@@ -11,7 +11,7 @@ const TYPE_LABEL = { hemat: 'Hemat', reguler: 'Reguler', plus: 'Plus', vip: 'VIP
  */
 export function TicketTag({ p, className, compact = false }) {
     // compact: kartu 2 kolom di HP → label lebih pendek & kecil
-    const size = compact ? 'gap-1 px-1.5 py-0.5 text-[10px] sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs' : 'gap-1.5 px-2.5 py-1 text-xs';
+    const size = compact ? 'gap-1 px-1.5 py-0.5 text-[11px] sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-xs' : 'gap-1.5 px-2.5 py-1 text-xs';
     const label = (short, full) => (compact ? <><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{full}</span></> : full);
     return p.includes_flight === false ? (
         <span className={cx('inline-flex items-center rounded-lg bg-amber-50 font-bold text-amber-800 ring-1 ring-inset ring-amber-200', size, className)}>
@@ -42,7 +42,7 @@ export function PackageCard({ p }) {
                     </div>
                 )}
                 {next && !p.flexible_date && (
-                    <div className={cx('absolute bottom-2 right-2 rounded-lg px-1.5 py-0.5 text-[10px] font-semibold shadow sm:bottom-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-xs', !next.unlimited && remaining <= 10 ? 'bg-red-600 text-white' : 'bg-white/95 text-slate-700')}>
+                    <div className={cx('absolute bottom-2 right-2 rounded-lg px-1.5 py-0.5 text-[11px] font-semibold shadow sm:bottom-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-xs', !next.unlimited && remaining <= 10 ? 'bg-red-600 text-white' : 'bg-white/95 text-slate-700')}>
                         {next.unlimited ? 'Kuota fleksibel' : `Sisa ${remaining} kursi`}
                     </div>
                 )}
@@ -73,7 +73,7 @@ export function PackageCard({ p }) {
                         <p className="text-xs font-bold text-brand-700 sm:text-lg">{rupiah(p.price_quad)}<span className="hidden text-xs font-medium text-slate-500 sm:inline"> /orang</span></p>
                         <p className="hidden text-[11px] text-slate-500 sm:block">DP {rupiah(p.min_deposit)}/jamaah</p>
                     </div>
-                    <span className="btn-gold shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wide sm:btn-sm sm:px-3 sm:text-xs">Detail</span>
+                    <span className="btn-gold shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold uppercase tracking-wide sm:btn-sm sm:px-3 sm:text-xs">Detail</span>
                 </div>
             </div>
         </Link>

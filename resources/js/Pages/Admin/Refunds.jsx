@@ -5,7 +5,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import { NewDot, useUnread } from '@/lib/unread';
 import FilterBar from '@/Components/FilterBar';
 import Modal from '@/Components/Modal';
-import { Card, DefList, Empty, PageHeader, Pagination, StatusBadge, Textarea } from '@/Components/ui';
+import { Card, CardField, CardList, CardSection, DefList, Empty, ListCard, PageHeader, Pagination, StatusBadge, Textarea } from '@/Components/ui';
 import { rupiah } from '@/lib/format';
 
 export default function Refunds({ refunds, filters }) {
@@ -19,8 +19,14 @@ export default function Refunds({ refunds, filters }) {
         <AdminLayout title="Refund">
             <PageHeader title="Refund & Pembatalan" subtitle="Setiap keputusan memerlukan persetujuan admin Finance dan tercatat di audit log." />
             <FilterBar routeName="admin.refunds.index" filters={filters} fields={[{ name: 'q', type: 'search', label: 'Kode refund / nama pelanggan' }, { name: 'status', type: 'select', label: 'Semua status', options: { diajukan: 'Diajukan', disetujui: 'Disetujui', ditolak: 'Ditolak', selesai: 'Selesai' } }]} />
-            <Card pad={false}>
-                {refunds.data.length === 0 ? <Empty title="Tidak ada pengajuan" /> : (
+            {refunds.data.length === 0 ? <Card pad={false}><Empty title="Tidak ada pengajuan" /></Card> : (<>
+                {/* HP & tablet: kartu — tanpa geser kiri-kanan */}
+                <div className="lg:hidden">
+                    <CardList>{refunds.data.map((r) => <RefundCard key={r.id} r={r} isNew={isNew} onOpen={open} />)}</CardList>
+                    <Pagination meta={refunds} />
+                </div>
+                {/* Laptop/desktop: tabel */}
+                <Card pad={false} className="hidden lg:block">
                     <div className="overflow-x-auto"><table className="table-app">
                         <thead><tr><th>Kode</th><th>Tinjau</th><th>Pelanggan</th><th>Pesanan</th><th className="!text-right">Diajukan</th><th className="!text-right">Disetujui</th><th>Status</th><th>Tanggal</th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
@@ -39,9 +45,9 @@ export default function Refunds({ refunds, filters }) {
                             ))}
                         </tbody>
                     </table></div>
-                )}
-                <Pagination meta={refunds} />
-            </Card>
+                    <Pagination meta={refunds} />
+                </Card>
+            </>)}
 
             <Modal show={!!sel} onClose={() => setSel(null)} maxWidth="2xl">
                 {sel && (
@@ -88,5 +94,32 @@ export default function Refunds({ refunds, filters }) {
                 )}
             </Modal>
         </AdminLayout>
+    );
+}
+
+function RefundCard({ r, isNew, onOpen }) {
+    return (
+        <ListCard tone={r.status === 'diajukan' ? 'border-amber-300' : undefined}>
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    {r.order_url
+                        ? <Link href={r.order_url} className="font-semibold text-brand-700 hover:underline">{r.code}</Link>
+                        : <span className="font-semibold text-brand-700">{r.code}</span>}
+                    <NewDot show={(r.order_url && isNew(r.order_url)) || isNew(route('admin.refunds.index'), r.code)} />
+                    <p className="text-xs font-semibold text-violet-700">{r.type_label}</p>
+                </div>
+                <span className="shrink-0"><StatusBadge status={r.status} /></span>
+            </div>
+            <CardSection className="grid grid-cols-2 gap-4 text-sm">
+                <CardField label="Pelanggan" sub={r.customer_code}>{r.user}</CardField>
+                <CardField label="Pesanan" sub={`dibayar ${rupiah(r.paid)}`}>{r.order}</CardField>
+                <CardField label="Diajukan">{rupiah(r.requested_amount)}</CardField>
+                <CardField label="Disetujui">{r.approved_amount != null ? rupiah(r.approved_amount) : '-'}</CardField>
+                <CardField label="Tanggal" className="col-span-2">{r.created_at}</CardField>
+            </CardSection>
+            <CardSection>
+                <button type="button" onClick={() => onOpen(r)} className="btn-outline btn-sm w-full"><Eye className="h-3.5 w-3.5" />Tinjau</button>
+            </CardSection>
+        </ListCard>
     );
 }

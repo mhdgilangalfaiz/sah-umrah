@@ -59,7 +59,7 @@ export default function Flights({ criteria, results, searched, airports, checked
                         <div>
                             <label className="label" htmlFor="flt-hari">Lama perjalanan (PP)</label>
                             <FilterSelect id="flt-hari" label="Lama perjalanan" value={f.hari} disabled={f.jenis === 'oneway'} onChange={(v) => setF({ ...f, hari: String(v), jenis: v ? 'pp' : f.jenis })}
-                                options={[{ value: '', label: 'Semua durasi' }, ...[...new Set([...tripDays, ...(f.hari ? [Number(f.hari)] : [])])].sort((a, b) => a - b).map((d) => ({ value: d, label: `${d} hari (${d}D)` }))]} />
+                                options={[{ value: '', label: 'Semua' }, ...[...new Set([...tripDays, ...(f.hari ? [Number(f.hari)] : [])])].sort((a, b) => a - b).map((d) => ({ value: d, label: `${d} hari (${d}D)` }))]} />
                         </div>
                         <button className="btn-primary col-span-2 h-[42px] self-end px-6 md:col-span-1"><Search className="h-4 w-4" />Cari Seat</button>
                     </div>
@@ -84,7 +84,7 @@ export default function Flights({ criteria, results, searched, airports, checked
                                 <div key={fl.id}>
                                     <FlightCard f={fl} pax={pax}
                                         action={<PickButton f={fl} pax={pax} className="w-full py-2.5" />}
-                                        footer={<button type="button" onClick={() => setPolicy(policy === fl.id ? null : fl.id)} className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-brand-700 hover:underline sm:text-xs"><Info className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />Kebijakan refund & reschedule</button>} />
+                                        footer={<button type="button" onClick={() => setPolicy(policy === fl.id ? null : fl.id)} className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-brand-700 hover:underline sm:text-xs"><Info className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />Kebijakan refund & reschedule</button>} />
                                     {policy === fl.id && (
                                         <div className="mt-2 grid animate-fade-up gap-3 rounded-2xl bg-gold-50 p-4 text-sm ring-1 ring-gold-200 sm:grid-cols-2">
                                             <div><p className="font-semibold text-gold-900">Kebijakan Refund</p><p className="mt-1 text-gold-900/80">{fl.refund_policy || '-'}</p></div>
@@ -174,7 +174,7 @@ function Airport({ label, value, onChange, airports, align = 'left' }) {
                             onMouseDown={(e) => { e.preventDefault(); pick(a); }} onMouseEnter={() => setActive(i)}
                             className={cx('flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm', i === active ? 'bg-brand-50 text-brand-900' : 'text-slate-700')}>
                             <span className="min-w-0 truncate">{a.city} <span className="text-slate-400">({a.code})</span></span>
-                            {a.available && <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">tersedia</span>}
+                            {a.available && <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">tersedia</span>}
                         </li>
                     ))}
                 </ul>

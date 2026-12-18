@@ -107,12 +107,12 @@ export default function FloatingActions({ chat }: { chat: boolean }) {
             <motion.div ref={box} style={{ x, y, touchAction: 'none' }}
                 onPointerDown={onPointerDown}
                 title="Geser untuk memindahkan"
-                className="fixed bottom-[7.5rem] right-4 z-50 flex cursor-grab select-none flex-col items-end gap-3 active:cursor-grabbing sm:right-6 lg:bottom-6">
+                className="fixed bottom-[7.5rem] right-3 z-50 flex cursor-grab select-none flex-col items-end gap-3 active:cursor-grabbing sm:right-6 lg:bottom-6">
                 {chat && (
                     <motion.button type="button" onClick={guard(() => setOpen((o) => !o))} aria-label={open ? 'Tutup Chat Bot' : 'Buka Chat Bot'} aria-expanded={open}
                         initial={reduce || !firstEntrance ? false : { opacity: 0, y: 80, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={reduce || !firstEntrance ? undefined : { delay: 1, type: 'spring', stiffness: 420, damping: 14 }}
-                        className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-primary-700 to-primary-900 p-2 text-sm font-bold text-white sm:py-3 sm:pl-3.5 sm:pr-5 shadow-lg shadow-primary-900/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2">
+                        className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-primary-700 to-primary-900 p-1 text-sm sm:p-2 font-bold text-white sm:py-3 sm:pl-3.5 sm:pr-5 shadow-lg shadow-primary-900/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2">
                         <span className="relative grid h-10 w-10 place-items-center rounded-full bg-white/15 sm:h-8 sm:w-8">
                             {open ? <X className="h-4 w-4" aria-hidden="true" /> : <Bot className="h-5 w-5" aria-hidden="true" />}
                             {!open && (

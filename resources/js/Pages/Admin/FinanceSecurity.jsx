@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Lock, Mail, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Card, Input, PageHeader, Select, StatusBadge, cx } from '@/Components/ui';
+import { Card, CardField, CardList, CardSection, Input, ListCard, PageHeader, Select, StatusBadge, cx } from '@/Components/ui';
 
 export default function FinanceSecurity({ accounts, alerts, ownerEmail }) {
     const { data, setData, post, processing, errors, reset } = useForm({ bank_name: '', account_number: '', account_holder: '', purpose: 'settlement', password: '' });
@@ -19,7 +19,30 @@ export default function FinanceSecurity({ accounts, alerts, ownerEmail }) {
             <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
                 <div className="min-w-0 space-y-6">
                     <Card title="Rekening perusahaan" pad={false}>
-                        <div className="overflow-x-auto"><table className="table-app">
+                        <div className="p-3 lg:hidden">
+                            {accounts.length === 0 ? <p className="p-3 text-center text-sm text-slate-400">Belum ada rekening</p> : (
+                                <CardList>{accounts.map((a) => (
+                                    <ListCard key={a.id} tone={a.status === 'blocked' ? 'border-red-300' : undefined}>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="font-semibold text-slate-900">{a.bank_name}</p>
+                                                <p className="font-mono text-sm text-slate-700">{a.masked_number}</p>
+                                            </div>
+                                            <span className="flex shrink-0 items-center gap-1.5">{a.intact ? <ShieldCheck className="h-5 w-5 text-emerald-600" aria-label="Segel utuh" /> : <ShieldX className="h-5 w-5 text-red-600" aria-label="Segel rusak" />}<StatusBadge status={a.status} /></span>
+                                        </div>
+                                        {(a.blocked_reason || a.status === 'pending_verification') && (
+                                            <p className="mt-2 text-xs">{a.blocked_reason && <span className="text-red-600">{a.blocked_reason}</span>}{a.status === 'pending_verification' && <span className="text-slate-500">Batas persetujuan {a.approval_expires_at}</span>}</p>
+                                        )}
+                                        <CardSection className="grid grid-cols-2 gap-4 text-sm">
+                                            <CardField label="Atas nama">{a.account_holder}</CardField>
+                                            <CardField label="Tujuan">{a.purpose}</CardField>
+                                            <CardField label="Diajukan" sub={`${a.created_at} · ${a.requested_ip}`} className="col-span-2">{a.requester}</CardField>
+                                        </CardSection>
+                                    </ListCard>
+                                ))}</CardList>
+                            )}
+                        </div>
+                        <div className="hidden overflow-x-auto lg:block"><table className="table-app">
                             <thead><tr><th>Bank</th><th>No. rekening</th><th>Atas nama</th><th>Tujuan</th><th>Status</th><th>Segel</th><th>Diajukan</th></tr></thead>
                             <tbody className="divide-y divide-slate-100">
                                 {accounts.length === 0 && <tr><td colSpan={7} className="text-center text-slate-400">Belum ada rekening</td></tr>}

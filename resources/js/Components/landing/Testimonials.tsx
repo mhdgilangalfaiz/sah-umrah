@@ -44,7 +44,7 @@ export default function Testimonials({ heading, testimonials, rating, packageOpt
                 <SectionHeading title={heading.title} subtitle={heading.subtitle} />
 
                 <Reveal className="glassy mx-auto mb-10 flex max-w-xl flex-col items-center gap-4 rounded-3xl p-5 text-center sm:flex-row sm:text-left">
-                    <p className="font-jakarta text-5xl font-extrabold tracking-tight text-primary-700">{rating.average.toFixed(1).replace('.', ',')}</p>
+                    <p className="font-jakarta text-4xl font-extrabold tracking-tight text-primary-700 sm:text-5xl">{rating.average.toFixed(1).replace('.', ',')}</p>
                     <div className="flex-1">
                         <Stars value={rating.average} size="h-5 w-5" center />
                         <p className="mt-1 text-sm text-neutral-600">dari {rating.count} ulasan jamaah</p>
@@ -58,7 +58,7 @@ export default function Testimonials({ heading, testimonials, rating, packageOpt
                             <Link href={route('testimonials.create')} className={btn}>
                                 <LogIn className="h-4 w-4" aria-hidden="true" /> Masuk untuk Ulas
                             </Link>
-                            <span className="text-[10px] text-neutral-600 sm:text-xs">Ulasan khusus jamaah terdaftar</span>
+                            <span className="text-xs text-neutral-600">Ulasan khusus jamaah terdaftar</span>
                         </div>
                     )}
                 </Reveal>

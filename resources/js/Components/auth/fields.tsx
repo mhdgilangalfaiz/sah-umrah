@@ -111,7 +111,7 @@ export function GoogleSoon({ label }: { label: string }) {
                 <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
             </svg>
             {label}
-            <span className="absolute -top-2 right-4 rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-neutral-900 shadow">Segera hadir</span>
+            <span className="absolute -top-2 right-4 rounded-full bg-gold-500 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-neutral-900 shadow">Segera hadir</span>
         </button>
     );
 }

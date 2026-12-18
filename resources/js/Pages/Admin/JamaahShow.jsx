@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ArrowLeft, BookUser, CalendarDays, CheckCircle2, Crown, ExternalLink, FileCheck2, FileText, XCircle, Mail, MapPin, Phone, Plane, ShieldCheck, UserCog, Users } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import UserAvatar from '@/Components/portal/UserAvatar';
-import { Badge, StatusBadge, cx } from '@/Components/ui';
+import { Badge, CardField, CardList, CardSection, ListCard, StatusBadge, cx } from '@/Components/ui';
 import { date, rupiah } from '@/lib/format';
 
 const PASSPORT = {
@@ -70,14 +70,32 @@ export default function JamaahShow({ account, jamaah, bookings, flightOrders, ac
             {/* Pesanan */}
             <h3 className="mb-3 mt-6 flex items-center gap-2 font-jakarta text-lg font-extrabold"><CalendarDays className="h-5 w-5 text-primary-700" />Riwayat pesanan ({orders.length})</h3>
             <section className={cx(panel, 'overflow-hidden')}>
-                {orders.length === 0 ? <p className="p-6 text-sm text-slate-500">Belum ada pesanan.</p> : (
-                    <div className="overflow-x-auto"><table className="table-app">
+                {orders.length === 0 ? <p className="p-6 text-sm text-slate-500">Belum ada pesanan.</p> : (<>
+                    <div className="p-3 lg:hidden"><CardList>
+                        {orders.map((o) => (
+                            <ListCard key={o.code}>
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <Link href={o.url} className="font-mono font-semibold text-primary-700 hover:underline">{o.code}</Link>
+                                        <p className="mt-0.5 text-sm text-slate-700"><span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold uppercase text-slate-600">{o.kind}</span>{o.title ?? '-'}</p>
+                                    </div>
+                                    <span className="shrink-0"><StatusBadge status={o.status} /></span>
+                                </div>
+                                <CardSection className="grid grid-cols-2 gap-4 text-sm">
+                                    <CardField label="Berangkat">{o.date ? date(o.date) : '-'}</CardField>
+                                    <CardField label="Jamaah">{o.pax}</CardField>
+                                    <CardField label="Dibayar / Total" className="col-span-2">{rupiah(o.paid)} <span className="font-normal text-slate-400">/ {rupiah(o.total)}</span></CardField>
+                                </CardSection>
+                            </ListCard>
+                        ))}
+                    </CardList></div>
+                    <div className="hidden overflow-x-auto lg:block"><table className="table-app">
                         <thead><tr><th>Kode</th><th>Layanan</th><th>Berangkat</th><th className="!text-center">Jamaah</th><th className="!text-right">Dibayar / Total</th><th>Status</th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
                             {orders.map((o) => (
                                 <tr key={o.code}>
                                     <td><Link href={o.url} className="font-mono font-semibold text-primary-700 hover:underline">{o.code}</Link></td>
-                                    <td><span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">{o.kind}</span>{o.title ?? '-'}</td>
+                                    <td><span className="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold uppercase text-slate-600">{o.kind}</span>{o.title ?? '-'}</td>
                                     <td>{o.date ? date(o.date) : '-'}</td>
                                     <td className="text-center">{o.pax}</td>
                                     <td className="text-right">{rupiah(o.paid)} <span className="text-slate-400">/ {rupiah(o.total)}</span></td>
@@ -86,7 +104,7 @@ export default function JamaahShow({ account, jamaah, bookings, flightOrders, ac
                             ))}
                         </tbody>
                     </table></div>
-                )}
+                </>)}
             </section>
         </AdminLayout>
     );
@@ -110,7 +128,7 @@ function JamaahCard({ j, months }) {
                 <UserAvatar name={j.name} className="h-11 w-11 text-sm" />
                 <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-slate-900">{j.name}</p>
-                    <p className="text-xs text-slate-500">{j.relation}{j.is_self && <span className="ml-1.5 rounded bg-gold-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-gold-800">Pemilik akun</span>}</p>
+                    <p className="text-xs text-slate-500">{j.relation}{j.is_self && <span className="ml-1.5 rounded bg-gold-100 px-1.5 py-0.5 text-[11px] font-bold uppercase text-gold-800">Pemilik akun</span>}</p>
                 </div>
             </div>
 

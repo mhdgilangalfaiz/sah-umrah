@@ -26,10 +26,11 @@ export default function IllustratedStat({ label, value, sub, image, tone = 'gree
             </svg>
             <img src={image} alt="" aria-hidden="true" loading="lazy"
                 className="pointer-events-none absolute bottom-0 right-0 h-auto max-h-[52%] w-[38%] max-w-[190px] object-contain opacity-90 sm:max-h-[80%] sm:w-[44%] sm:opacity-100 object-right-bottom mix-blend-multiply transition-transform duration-300 [mask-image:linear-gradient(to_right,transparent,#000_28%),linear-gradient(to_bottom,transparent,#000_18%)] [mask-composite:intersect] group-hover:scale-105" />
-            <div className="relative z-10 min-w-0 sm:max-w-[58%]">
-                <p className="text-xs font-bold leading-tight text-slate-700 sm:text-sm">{label}</p>
-                <p className="mt-1 whitespace-nowrap font-jakarta text-[clamp(0.9rem,4.2vw,1.2rem)] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[clamp(1.35rem,1.7vw,1.85rem)]">{value}</p>
-                {sub && <p className="mt-1 max-w-[72%] text-[11px] leading-snug text-slate-500 sm:max-w-none sm:text-xs">{sub}</p>}
+            {/* angka boleh selebar kartu (di atas ilustrasi); label & keterangan tetap di kiri gambar */}
+            <div className="relative z-10 w-full min-w-0">
+                <p className="text-xs font-bold leading-tight text-slate-700 sm:max-w-[62%] sm:text-sm">{label}</p>
+                <p className="mt-1 whitespace-nowrap font-jakarta text-[clamp(0.9rem,4.2vw,1.2rem)] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[clamp(1.1rem,1.45vw,1.75rem)]">{value}</p>
+                {sub && <p className="mt-1 max-w-[72%] text-xs leading-snug text-slate-500 sm:max-w-[58%]">{sub}</p>}
             </div>
         </Tag>
     );

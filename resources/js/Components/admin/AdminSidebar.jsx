@@ -149,8 +149,8 @@ export default function AdminSidebar({ collapsed = false, pillId, onToggle, onNa
                                                 </span>
                                                 {!collapsed && <span className="flex-1 truncate">{label}</span>}
                                                 {!collapsed && (unread > 0
-                                                    ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white" title={`${unread} notifikasi baru`}>{unread > 99 ? '99+' : unread}</span>
-                                                    : count > 0 && <span className="rounded-full bg-gold-500 px-1.5 text-[10px] font-bold text-neutral-900" title="Menunggu tindakan">{count}</span>)}
+                                                    ? <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white" title={`${unread} notifikasi baru`}>{unread > 99 ? '99+' : unread}</span>
+                                                    : count > 0 && <span className="rounded-full bg-gold-500 px-1.5 text-[11px] font-bold text-neutral-900" title="Menunggu tindakan">{count}</span>)}
                                             </Link>
                                         </li>
                                     );

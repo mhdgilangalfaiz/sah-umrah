@@ -102,10 +102,12 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
                             </div>
                         )}
 
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <Hotel city="Makkah" name={p.hotel_makkah} star={p.hotel_makkah_star} distance={p.hotel_makkah_distance} />
-                            <Hotel city="Madinah" name={p.hotel_madinah} star={p.hotel_madinah_star} distance={p.hotel_madinah_distance} />
-                        </div>
+                        {(p.hotel_makkah || p.hotel_madinah) && (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                {p.hotel_makkah && <Hotel city="Makkah" name={p.hotel_makkah} star={p.hotel_makkah_star} distance={p.hotel_makkah_distance} />}
+                                {p.hotel_madinah && <Hotel city="Madinah" name={p.hotel_madinah} star={p.hotel_madinah_star} distance={p.hotel_madinah_distance} />}
+                            </div>
+                        )}
 
                         <div className="card">
                             <div className="flex overflow-x-auto border-b border-slate-100 scrollbar-none">
@@ -126,9 +128,9 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
                                     </ol>
                                 )}
                                 {tab === 'fasilitas' && (
-                                    <div className="grid gap-6 sm:grid-cols-2">
+                                    <div className={cx('grid gap-6', p.excludes?.length > 0 && 'sm:grid-cols-2')}>
                                         <div><p className="mb-3 font-semibold">Termasuk</p><ul className="space-y-2">{(p.facilities ?? []).map((f) => <li key={f} className="flex gap-2 text-sm"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />{f}</li>)}</ul></div>
-                                        <div><p className="mb-3 font-semibold">Tidak termasuk</p><ul className="space-y-2">{(p.excludes ?? []).map((f) => <li key={f} className="flex gap-2 text-sm"><XCircle className="h-4 w-4 shrink-0 text-red-500" />{f}</li>)}</ul></div>
+                                        {p.excludes?.length > 0 && <div><p className="mb-3 font-semibold">Tidak termasuk</p><ul className="space-y-2">{p.excludes.map((f) => <li key={f} className="flex gap-2 text-sm"><XCircle className="h-4 w-4 shrink-0 text-red-500" />{f}</li>)}</ul></div>}
                                     </div>
                                 )}
                                 {tab === 'dokumen' && <ul className="space-y-2">{(p.document_requirements ?? []).map((d) => <li key={d} className="flex gap-2 text-sm"><FileText className="h-4 w-4 shrink-0 text-gold-500" />{d}</li>)}</ul>}
@@ -195,7 +197,7 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
                                     <div className={cx('grid gap-2', rooms.length === 1 ? 'grid-cols-1' : rooms.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
                                         {rooms.map(([k, l]) => (
                                             <button key={k} onClick={() => setRoom(k)} className={cx('rounded-xl border p-2 text-center text-xs', room === k ? 'border-brand-600 bg-brand-50 font-semibold text-brand-800' : 'border-slate-200 text-slate-600')}>
-                                                {l.split(' ')[0]}<span className="block text-[10px] text-slate-500">{l.match(/\((.*)\)/)?.[1]}</span>
+                                                {l.split(' ')[0]}<span className="block text-xs text-slate-500">{l.match(/\((.*)\)/)?.[1]}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -241,7 +243,7 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
                         </div>
                         {noFlight
                             ? <div className="card flex items-center gap-3 p-4 text-sm text-slate-600"><PlaneTakeoff className="h-5 w-5 text-gold-500" />Tiket pesawat tidak termasuk · bebas pilih kota & maskapai</div>
-                            : <div className="card flex items-center gap-3 p-4 text-sm text-slate-600">{p.airline_logo ? <img src={p.airline_logo} alt={p.airline} className="h-8 w-auto max-w-[120px] object-contain" /> : <Plane className="h-5 w-5 text-gold-500" />}{p.airline} · berangkat dari {p.departure_city}</div>}
+                            : <div className="card flex items-center gap-3 p-4 text-sm text-slate-600">{p.airline_logo ? <img src={p.airline_logo} alt={p.airline} className="h-8 w-auto max-w-[120px] object-contain" /> : <Plane className="h-5 w-5 text-gold-500" />}{p.airline ? `${p.airline} · berangkat` : 'Berangkat'} dari {p.departure_city}</div>}
                     </aside>
                 </div>
             </div>

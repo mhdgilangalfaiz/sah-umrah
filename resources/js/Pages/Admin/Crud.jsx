@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
-import { Badge, Card, Empty, PageHeader, Pagination } from '@/Components/ui';
+import { Badge, Card, CardField, CardList, CardSection, Empty, ListCard, PageHeader, Pagination, cx } from '@/Components/ui';
 import { dateTime, rupiah } from '@/lib/format';
 
 /** Halaman CRUD generik — field didefinisikan di Admin\CrudController */
@@ -44,11 +44,45 @@ export default function Crud({ resource, title, description, columns, fields, it
         return <span className="line-clamp-2 max-w-xs whitespace-normal">{String(v ?? '-')}</span>;
     };
 
+    const remove = (it) => confirm('Hapus data ini?') && router.delete(route('admin.crud.destroy', [resource, it.id]), { preserveScroll: true });
+
+    // kartu HP: kolom gambar → thumbnail, kolom teks pertama → judul, "Aktif" → lencana kanan atas, sisanya → label & nilai
+    const keys = Object.keys(columns);
+    const mediaKey = keys.find((k) => ['logo', 'image', 'cover_image', 'photo'].includes(k));
+    const titleKey = keys.find((k) => k !== mediaKey && k !== 'is_active');
+    const restKeys = keys.filter((k) => k !== mediaKey && k !== titleKey && k !== 'is_active');
+    const isLong = (it, k) => typeof it[k] === 'string' && it[k].length > 28;
+
     return (
         <AdminLayout title={title}>
             <PageHeader title={title} subtitle={description} actions={<button onClick={() => open(null)} className="btn-primary"><Plus className="h-4 w-4" />Tambah</button>} />
-            <Card pad={false}>
-                {items.data.length === 0 ? <Empty title="Belum ada data" /> : (
+            {items.data.length === 0 ? <Card pad={false}><Empty title="Belum ada data" /></Card> : (<>
+                <div className="lg:hidden">
+                    <CardList>
+                        {items.data.map((it) => (
+                            <ListCard key={it.id}>
+                                <div className="flex items-start gap-3">
+                                    {mediaKey && <div className="shrink-0">{cell(it, mediaKey)}</div>}
+                                    <p className="min-w-0 flex-1 font-semibold leading-snug text-slate-900">{String(it[titleKey] ?? '-')}</p>
+                                    {keys.includes('is_active') && <span className="shrink-0">{it.is_active
+                                        ? <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-600/20">Aktif</Badge>
+                                        : <Badge className="bg-slate-100 text-slate-500 ring-slate-300">Nonaktif</Badge>}</span>}
+                                </div>
+                                {restKeys.length > 0 && (
+                                    <CardSection className="grid grid-cols-2 gap-4 text-sm">
+                                        {restKeys.map((k) => <CardField key={k} label={columns[k]} className={cx(isLong(it, k) && 'col-span-2')}>{cell(it, k)}</CardField>)}
+                                    </CardSection>
+                                )}
+                                <CardSection className="grid grid-cols-2 gap-2">
+                                    <button type="button" onClick={() => open(it)} className="btn-outline btn-sm"><Pencil className="h-4 w-4" />Edit</button>
+                                    <button type="button" onClick={() => remove(it)} className="btn-sm btn border border-red-200 bg-white text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" />Hapus</button>
+                                </CardSection>
+                            </ListCard>
+                        ))}
+                    </CardList>
+                    <Pagination meta={items} />
+                </div>
+                <Card pad={false} className="hidden lg:block">
                     <div className="overflow-x-auto"><table className="table-app">
                         <thead><tr>{Object.values(columns).map((c) => <th key={c}>{c}</th>)}<th></th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
@@ -57,15 +91,15 @@ export default function Crud({ resource, title, description, columns, fields, it
                                     {Object.keys(columns).map((k) => <td key={k}>{cell(it, k)}</td>)}
                                     <td className="whitespace-nowrap text-right">
                                         <button onClick={() => open(it)} className="btn-ghost btn-sm"><Pencil className="h-4 w-4" /></button>
-                                        <button onClick={() => confirm('Hapus data ini?') && router.delete(route('admin.crud.destroy', [resource, it.id]), { preserveScroll: true })} className="btn-ghost btn-sm text-red-600"><Trash2 className="h-4 w-4" /></button>
+                                        <button onClick={() => remove(it)} className="btn-ghost btn-sm text-red-600"><Trash2 className="h-4 w-4" /></button>
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
                     </table></div>
-                )}
-                <Pagination meta={items} />
-            </Card>
+                    <Pagination meta={items} />
+                </Card>
+            </>)}
 
             <Modal show={!!edit} onClose={() => setEdit(null)} maxWidth="2xl">
                 <form onSubmit={submit} className="max-h-[85vh] space-y-4 overflow-y-auto p-6">

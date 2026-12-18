@@ -50,7 +50,22 @@ export default function Reports({ period, summary, byService, byMethod, daily, r
                 </div>
             </div>
             <Card title="Rincian transaksi" pad={false} className="mt-6">
-                <div className="max-h-[480px] overflow-auto"><table className="table-app">
+                {/* HP & tablet: satu baris ringkas per transaksi */}
+                <ul className="max-h-[560px] divide-y divide-slate-100 overflow-y-auto lg:hidden">
+                    {rows.length === 0 && <li className="p-6 text-center text-sm text-slate-400">Tidak ada transaksi</li>}
+                    {rows.map((r) => (
+                        <li key={r.kode} className="flex items-start justify-between gap-3 px-4 py-3.5">
+                            <span className="min-w-0 text-sm">
+                                <span className="block font-semibold text-slate-900">{r.pelanggan}</span>
+                                <span className="block text-xs text-slate-500">{r.layanan} · {r.pesanan}</span>
+                                <span className="block break-all text-xs text-slate-500">{r.kode} · {r.metode}</span>
+                                <span className="block text-xs text-slate-400">{r.tanggal}</span>
+                            </span>
+                            <span className="shrink-0 text-sm font-bold text-slate-900">{rupiah(r.nominal)}</span>
+                        </li>
+                    ))}
+                </ul>
+                <div className="hidden max-h-[480px] overflow-auto lg:block"><table className="table-app">
                     <thead className="sticky top-0"><tr><th>Tanggal</th><th>Kode</th><th>Pesanan</th><th>Layanan</th><th>Pelanggan</th><th>Metode</th><th className="!text-right">Nominal</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">{rows.map((r) => <tr key={r.kode}><td>{r.tanggal}</td><td>{r.kode}</td><td>{r.pesanan}</td><td>{r.layanan}</td><td>{r.pelanggan}</td><td>{r.metode}</td><td className="text-right">{rupiah(r.nominal)}</td></tr>)}</tbody>
                 </table></div>

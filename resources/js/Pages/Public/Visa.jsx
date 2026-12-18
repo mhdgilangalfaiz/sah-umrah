@@ -6,7 +6,7 @@ import { rupiah, usd } from '@/lib/format';
 const FLOW = [
     [FileText, 'Ajukan visa', 'Isi jumlah pemohon & data singkat.'],
     [Receipt, 'Invoice terbit', 'Admin menerbitkan invoice (dapat disesuaikan).'],
-    [CreditCard, 'Bayar via sistem', 'VA Mandiri/BSI/Muamalat atau QRIS.'],
+    [CreditCard, 'Bayar via sistem', 'VA Mandiri / BSI / Muamalat atau QRIS.'],
     [Upload, 'Unggah berkas', 'Seluruh dokumen dalam 1 file ZIP/RAR.'],
     [Search, 'Verifikasi & proses', 'Admin memverifikasi lalu mengajukan.'],
     [Stamp, 'Visa terbit', 'Unduh visa langsung dari dashboard.'],
@@ -39,7 +39,7 @@ export default function Visa({ services }) {
                                 <StepNo n={i + 1} />
                                 <div className="min-w-0 flex-1">
                                     <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><Icon className="h-4 w-4 shrink-0 text-brand-700" />{t}</p>
-                                    <p className="note mt-0.5 text-left text-slate-500">{d}</p>
+                                    <p className="note mt-0.5 text-left text-slate-500 [overflow-wrap:anywhere]">{d}</p>
                                 </div>
                             </li>
                         ))}

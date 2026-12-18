@@ -37,7 +37,7 @@ export default function TopBar({ whatsapp, collapsed }: { whatsapp: string; coll
                     <p className="flex items-center gap-2" aria-label="Waktu Indonesia Barat">
                         <Clock className="h-3.5 w-3.5 text-primary-100" aria-hidden="true" />
                         <time className="font-semibold tabular-nums">{clock.format(now).replace(/\./g, ':')}</time>
-                        <span className="rounded bg-white/15 px-1.5 py-px text-[10px] font-bold tracking-wide">WIB</span>
+                        <span className="rounded bg-white/15 px-1.5 py-px text-[11px] font-bold tracking-wide">WIB</span>
                     </p>
                     <a href={waLink(whatsapp, "Assalamu'alaikum, saya ingin konsultasi umrah.")} target="_blank" rel="noopener noreferrer"
                         tabIndex={collapsed ? -1 : 0} aria-label="Konsultasi gratis via WhatsApp"

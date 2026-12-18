@@ -126,13 +126,14 @@ export default function CheckoutPackage({ package: p, selectedDeparture, selecte
                                 )}
                                 <div>
                                     <p className="label">Tipe kamar</p>
-                                    <div className="grid grid-cols-3 gap-2">
+                                    {/* HP: satu kolom (nama kiri, harga kanan) agar harga tidak keluar dari kotak; tablet ke atas 3 kolom */}
+                                    <div className="grid gap-2 sm:grid-cols-3">
                                         {/* harga 0 = tipe kamar tidak dijual online */}
                                         {Object.entries(roomTypes).filter(([k]) => ({ quad: p.price_quad, triple: p.price_triple, double: p.price_double }[k] > 0)).map(([k, l]) => (
-                                            <button key={k} type="button" onClick={() => setData('room_type', k)} className={cx('rounded-xl border p-3 text-center', data.room_type === k ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200')}>
-                                                <p className="text-sm font-semibold">{l.split(' ')[0]}</p>
-                                                <p className="text-[11px] text-slate-500">{l.match(/\((.*)\)/)?.[1]}</p>
-                                                <p className="mt-1 text-xs font-bold text-brand-700">{rupiah({ quad: p.price_quad, triple: p.price_triple, double: p.price_double }[k])}</p>
+                                            <button key={k} type="button" onClick={() => setData('room_type', k)} className={cx('grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl border p-3 text-left sm:block sm:text-center', data.room_type === k ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200')}>
+                                                <p className="col-start-1 text-sm font-semibold">{l.split(' ')[0]}</p>
+                                                <p className="col-start-1 text-xs text-slate-500">{l.match(/\((.*)\)/)?.[1]}</p>
+                                                <p className="col-start-2 row-span-2 row-start-1 text-sm font-bold text-brand-700 sm:mt-1 sm:text-xs">{rupiah({ quad: p.price_quad, triple: p.price_triple, double: p.price_double }[k])}</p>
                                             </button>
                                         ))}
                                     </div>

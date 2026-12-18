@@ -73,7 +73,7 @@ export default function Footer({ company, onHome }: FooterProps) {
             </div>
 
             <div className="border-t border-white/10">
-                <div className="mx-auto flex max-w-7xl flex-col items-center gap-1 px-4 py-3 text-center text-[10px] sm:flex-row sm:text-left sm:text-xs sm:py-5 sm:items-center sm:justify-between sm:px-6 lg:px-8">
+                <div className="mx-auto flex max-w-7xl flex-col items-center gap-1 px-4 py-3 text-center text-xs sm:flex-row sm:text-left sm:text-xs sm:py-5 sm:items-center sm:justify-between sm:px-6 lg:px-8">
                     <p>© {new Date().getFullYear()} {company.name}. All rights reserved.</p>
                     <p className="flex items-center gap-3">
                         <Link href={route('pages.show', 'kebijakan-privasi')} className="hover:text-gold-500">Kebijakan Privasi</Link>

@@ -3,7 +3,7 @@ import { FileDown, FileSpreadsheet, History, Receipt } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FilterBar from '@/Components/FilterBar';
 import IllustratedStat from '@/Components/admin/IllustratedStat';
-import { Badge, Card, Empty, PageHeader, Pagination } from '@/Components/ui';
+import { Badge, Card, CardField, CardList, CardSection, Empty, ListCard, PageHeader, Pagination } from '@/Components/ui';
 import { date, dateTime, rupiah } from '@/lib/format';
 
 const STATUS = {
@@ -45,8 +45,14 @@ export default function Invoices({ invoices, summary, filters }) {
                 <IllustratedStat label="Uang Diterima" value={rupiah(summary.receipt_total)} sub={`${summary.receipt_count} pembayaran`} image="/images/admin/kartu/invoice-kwitansi.webp" tone="blue" />
             </div>
 
-            <Card pad={false}>
-                {invoices.data.length === 0 ? <Empty title="Belum ada invoice pada periode ini" /> : (
+            {invoices.data.length === 0 ? <Card pad={false}><Empty title="Belum ada invoice pada periode ini" /></Card> : (<>
+                {/* HP & tablet: kartu — tanpa geser kiri-kanan */}
+                <div className="lg:hidden">
+                    <CardList>{invoices.data.map((i) => <InvoiceCard key={i.id} i={i} />)}</CardList>
+                    <Pagination meta={invoices} />
+                </div>
+                {/* Laptop/desktop: tabel */}
+                <Card pad={false} className="hidden lg:block">
                     <div className="overflow-x-auto"><table className="table-app">
                         <thead><tr><th>No. Invoice</th><th>Keberangkatan</th><th>Pelanggan</th><th>Layanan</th><th className="text-right">Nominal</th><th>Status</th><th></th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
@@ -86,10 +92,41 @@ export default function Invoices({ invoices, summary, filters }) {
                             })}
                         </tbody>
                     </table></div>
-                )}
-                <Pagination meta={invoices} />
-            </Card>
+                    <Pagination meta={invoices} />
+                </Card>
+            </>)}
 
         </AdminLayout>
+    );
+}
+
+function InvoiceCard({ i }) {
+    const [label, tone] = STATUS[i.status] ?? [i.status, 'bg-slate-100 text-slate-600 ring-slate-200'];
+    const versions = i.history?.length ?? 1;
+    const h = daysUntil(i.deadline);
+    return (
+        <ListCard>
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">{i.number}</p>
+                    <p className="text-xs text-slate-500">{versions > 1 ? `${versions} versi invoice · revisi ke-${i.revision}` : 'Invoice'}</p>
+                </div>
+                <span className="shrink-0"><Badge className={tone}>{label}</Badge></span>
+            </div>
+            <CardSection className="grid grid-cols-2 gap-4 text-sm">
+                <CardField label="Nominal" sub={i.outstanding > 0 && <span className="text-amber-700">sisa {rupiah(i.outstanding)}</span>}>{rupiah(i.amount)}</CardField>
+                <CardField label="Keberangkatan" sub={i.deadline && i.outstanding > 0 && (
+                    <span className={`font-semibold ${h < 0 ? 'text-red-600' : h <= 14 ? 'text-amber-700' : ''}`}>Lunas {date(i.deadline)} · {h < 0 ? `lewat ${-h} hari` : h === 0 ? 'hari ini' : `H-${h}`}</span>
+                )}>{i.departure_date ? date(i.departure_date) : '-'}</CardField>
+                <CardField label="Pelanggan" sub={i.email} className="col-span-2">{i.customer ?? '-'}</CardField>
+                <CardField label="Layanan" className="col-span-2" sub={i.order_code && (i.order_url
+                    ? <Link href={i.order_url} className="font-semibold text-brand-700 hover:underline">{i.order_code}</Link>
+                    : i.order_code)}>{i.service}</CardField>
+            </CardSection>
+            <CardSection className="grid grid-cols-2 gap-2">
+                <Link href={`${i.history_url}?kembali=${encodeURIComponent(window.location.pathname + window.location.search)}`} className="btn-outline btn-sm"><History className="h-4 w-4" />Riwayat</Link>
+                <a href={i.pdf_url} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><FileDown className="h-4 w-4 text-red-600" />PDF</a>
+            </CardSection>
+        </ListCard>
     );
 }

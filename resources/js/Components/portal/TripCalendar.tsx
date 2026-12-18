@@ -113,7 +113,7 @@ export default function TripCalendar({ events }: { events: CalendarEvent[] }) {
                                     <Link href={e.url} className="flex items-center gap-3 rounded-2xl border border-primary-100 bg-white p-3 transition hover:shadow-md">
                                         <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-full', e.overdue ? 'bg-red-100 text-red-600' : t.tone)}><Icon className="h-4 w-4" /></span>
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-bold text-neutral-900">{e.title}{e.overdue && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Terlambat</span>}</span>
+                                            <span className="block truncate text-sm font-bold text-neutral-900">{e.title}{e.overdue && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">Terlambat</span>}</span>
                                             <span className="block truncate text-xs text-neutral-600">{e.detail}</span>
                                         </span>
                                         {e.amount ? <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-neutral-900">{formatRupiah(e.amount)}</span> : null}

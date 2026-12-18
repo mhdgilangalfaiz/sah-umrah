@@ -22,7 +22,7 @@ export default function PackageCard({ p, badge }: PackageCardProps) {
         // HP: 2 kartu per baris → isi diringkas (poster, nama, harga, durasi); detail lengkap mulai layar sm
         <article className={`${card} relative flex h-full flex-col p-3 sm:p-5`}>
             {p.is_best_seller && (
-                <span className="absolute -top-2.5 left-3 z-10 inline-flex items-center gap-1 overflow-hidden rounded-full bg-gold-500 px-2 py-0.5 text-[10px] font-extrabold sm:-top-3 sm:left-5 sm:px-3 sm:py-1 sm:text-xs text-neutral-900 shadow-md shadow-gold-500/30">
+                <span className="absolute -top-2.5 left-3 z-10 inline-flex items-center gap-1 overflow-hidden rounded-full bg-gold-500 px-2 py-0.5 text-[11px] font-extrabold sm:-top-3 sm:left-5 sm:px-3 sm:py-1 sm:text-xs text-neutral-900 shadow-md shadow-gold-500/30">
                     <Star className="h-3 w-3 fill-current" aria-hidden="true" /> {badge}
                     <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1/2 animate-shimmer bg-gradient-to-r from-transparent via-white/70 to-transparent motion-reduce:hidden" />
                 </span>
@@ -42,7 +42,7 @@ export default function PackageCard({ p, badge }: PackageCardProps) {
 
             <h3 className="line-clamp-2 font-jakarta text-sm font-extrabold leading-snug tracking-tight text-neutral-900 sm:line-clamp-none sm:text-lg">{p.name}</h3>
             <p className="mt-1 font-jakarta text-base font-extrabold tracking-tight text-primary-700 sm:mt-2 sm:text-2xl">
-                {formatRupiah(p.price)}<span className="text-[10px] font-semibold text-neutral-600 sm:text-sm"> /Pax</span>
+                {formatRupiah(p.price)}<span className="text-xs font-semibold text-neutral-600 sm:text-sm"> /Pax</span>
             </p>
 
             <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-600 sm:hidden"><Clock className="h-3.5 w-3.5 text-primary-500" aria-hidden="true" />{p.duration_days} Hari</p>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FilterBar from '@/Components/FilterBar';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/Components/landing/ui/dialog';
-import { Badge, Card, Empty, Input, PageHeader, Pagination } from '@/Components/ui';
+import { Badge, Card, CardField, CardList, CardSection, Empty, Input, ListCard, PageHeader, Pagination } from '@/Components/ui';
 
 const blank = { name: '', email: '', phone: '', password: '', password_confirmation: '', is_active: true };
 
@@ -37,8 +37,14 @@ export default function Users({ users, filters }) {
                 actions={<button type="button" onClick={() => open()} className="btn-primary"><UserPlus className="h-4 w-4" />Tambah Pengguna</button>} />
             <FilterBar routeName="admin.users.index" filters={filters} fields={[{ name: 'q', type: 'search', label: 'Nama / email / kode pelanggan' }]} />
 
-            <Card pad={false}>
-                {users.data.length === 0 ? <Empty title="Belum ada pelanggan" /> : (
+            {users.data.length === 0 ? <Card pad={false}><Empty title="Belum ada pelanggan" /></Card> : (<>
+                {/* HP & tablet: kartu — tanpa geser kiri-kanan */}
+                <div className="lg:hidden">
+                    <CardList>{users.data.map((u) => <UserCard key={u.id} u={u} onEdit={open} onToggle={toggle} onRemove={remove} />)}</CardList>
+                    <Pagination meta={users} />
+                </div>
+                {/* Laptop/desktop: tabel */}
+                <Card pad={false} className="hidden lg:block">
                     <div className="overflow-x-auto"><table className="table-app">
                         <thead><tr><th>Kode</th><th>Pengguna</th><th>Akun</th><th className="!text-center">Jamaah</th><th className="!text-center">Pesanan</th><th>Status</th><th className="!text-right">Aksi</th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
@@ -69,9 +75,9 @@ export default function Users({ users, filters }) {
                             ))}
                         </tbody>
                     </table></div>
-                )}
-                <Pagination meta={users} />
-            </Card>
+                    <Pagination meta={users} />
+                </Card>
+            </>)}
 
             <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
                 <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
@@ -108,5 +114,39 @@ function IconBtn({ label, onClick, disabled, className = '', children }) {
             className={`grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35 ${className}`}>
             {children}
         </button>
+    );
+}
+
+function UserCard({ u, onEdit, onToggle, onRemove }) {
+    return (
+        <ListCard tone={u.is_active ? undefined : 'border-red-200'}>
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">{u.name}</p>
+                    <p className="font-mono text-xs font-semibold text-brand-700">{u.customer_code}</p>
+                </div>
+                <span className="shrink-0">{u.is_active ? <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-600/20">Aktif</Badge> : <Badge className="bg-red-50 text-red-700 ring-red-600/20">Nonaktif</Badge>}</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1">
+                {u.google && <Badge className="bg-sky-50 text-sky-700 ring-sky-600/20">Google</Badge>}
+                {u.verified ? <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-600/20">Terverifikasi</Badge> : <Badge className="bg-amber-50 text-amber-700 ring-amber-600/20">Belum verifikasi</Badge>}
+                {!u.profile_completed && <Badge className="bg-slate-100 text-slate-500 ring-slate-300">Profil belum lengkap</Badge>}
+            </div>
+            <CardSection className="grid grid-cols-2 gap-4 text-sm">
+                <CardField label="Email" className="col-span-2"><span className="break-all font-normal">{u.email}</span></CardField>
+                {(u.phone || u.city) && <CardField label="Kontak" className="col-span-2"><span className="font-normal">{[u.phone, u.city].filter(Boolean).join(' · ')}</span></CardField>}
+                <CardField label="Jamaah">{u.jamaah > 0
+                    ? <Link href={route('admin.jamaah.show', u.customer_code)} className="inline-flex items-center gap-1 text-brand-700 hover:underline"><BookUser className="h-3.5 w-3.5" />{u.jamaah} orang</Link>
+                    : <span className="text-slate-400">0</span>}</CardField>
+                <CardField label="Pesanan">{u.orders}</CardField>
+                <CardField label="Login terakhir" className="col-span-2"><span className="font-normal">{u.last_login_at ?? 'belum pernah'}</span></CardField>
+            </CardSection>
+            <CardSection className="grid grid-cols-3 gap-2">
+                <button type="button" onClick={() => onEdit(u)} className="btn-outline btn-sm"><Pencil className="h-4 w-4" />Ubah</button>
+                <button type="button" onClick={() => onToggle(u)} className={`btn-outline btn-sm ${u.is_active ? 'text-amber-700' : 'text-emerald-700'}`}><Power className="h-4 w-4" />{u.is_active ? 'Nonaktif' : 'Aktifkan'}</button>
+                <button type="button" onClick={() => onRemove(u)} disabled={u.orders > 0} title={u.orders > 0 ? 'Tidak bisa dihapus: sudah ada pesanan' : 'Hapus'}
+                    className="btn-sm btn border border-red-200 bg-white text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" />Hapus</button>
+            </CardSection>
+        </ListCard>
     );
 }

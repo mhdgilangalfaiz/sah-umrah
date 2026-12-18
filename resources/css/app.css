@@ -32,9 +32,9 @@
     /* teks/placeholder yang tidak muat diakhiri "…" (bukan terpotong di tengah huruf) */
     select.input, input.input { @apply overflow-hidden whitespace-nowrap; }
     .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
-    .hint { @apply mt-1 text-[10px] leading-snug text-slate-500 sm:text-xs; }
-    /* Informasi tambahan (kotak info, catatan "i") — selalu lebih kecil dari kalimat utama, terutama di HP */
-    .note { @apply text-[10px] leading-snug sm:text-xs sm:leading-relaxed; }
+    .hint { @apply mt-1 text-xs leading-snug text-slate-500; }
+    /* Informasi tambahan (kotak info, catatan "i") — lebih kecil dari kalimat utama (text-sm), tapi minimal 12px agar tetap terbaca di HP */
+    .note { @apply text-xs leading-snug sm:leading-relaxed; }
     .error { @apply mt-1 text-xs font-medium text-red-600; }
 
     /* Tabel: teks satu baris; tabel lebar digulir menyamping di dalam pembungkus overflow-x-auto (tidak meluber keluar card). */

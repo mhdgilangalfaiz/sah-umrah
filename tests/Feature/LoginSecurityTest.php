@@ -6,6 +6,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use App\Support\Captcha;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 /** Captcha, pesan gagal yang seragam, dan kunci bertingkat 5 → 10 menit. */
@@ -51,6 +52,7 @@ class LoginSecurityTest extends TestCase
 
     public function test_lockout_one_minute_extends_while_locked_and_survives_refresh(): void
     {
+        $this->freezeSecond(); // hitungan detik pasti, tidak bergantung kecepatan test
         $u = User::factory()->create(['email' => 'budi@gmail.com']);
 
         // gagal 1x → kunci 1 menit
@@ -68,7 +70,7 @@ class LoginSecurityTest extends TestCase
         $this->travel(101)->seconds();
         $this->login(['email' => $u->email, 'password' => 'password'])->assertRedirect('/dashboard');
         $this->assertNull(session('login_lock_email'));
-        auth()->logout();
+        Auth::logout();
 
         $this->login(['email' => $u->email, 'password' => 'salah'])->assertSessionHasErrors(['lockout' => '60']);
     }

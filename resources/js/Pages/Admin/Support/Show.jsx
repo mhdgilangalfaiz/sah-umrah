@@ -55,7 +55,7 @@ export default function Show({ ticket, customer, messages: initial, history }) {
                             <div key={m.id} className={cx('flex flex-col', m.sender_type === 'admin' ? 'items-end' : 'items-start')}>
                                 <span className="mb-0.5 flex items-center gap-1 px-1 text-[11px] text-slate-500">{m.sender_type === 'bot' && <Bot className="h-3 w-3" />}{m.sender_type === 'bot' ? 'Asisten otomatis' : m.sender_type === 'admin' ? `${m.sender_name} (Admin)` : customer?.name}</span>
                                 <div className={cx('max-w-[80%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm [overflow-wrap:anywhere]', m.sender_type === 'admin' ? 'bg-brand-700 text-white' : m.sender_type === 'bot' ? 'bg-slate-100 text-slate-600' : 'bg-white shadow-soft ring-1 ring-slate-200')}>{m.message}</div>
-                                <span className="px-1 text-[10px] text-slate-400">{m.created_at}</span>
+                                <span className="px-1 text-[11px] text-slate-400">{m.created_at}</span>
                             </div>
                         ))}
                     </div>
