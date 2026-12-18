@@ -35,7 +35,7 @@ export default function PackageShow({ package: p, roomTypes, payment, flexible =
     const dep = flexible
         ? (customDate && !dateError ? { departure_date: customDate, return_date: addDaysIso(customDate, Math.max(1, p.duration_days) - 1), remaining: 10, unlimited: true } : undefined)
         : p.upcoming_departures.find((d) => d.id === depId);
-    // Batas pelunasan H-40: masih > 7 hari lagi → boleh dicicil, selain itu wajib lunas
+    // Batas pelunasan H-30: masih > 7 hari lagi → boleh dicicil, selain itu wajib lunas
     const settleBy = dep ? addDaysIso(dep.departure_date, -payment.settlement_days) : null;
     const mustPayFull = dep ? daysUntil(dep.departure_date) - payment.settlement_days <= 7 : false;
 

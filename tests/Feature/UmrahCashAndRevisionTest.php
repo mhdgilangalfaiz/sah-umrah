@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** Paket umrah: cicilan bebas (lunas H-40), pembayaran tunai via kwitansi kantor, dan revisi invoice oleh admin. */
+/** Paket umrah: cicilan bebas (lunas H-30), pembayaran tunai via kwitansi kantor, dan revisi invoice oleh admin. */
 class UmrahCashAndRevisionTest extends TestCase
 {
     use RefreshDatabase;
@@ -51,11 +51,11 @@ class UmrahCashAndRevisionTest extends TestCase
         ], $extra));
     }
 
-    public function test_cicilan_bebas_tanpa_termin_bulanan_lunas_h40(): void
+    public function test_cicilan_bebas_tanpa_termin_bulanan_lunas_h30(): void
     {
         $b = $this->booking();
 
-        $this->assertSame($b->departure->departure_date->copy()->subDays(40)->toDateString(), $b->payment_deadline->toDateString());
+        $this->assertSame($b->departure->departure_date->copy()->subDays(30)->toDateString(), $b->payment_deadline->toDateString());
         $this->assertSame(['Deposit Awal', 'Pelunasan'], $b->installments()->orderBy('sequence')->pluck('label')->all());
         $this->assertSame(6000000, $b->minimumPayment()); // deposit 3 jt × 2 jamaah
         $this->assertTrue($b->allowsCustomAmount());

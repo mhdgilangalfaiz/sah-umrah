@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * Skema cicilan kustom:
  *  - Pembayaran pertama WAJIB minimal deposit awal (default Rp3.000.000 per jamaah, diatur per paket).
  *  - Selanjutnya pelanggan bebas membayar nominal berapa pun (≥ minimal termin) sampai lunas.
- *  - Sisa tagihan = total − total dibayar. Batas pelunasan H-40 keberangkatan (cicilan bebas, tanpa termin bulanan).
+ *  - Sisa tagihan = total − total dibayar. Batas pelunasan H-30 keberangkatan (cicilan bebas, tanpa termin bulanan).
  *  - Lewat batas → pengingat email + WhatsApp otomatis terus-menerus sampai lunas.
  */
 class Booking extends Model implements Payable
@@ -144,7 +144,7 @@ class Booking extends Model implements Payable
             && in_array($this->status, ['cicilan_berjalan', 'menunggu_pembayaran'], true);
     }
 
-    /** Kueri padanan isOverdue() untuk filter & hitungan admin (batas pelunasan H-40 lewat, belum lunas) */
+    /** Kueri padanan isOverdue() untuk filter & hitungan admin (batas pelunasan H-30 lewat, belum lunas) */
     public function scopeOverdue($q)
     {
         return $q->whereIn('status', ['cicilan_berjalan', 'menunggu_pembayaran'])

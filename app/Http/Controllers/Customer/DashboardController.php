@@ -100,7 +100,7 @@ class DashboardController extends Controller
             }
         }
 
-        // Cicilan umrah bebas (tanpa termin) → yang ditandai cukup batas pelunasan H-40 di atas
+        // Cicilan umrah bebas (tanpa termin) → yang ditandai cukup batas pelunasan H-30 di atas
 
         // ---- Tiket pesawat
         $u->flightOrders()->with('flight')->whereNotIn('status', ['dibatalkan', 'kedaluwarsa'])->get()

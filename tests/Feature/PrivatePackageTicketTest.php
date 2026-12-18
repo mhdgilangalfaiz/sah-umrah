@@ -25,8 +25,8 @@ class PrivatePackageTicketTest extends TestCase
     public function test_seeder_membuat_paket_private_termasuk_dan_tanpa_tiket(): void
     {
         $private = Package::where('category', 'private')->get();
-        $this->assertCount(4, $private);
-        $this->assertSame(2, $private->where('includes_flight', true)->count());
+        $this->assertCount(5, $private);
+        $this->assertSame(3, $private->where('includes_flight', true)->count());
         $lainnya = $private->firstWhere('includes_flight', false);
         $this->assertNull($lainnya->airline);
         $this->assertSame(0, $lainnya->price_triple);
@@ -37,13 +37,13 @@ class PrivatePackageTicketTest extends TestCase
     public function test_daftar_umrah_private_bisa_disaring_termasuk_atau_tanpa_tiket(): void
     {
         $this->get('/paket-umrah?kategori=private')->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->has('packages.data', 4)->where('ticketCounts.termasuk', 2)->where('ticketCounts.tanpa', 2));
+            ->has('packages.data', 5)->where('ticketCounts.termasuk', 3)->where('ticketCounts.tanpa', 2));
 
         $this->get('/paket-umrah?kategori=private&tiket=tanpa')->assertInertia(fn (Assert $p) => $p
             ->has('packages.data', 2)->where('packages.data', fn ($d) => collect($d)->every(fn ($x) => $x['includes_flight'] === false)));
 
         $this->get('/paket-umrah?kategori=private&tiket=termasuk')->assertInertia(fn (Assert $p) => $p
-            ->has('packages.data', 2)->where('packages.data', fn ($d) => collect($d)->every(fn ($x) => $x['includes_flight'] === true)));
+            ->has('packages.data', 3)->where('packages.data', fn ($d) => collect($d)->every(fn ($x) => $x['includes_flight'] === true)));
     }
 
     public function test_tipe_kamar_berharga_nol_tidak_bisa_dipesan(): void
@@ -117,7 +117,7 @@ class PrivatePackageTicketTest extends TestCase
 
     public function test_tanggal_terlalu_dekat_atau_paket_grup_ditolak(): void
     {
-        // lebih cepat dari H-40 + jeda → ditolak
+        // lebih cepat dari H-30 + jeda → ditolak
         $this->orderPrivate(['departure_date' => today()->addDays(20)->toDateString()])->assertSessionHasErrors('departure');
         // lebih dari batas maksimal
         $this->orderPrivate(['departure_date' => today()->addDays(400)->toDateString()])->assertSessionHasErrors('departure');

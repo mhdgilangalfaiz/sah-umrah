@@ -95,7 +95,7 @@
 
 @if($payable instanceof \App\Models\Booking && $payable->payment_scheme === 'cicilan' && $payable->payment_deadline && $invoice->type === 'invoice')
     <p style="margin-top:12px">Cicilan bebas (kapan saja &amp; berapa kali saja). <b>Batas pelunasan: {{ $payable->payment_deadline->translatedFormat('d F Y') }}</b>
-        (H-{{ (int) config('payment.settlement_days_before_departure', 40) }} sebelum keberangkatan {{ $payable->departure->departure_date->translatedFormat('d F Y') }}).</p>
+        (H-{{ (int) config('payment.settlement_days_before_departure', 30) }} sebelum keberangkatan {{ $payable->departure->departure_date->translatedFormat('d F Y') }}).</p>
 @endif
 
 <table style="width:100%; margin-top:26px">

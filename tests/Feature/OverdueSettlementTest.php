@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Pesanan yang melewati batas pelunasan (tiket H-30, umrah H-40) tidak dibatalkan:
+ * Pesanan yang melewati batas pelunasan (tiket H-30, umrah H-30) tidak dibatalkan:
  * ditandai "terlambat" untuk admin & jamaah, dan jamaah diingatkan setiap hari sampai lunas.
  */
 class OverdueSettlementTest extends TestCase
@@ -89,7 +89,7 @@ class OverdueSettlementTest extends TestCase
         $this->artisan('reminders:installments')->assertSuccessful(); // cron berjalan dua kali di hari yang sama
 
         Notification::assertSentToTimes($this->buyer, SystemNotification::class, 2); // 1× "pesanan dibuat" + 1× pengingat terlambat
-        Notification::assertSentTo($this->buyer, SystemNotification::class, fn ($n) => str_contains($n->title, 'Pelunasan Tiket Terlambat')
+        Notification::assertSentTo($this->buyer, SystemNotification::class, fn ($n) => str_contains($n->title, 'Wajib Pelunasan Tiket')
             && $n->level === 'danger' && str_contains($n->message, 'Rp14.000.000'));
         Notification::assertSentTo($this->admin, SystemNotification::class, fn ($n) => str_contains($n->title, 'pesanan tiket terlambat bayar'));
 
@@ -99,7 +99,7 @@ class OverdueSettlementTest extends TestCase
         Notification::assertSentToTimes($this->buyer, SystemNotification::class, 3);
     }
 
-    public function test_umrah_terlambat_mulai_sehari_setelah_batas_h40(): void
+    public function test_umrah_terlambat_mulai_sehari_setelah_batas_h30(): void
     {
         $pkg = Package::create(['name' => 'Paket Uji', 'slug' => 'paket-uji', 'type' => 'reguler', 'duration_days' => 9,
             'price_quad' => 30000000, 'price_triple' => 32000000, 'price_double' => 35000000, 'min_deposit' => 3000000]);
@@ -120,5 +120,24 @@ class OverdueSettlementTest extends TestCase
         $this->actingAs($this->buyer)->get(route('customer.bookings.index'))->assertInertia(fn ($p) => $p->where('bookings.data.0.overdue', true));
         $this->actingAs($this->buyer)->get(route('customer.bookings.show', $b))->assertInertia(fn ($p) => $p->where('overdue', true));
         $this->actingAs($this->admin)->get(route('admin.bookings.index', ['terlambat' => 1]))->assertInertia(fn ($p) => $p->has('bookings.data', 1));
+    }
+
+    public function test_umrah_lewat_h30_dapat_notifikasi_jatuh_tempo_wajib_pelunasan(): void
+    {
+        $pkg = Package::create(['name' => 'Paket Uji', 'slug' => 'paket-uji-h30', 'type' => 'reguler', 'duration_days' => 9,
+            'price_quad' => 30000000, 'price_triple' => 32000000, 'price_double' => 35000000, 'min_deposit' => 3000000]);
+        $dep = $pkg->departures()->create(['departure_date' => now()->addDays(150), 'return_date' => now()->addDays(158), 'quota' => 20]);
+        $this->actingAs($this->buyer)->post('/pesan/umrah', ['departure_id' => $dep->id, 'room_type' => 'quad', 'scheme' => 'cicilan', 'agree' => true,
+            'passengers' => [['full_name' => 'Jamaah 1', 'gender' => 'L', 'birth_date' => '1980-01-01']]])->assertSessionHasNoErrors();
+        $b = Booking::firstOrFail();
+        $this->assertSame($dep->departure_date->copy()->subDays(30)->toDateString(), $b->payment_deadline->toDateString());
+
+        $b->update(['status' => 'cicilan_berjalan', 'paid_amount' => 3000000, 'payment_deadline' => today()->subDays(2)]);
+        $this->artisan('reminders:installments')->assertSuccessful();
+
+        Notification::assertSentTo($this->buyer, SystemNotification::class, fn ($n) => str_contains($n->title, 'Sudah Jatuh Tempo')
+            && str_contains($n->title, 'Wajib Pelunasan') && str_contains($n->message, 'H-30') && str_contains($n->message, 'Rp27.000.000')
+            && $n->level === 'danger');
+        Notification::assertSentTo($this->admin, SystemNotification::class, fn ($n) => str_contains($n->title, 'pesanan umrah terlambat bayar'));
     }
 }

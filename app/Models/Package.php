@@ -37,7 +37,7 @@ class Package extends Model
     /** Rentang tanggal yang boleh dipilih untuk paket bertanggal bebas: ['min' => Y-m-d, 'max' => Y-m-d]. */
     public static function flexibleDateRange(): array
     {
-        $min = today()->addDays((int) config('payment.settlement_days_before_departure', 40) + (int) config('payment.private_min_lead_days', 14));
+        $min = today()->addDays((int) config('payment.settlement_days_before_departure', 30) + (int) config('payment.private_min_lead_days', 7));
 
         return ['min' => $min->toDateString(), 'max' => today()->addDays((int) config('payment.private_max_days_ahead', 365))->toDateString()];
     }

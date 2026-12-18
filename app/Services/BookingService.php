@@ -44,7 +44,7 @@ class BookingService
 
             $deadline = $dep->paymentDeadline();
             if ($scheme === 'cicilan' && $deadline->lte(today()->addDays(7))) {
-                throw ValidationException::withMessages(['scheme' => 'Keberangkatan sudah dekat — pelunasan wajib paling lambat H-'.config('payment.settlement_days_before_departure', 40).' sehingga paket ini hanya dapat dibayar lunas.']);
+                throw ValidationException::withMessages(['scheme' => 'Keberangkatan sudah dekat — pelunasan wajib paling lambat H-'.config('payment.settlement_days_before_departure', 30).' sehingga paket ini hanya dapat dibayar lunas.']);
             }
 
             if (! $dep->package->roomAvailable($roomType)) {
@@ -93,7 +93,7 @@ class BookingService
     }
 
     /**
-     * Tagihan umrah: Deposit Awal (saat kursi ditahan) lalu "Pelunasan" dengan batas H-40.
+     * Tagihan umrah: Deposit Awal (saat kursi ditahan) lalu "Pelunasan" dengan batas H-30.
      * Tidak ada termin bulanan — jamaah bebas mencicil kapan saja & berapa kali saja sampai lunas.
      */
     public function buildSchedule(Booking $booking, Carbon $holdUntil, Carbon $deadline): void

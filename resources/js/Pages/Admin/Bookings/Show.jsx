@@ -49,7 +49,7 @@ export default function Show({ booking: b, customer, passengers, payments, outst
                         <Progress className="mt-3" value={(b.paid_amount / b.total_amount) * 100} />
                         <p className="mt-3 text-sm text-slate-600">
                             {b.payment_scheme === 'cicilan'
-                                ? <>Cicilan bebas — jamaah membayar kapan saja & berapa kali saja. <b>Batas pelunasan {date(b.payment_deadline)}</b> (H-40 keberangkatan).</>
+                                ? <>Cicilan bebas — jamaah membayar kapan saja & berapa kali saja. <b>Batas pelunasan {date(b.payment_deadline)}</b> (H-30 keberangkatan).</>
                                 : <>Skema bayar lunas.</>}
                         </p>
                         {revising && <BookingRevisionForm b={b} lines={invoiceLines} extras={invoiceExtras} terms={terms} defaultTerms={defaultTerms} onClose={() => setRevising(false)} />}

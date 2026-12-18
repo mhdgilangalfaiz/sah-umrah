@@ -98,7 +98,7 @@ class OrderController extends Controller
             'cashPayments' => $booking->payments()->where('method', 'tunai')->whereIn('status', ['menunggu_verifikasi', 'ditolak'])->get()
                 ->map(fn ($p) => ['code' => $p->code, 'amount' => (int) $p->amount, 'status' => $p->status, 'review_note' => $p->review_note,
                     'paid_at' => $p->paid_at?->format('d/m/Y'), 'proof_url' => $p->proof_url]),
-            'settlementDays' => (int) config('payment.settlement_days_before_departure', 40),
+            'settlementDays' => (int) config('payment.settlement_days_before_departure', 30),
         ]);
     }
 

@@ -14,7 +14,7 @@ use Illuminate\Database\QueryException;
 /**
  * Pengingat cicilan:
  *  - H-7, H-3, H-1 sebelum jatuh tempo termin → email + in-app
- *  - Umrah: termin lewat jatuh tempo / batas pelunasan (H-40 keberangkatan) terlewati
+ *  - Umrah: termin lewat jatuh tempo / batas pelunasan (H-30 keberangkatan) terlewati
  *  - Tiket pesawat: batas pelunasan (H-30) terlewati padahal belum lunas → ditandai terlambat (tidak dibatalkan)
  *      → email + WhatsApp otomatis SETIAP HARI sampai lunas
  * ReminderLog (unik per hari) mencegah pengiriman ganda bila cron berjalan lebih dari sekali.
@@ -57,11 +57,13 @@ class SendInstallmentReminders extends Command
                         }
                         if ($this->once($b, 'overdue', 'email')) {
                             $this->once($b, 'overdue', 'whatsapp');
-                            $days = (int) abs(today()->diffInDays($b->isOverdue() ? $b->payment_deadline : $lateInst->due_date));
-                            $b->user->notify(new SystemNotification('cicilan', '⚠️ Tagihan Terlambat — '.$b->code,
-                                "Pembayaran paket {$b->departure->package->name} telah melewati jatuh tempo ({$days} hari). Sisa tagihan {$rp}. ".
-                                'Mohon segera lakukan pelunasan melalui sistem agar keberangkatan Anda tidak terganggu. Pengingat ini akan dikirim setiap hari hingga tagihan lunas.',
-                                $b->customerUrl(), 'Bayar Sekarang', true, true, 'danger'));
+                            $due = $b->isOverdue() ? $b->payment_deadline : $lateInst->due_date;
+                            $days = max(1, (int) abs(today()->diffInDays($due)));
+                            $b->user->notify(new SystemNotification('cicilan', '⚠️ Sudah Jatuh Tempo — Wajib Pelunasan '.$b->code,
+                                "Tagihan paket {$b->departure->package->name} sudah jatuh tempo. Batas pelunasan {$due->translatedFormat('d F Y')} ".
+                                '(H-'.config('payment.settlement_days_before_departure', 30)." sebelum keberangkatan) sudah lewat {$days} hari. Sisa tagihan {$rp}. ".
+                                'Anda sudah harus melakukan pelunasan sekarang agar keberangkatan tidak terganggu. Pengingat ini dikirim setiap hari hingga tagihan lunas.',
+                                $b->customerUrl(), 'Lunasi Sekarang', true, true, 'danger'));
                             $sent++;
                         }
                         continue;
@@ -99,9 +101,10 @@ class SendInstallmentReminders extends Command
                 $days = max(1, (int) abs(today()->diffInDays($o->settlement_due_at->copy()->startOfDay())));
                 $rp = 'Rp'.number_format($o->outstandingAmount(), 0, ',', '.');
                 $route = $o->flight ? "{$o->flight->origin_code}–{$o->flight->destination_code} ".$o->flight->depart_at->translatedFormat('d M Y') : $o->code;
-                $o->user->notify(new SystemNotification('cicilan', '⚠️ Pelunasan Tiket Terlambat — '.$o->code,
-                    "Batas pelunasan tiket {$route} ({$o->settlement_due_at->translatedFormat('d F Y')}) sudah lewat {$days} hari. Sisa tagihan {$rp}. ".
-                    'Mohon segera lakukan pelunasan agar seat tetap aman dan e-ticket dapat diterbitkan. Pengingat ini dikirim setiap hari hingga tagihan lunas.',
+                $o->user->notify(new SystemNotification('cicilan', '⚠️ Sudah Jatuh Tempo — Wajib Pelunasan Tiket '.$o->code,
+                    "Tagihan tiket {$route} sudah jatuh tempo. Batas pelunasan {$o->settlement_due_at->translatedFormat('d F Y')} ".
+                    '(H-'.config('payment.flight_settlement_days', 30)." sebelum keberangkatan) sudah lewat {$days} hari. Sisa tagihan {$rp}. ".
+                    'Anda sudah harus melakukan pelunasan sekarang agar seat tetap aman dan e-ticket dapat diterbitkan. Pengingat ini dikirim setiap hari hingga tagihan lunas.',
                     $o->customerUrl(), 'Lunasi Sekarang', true, true, 'danger'));
                 $sent++;
             }

@@ -71,7 +71,7 @@ SYARAT & KETENTUAN
 A. Pembayaran
 1. Pemesanan paket dikonfirmasi setelah pembayaran deposit awal sesuai ketentuan paket.
 2. Sisa tagihan dapat dicicil kapan saja dan berapa kali saja, tanpa jadwal termin bulanan.
-3. Pelunasan wajib dilakukan paling lambat H-40 sebelum tanggal keberangkatan.
+3. Pelunasan wajib dilakukan paling lambat H-30 sebelum tanggal keberangkatan.
 4. Pembayaran dapat dilakukan melalui Virtual Account (Mandiri, BSI, Muamalat), QRIS, atau tunai di kantor.
 5. Pembayaran tunai di kantor wajib disertai kwitansi resmi dari kantor. Kwitansi diunggah sebagai bukti pembayaran dan tercatat di invoice setelah diverifikasi admin.
 
