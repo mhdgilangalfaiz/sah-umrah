@@ -66,7 +66,7 @@ class RefundController extends Controller
             'admin_note' => 'nullable|string|max:1000',
             'cancel_order' => 'boolean',
             'transfer_proof' => 'required_if:action,selesai|nullable|file|max:5120|mimes:jpg,jpeg,png,pdf',
-        ]);
+        ], ['transfer_proof.required_if' => 'Unggah bukti transfer terlebih dahulu.'], ['transfer_proof' => 'bukti transfer']);
 
         // Satu keputusan per pengajuan: baris refund dikunci agar klik ganda / dua admin bersamaan tidak memproses dua kali
         return DB::transaction(function () use ($request, $refund, $bookings, $data) {
@@ -121,6 +121,13 @@ class RefundController extends Controller
                     $order->cancelOrder($amount > 0 ? 'refund' : 'dibatalkan');
                 }
                 $rp = 'Rp'.number_format($refund->approved_amount, 0, ',', '.');
+                // bukti transfer langsung diunggah saat menyetujui (opsional) → refund langsung selesai
+                if ($request->hasFile('transfer_proof') && $amount > 0) {
+                    $path = FileStorage::storePrivate($request->file('transfer_proof'), 'refunds/'.$refund->user_id, 'bukti-transfer-refund');
+                    $refund->update(['status' => 'selesai', 'transfer_proof_path' => $path]);
+                    $msg = "Pengajuan {$refund->code} DISETUJUI".($cancel ? " dan pesanan {$order->code} resmi dibatalkan" : '').". Dana {$rp} sudah ditransfer ke rekening Anda — bukti transfer dapat dilihat di menu Refund.";
+                    break;
+                }
                 $msg = $cancel
                     ? "Pengajuan {$refund->code} DISETUJUI. Pesanan {$order->code} resmi dibatalkan".($amount > 0 ? " dan dana {$rp} sedang diproses untuk ditransfer ke rekening Anda." : '.')
                     : "Pengajuan {$refund->code} DISETUJUI sebesar {$rp}. Dana akan ditransfer ke rekening Anda.";

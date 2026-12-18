@@ -3,6 +3,7 @@ import { ExternalLink, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import AirlineLogos from '@/Components/admin/AirlineLogos';
+import { CropModal } from '@/Components/CropFileInput';
 import { Card, Input, PageHeader, Select, Textarea, cx } from '@/Components/ui';
 
 const TABS = [
@@ -209,6 +210,7 @@ function ImageField({ label, current, file, onPick, canReset, resetting, onReset
     const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
     useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
     const src = preview ?? current;
+    const [raw, setRaw] = useState(null);
     return (
         <div>
             <label className="label">{label}</label>
@@ -220,7 +222,7 @@ function ImageField({ label, current, file, onPick, canReset, resetting, onReset
             <div className="mt-2 flex flex-wrap gap-2">
                 <label className="btn-outline btn-sm cursor-pointer">
                     <ImagePlus className="h-4 w-4" />{file ? 'Ganti pilihan' : 'Unggah gambar'}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { onPick(e.target.files[0] ?? null); e.target.value = ''; }} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { setRaw(e.target.files[0] ?? null); e.target.value = ''; }} />
                 </label>
                 {file && <button type="button" onClick={() => onPick(null)} className="btn-ghost btn-sm">Batal</button>}
                 {canReset && !file && (
@@ -232,6 +234,7 @@ function ImageField({ label, current, file, onPick, canReset, resetting, onReset
             {file && <p className="mt-1 text-xs text-brand-700">Baru: {file.name} — tersimpan setelah klik Simpan.</p>}
             {resetting && <p className="mt-1 text-xs text-amber-700">Akan dikembalikan ke gambar bawaan setelah disimpan.</p>}
             {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+            <CropModal file={raw} heading={label} onDone={(f) => { setRaw(null); if (f) onPick(f); }} />
             {error && <p className="error">{error}</p>}
         </div>
     );

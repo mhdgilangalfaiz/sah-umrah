@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Item galeri.
@@ -38,14 +40,23 @@ class Gallery extends Model
         return array_values(array_filter($this->photos ?: [$this->image]));
     }
 
-    /** [{path, url, name}] untuk tampilan admin & halaman utama */
+    /**
+     * File unggahan ada di disk? (database bisa dibagikan antar komputer, tapi folder storage/app/public tidak ikut git —
+     * file yang tidak ada akan tampil sebagai kotak kosong, jadi disaring di halaman utama dan ditandai di admin).
+     */
+    public static function fileExists(?string $path): bool
+    {
+        return $path && (Str::startsWith($path, ['/', 'http://', 'https://']) || Storage::disk('public')->exists($path));
+    }
+
+    /** [{path, url, name, missing}] untuk tampilan admin & halaman utama */
     public function getPhotoItemsAttribute(): array
     {
         if ($this->isVideo()) {
             return [];
         }
 
-        return array_map(fn ($p) => ['path' => $p, 'url' => Package::mediaUrl($p), 'name' => basename($p)], $this->paths());
+        return array_map(fn ($p) => ['path' => $p, 'url' => Package::mediaUrl($p), 'name' => basename($p), 'missing' => ! self::fileExists($p)], $this->paths());
     }
 
     /** Simpan daftar foto album; foto pertama sekaligus jadi sampul. */

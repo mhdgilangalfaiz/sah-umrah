@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { ImagePlus, Loader2, Pencil, Plane, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { CropModal } from '@/Components/CropFileInput';
 
 const opts = (extra = {}) => ({ preserveScroll: true, preserveState: true, forceFormData: true, ...extra });
 
@@ -50,6 +51,7 @@ export default function AirlineLogos({ airlines }) {
 
 function AirlineRow({ a, busy, onPick, onRename, onRemove }) {
     const input = useRef(null);
+    const [raw, setRaw] = useState(null);
     return (
         <li className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
             <button type="button" onClick={() => input.current?.click()} title={a.logo_url ? 'Ganti logo' : 'Unggah logo'}
@@ -63,8 +65,9 @@ function AirlineRow({ a, busy, onPick, onRename, onRemove }) {
             </div>
             <button type="button" onClick={onRename} title="Ubah nama" aria-label="Ubah nama" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><Pencil className="h-4 w-4" /></button>
             <button type="button" onClick={onRemove} title="Hapus" aria-label="Hapus" className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
-            <input ref={input} type="file" accept="image/png,image/webp,image/jpeg,image/svg+xml" className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onPick(f); }} />
+            <input ref={input} type="file" accept="image/png,image/webp,image/jpeg" className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setRaw(f); }} />
+            <CropModal file={raw} heading={`Logo ${a.name}`} onDone={(f) => { setRaw(null); if (f) onPick(f); }} />
         </li>
     );
 }

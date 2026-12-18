@@ -17,9 +17,13 @@ class Airline extends Model
 
     public function packages() { return $this->hasMany(Package::class, 'airline', 'name'); }
 
+    /** Rute tiket pesawat yang dilayani maskapai ini (menu Rute & Harga Tiket) */
+    public function routes() { return $this->hasMany(FlightRoute::class); }
+
     public function getLogoUrlAttribute(): ?string
     {
-        return Package::mediaUrl($this->logo);
+        // belum diunggah admin → logo bawaan (public/images/airlines) bila ada
+        return Package::mediaUrl($this->logo) ?? ($this->name ? self::bundledLogo($this->name) : null);
     }
 
     /**

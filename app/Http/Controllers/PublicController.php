@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Flight;
+use App\Models\Airline;
+use App\Models\FlightOrder;
+use App\Models\FlightRoute;
 use App\Models\Package;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Setting;
 use App\Models\VisaService;
-use App\Services\Flights\FlightSearch;
+use App\Support\Airports;
 use App\Support\LandingPage;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -58,6 +60,8 @@ class PublicController extends Controller
         if ($max = $request->integer('harga_maks')) {
             $q->where('price_quad', '<=', $max);
         }
+        // paket yang sudah punya jadwal keberangkatan selalu tampil lebih dulu, baru diurutkan harga
+        $q->withExists('upcomingDepartures as has_schedule')->orderByDesc('has_schedule');
         $sort = $request->string('urut', 'termurah')->toString();
         $sort === 'termahal' ? $q->orderByDesc('price_quad') : $q->orderBy('price_quad');
 
@@ -90,30 +94,24 @@ class PublicController extends Controller
         ]);
     }
 
-    public function flights(Request $request, FlightSearch $search)
+    /**
+     * Halaman Tiket Pesawat: form pengajuan (maskapai, tanggal, asal, tujuan, penumpang) di atas,
+     * daftar rute yang dilayani + harga perkiraan per orang di bawahnya. Rute & harga diatur admin.
+     */
+    public function flights()
     {
-        $criteria = $request->validate([
-            'asal' => 'nullable|string|max:60',   // kode bandara atau nama kota yang diketik bebas
-            'tujuan' => 'nullable|string|max:60',
-            'tanggal' => 'nullable|date|after_or_equal:today',
-            'penumpang' => 'nullable|integer|min:1|max:999',
-            'kelas' => 'nullable|in:ekonomi,bisnis',
-            'jenis' => 'nullable|in:oneway,pp',
-            'transit' => 'nullable|in:langsung,transit',
-            'hari' => 'nullable|integer|min:1|max:90', // lama perjalanan PP, mis. 12 = "12D"
-        ], ['tanggal.after_or_equal' => 'Tanggal berangkat tidak boleh sebelum hari ini.']);
-        $searched = $request->hasAny(['asal', 'tujuan', 'tanggal', 'jenis', 'transit', 'hari']);
+        $routes = FlightRoute::with('airline')->active()->whereHas('airline')->get()
+            ->sortBy([fn ($r) => $r->airline->name, fn ($r) => $r->origin_country, fn ($r) => Airports::city($r->destination_code)])->values();
 
         return Inertia::render('Public/Flights', [
-            'criteria' => $criteria,
-            'results' => $searched ? $search->search($criteria) : $search->upcoming(),
-            'searched' => $searched,
-            'airports' => $search->airports(),
-            'tripDays' => $search->tripDayOptions(),
-            'checkedAt' => now()->format('Y-m-d H:i:s'),
+            'routes' => $routes->map->forPublic(),
+            // semua maskapai langsung tampil begitu ditambahkan admin; yang punya rute lebih dulu
+            'airlines' => Airline::orderBy('name')->get()->map(fn ($a) => ['id' => $a->id, 'name' => $a->name, 'logo' => $a->logo_url, 'has_routes' => $routes->contains('airline_id', $a->id)])
+                ->sortByDesc('has_routes')->values(),
+            'airports' => Airports::options(),
+            'minDate' => now()->addDays(FlightOrder::MIN_LEAD_DAYS)->toDateString(),
         ]);
     }
-
     public function visa()
     {
         return Inertia::render('Public/Visa', [

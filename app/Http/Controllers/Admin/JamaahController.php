@@ -88,7 +88,7 @@ class JamaahController extends Controller
 
         $tripLabel = fn ($o) => match (true) {
             $o instanceof \App\Models\Booking => ['kind' => 'Umrah', 'code' => $o->code, 'title' => $o->departure?->package?->name, 'date' => $o->departure?->departure_date?->toDateString(), 'status' => $o->status, 'url' => route('admin.bookings.show', $o)],
-            $o instanceof \App\Models\FlightOrder => ['kind' => 'Tiket', 'code' => $o->code, 'title' => $o->flight ? "{$o->flight->origin_city} → {$o->flight->destination_city}" : 'Tiket pesawat', 'date' => $o->flight?->depart_at?->toDateString(), 'status' => $o->status, 'url' => route('admin.flight-orders.show', $o)],
+            $o instanceof \App\Models\FlightOrder => ['kind' => 'Tiket', 'code' => $o->code, 'title' => $o->airlineName() ? $o->airlineName().' · '.$o->routeLabel() : 'Tiket pesawat', 'date' => $o->departAt()?->toDateString(), 'status' => $o->status, 'url' => route('admin.flight-orders.show', $o)],
             default => null,
         };
 

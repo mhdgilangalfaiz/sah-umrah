@@ -129,11 +129,29 @@ class OrderController extends Controller
         return redirect()->route('customer.bookings.index')->with('success', 'Pesanan dibatalkan dan kursi telah dilepas.');
     }
 
+    /** Batalkan pengajuan tiket / invoice tiket yang belum dibayar sama sekali (yang sudah dibayar → pengajuan refund) */
+    public function cancelFlightOrder(Request $request, FlightOrder $flightOrder)
+    {
+        $this->ensureOwner($flightOrder);
+        // dicek ulang di dalam kunci: admin bisa saja menetapkan harga / pembayaran masuk bersamaan
+        $ok = \Illuminate\Support\Facades\DB::transaction(function () use ($flightOrder) {
+            $order = FlightOrder::lockForUpdate()->findOrFail($flightOrder->id);
+
+            return $order->cancellableByCustomer() && $order->cancelOrder('dibatalkan');
+        });
+        abort_unless($ok, 422, 'Pesanan tiket yang sudah dibayar dibatalkan melalui pengajuan refund.');
+        Audit::log('pesanan.tiket_batal_pelanggan', "Pelanggan membatalkan tiket {$flightOrder->code}", $flightOrder);
+        AdminNotifier::notify('pesanan', 'Pengajuan tiket dibatalkan pelanggan '.$flightOrder->code,
+            $flightOrder->airlineName().' '.$flightOrder->routeLabel().', '.$flightOrder->pax_count.' penumpang.', route('admin.flight-orders.show', $flightOrder));
+
+        return redirect()->route('customer.flight-orders.index')->with('success', 'Pesanan tiket '.$flightOrder->code.' dibatalkan.');
+    }
+
     public function flightOrders(Request $request)
     {
         return Inertia::render('Customer/FlightOrders', [
             'orders' => FlightOrder::with('flight')->where('user_id', $request->user()->id)->latest()->paginate(10)
-                ->through(fn (FlightOrder $o) => $o->toArray() + ['closure' => $o->closureInfo(), 'overdue' => $o->isOverdue()]),
+                ->through(fn (FlightOrder $o) => $o->toArray() + ['closure' => $o->closureInfo(), 'overdue' => $o->isOverdue(), 'trip' => $o->tripSummary()]),
         ]);
     }
 
@@ -148,6 +166,12 @@ class OrderController extends Controller
             'order' => $flightOrder,
             // pesanan batal / refund / kedaluwarsa → halaman berhenti dengan keterangan akhir
             'closure' => $flightOrder->closureInfo(),
+            'trip' => $flightOrder->tripSummary(),
+            'request' => $flightOrder->isRequest() ? [
+                'hold_hours' => (int) config('payment.flight_hold_hours', 24),
+                'dp_percent' => (int) config('payment.flight_min_dp_percent', 30),
+                'settlement_days' => (int) config('payment.flight_settlement_days', 30),
+            ] : null,
             // Detail penerbangan & catatan revisi terbaru (bila admin merevisi invoice)
             'flightDetails' => $active?->details['flight'] ?? null,
             'revisionNote' => $active && $active->revision > 0 ? ['number' => $active->number, 'notes' => $active->notes, 'at' => $active->issued_at->format('d/m/Y H:i')] : null,

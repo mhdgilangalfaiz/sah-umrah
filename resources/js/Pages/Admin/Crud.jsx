@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
+import CropFileInput from '@/Components/CropFileInput';
 import { Badge, Card, CardField, CardList, CardSection, Empty, ListCard, PageHeader, Pagination, cx } from '@/Components/ui';
 import { dateTime, rupiah } from '@/lib/format';
 
@@ -39,7 +40,7 @@ export default function Crud({ resource, title, description, columns, fields, it
         if (key === 'logo') return item.logo_url ? <img src={item.logo_url} alt="" className="h-10 w-28 rounded-lg bg-white object-contain p-1 ring-1 ring-slate-200" /> : <span className="text-xs font-semibold text-amber-700">Belum ada logo</span>;
         if (key === 'image' || key === 'cover_image' || key === 'photo') { const url = item[`${key === 'cover_image' ? 'cover' : key}_url`]; return url ? <img src={url} alt="" className="h-12 w-16 rounded-lg object-cover" /> : '-'; }
         if (key === 'is_active') return v ? <Badge className="bg-emerald-50 text-emerald-700 ring-emerald-600/20">Ya</Badge> : <Badge className="bg-slate-100 text-slate-500 ring-slate-300">Tidak</Badge>;
-        if (key === 'price') return rupiah(v);
+        if (['price', 'price_oneway', 'price_pp'].includes(key)) return v == null ? <span className="text-slate-400">dikonfirmasi admin</span> : rupiah(v);
         if (key === 'published_at') return v ? dateTime(v) : <span className="text-amber-700">Draft</span>;
         return <span className="line-clamp-2 max-w-xs whitespace-normal">{String(v ?? '-')}</span>;
     };
@@ -108,6 +109,15 @@ export default function Crud({ resource, title, description, columns, fields, it
                         <div key={f.name}>
                             {f.type !== 'checkbox' && <label className="label">{f.label}</label>}
                             {f.type === 'text' && <input className="input" value={form.data[f.name]} onChange={(e) => form.setData(f.name, e.target.value)} />}
+                            {/* nominal Rupiah: tampil dengan titik ribuan (15.000.000), dikirim angka saja */}
+                            {f.type === 'money' && (
+                                <div className="relative">
+                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">Rp</span>
+                                    <input type="text" inputMode="numeric" className="input pl-10" placeholder="0"
+                                        value={String(form.data[f.name] ?? '').replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+                                        onChange={(e) => form.setData(f.name, e.target.value.replace(/\D/g, ''))} />
+                                </div>
+                            )}
                             {f.type === 'number' && <input type="number" className="input" value={form.data[f.name]} onChange={(e) => form.setData(f.name, e.target.value)} />}
                             {f.type === 'month' && <input type="month" className="input" value={form.data[f.name]} onChange={(e) => form.setData(f.name, e.target.value)} />}
                             {f.type === 'datetime' &&<input type="datetime-local" className="input" value={form.data[f.name]} onChange={(e) => form.setData(f.name, e.target.value)} />}
@@ -115,7 +125,7 @@ export default function Crud({ resource, title, description, columns, fields, it
                             {f.type === 'richtext' && <textarea rows={12} className="input font-mono text-xs" value={form.data[f.name]} onChange={(e) => form.setData(f.name, e.target.value)} placeholder="<p>Paragraf…</p><h3>Subjudul</h3>" />}
                             {f.type === 'select' && <select className="input" value={form.data[f.name]} onChange={(e) => form.setData(f.name, e.target.value)}>{Object.entries(f.options).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}
                             {f.type === 'checkbox' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!form.data[f.name]} onChange={(e) => form.setData(f.name, e.target.checked)} />{f.label}</label>}
-                            {f.type === 'image' && <input type="file" accept="image/*" onChange={(e) => form.setData(f.name, e.target.files[0])} className="text-sm" />}
+                            {f.type === 'image' && <CropFileInput key={edit?.id ?? 'baru'} heading={f.label} onChange={(file) => form.setData(f.name, file)} />}
                             {form.errors[f.name] && <p className="error">{form.errors[f.name]}</p>}
                         </div>
                     ))}

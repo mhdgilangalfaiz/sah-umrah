@@ -16,7 +16,7 @@ export const GROUPS = [
     ['Utama', [['Dashboard', 'admin.dashboard', null, LayoutDashboard, null]]],
     ['Pembelian', [
         ['Pesanan Umrah', 'admin.bookings.index', null, ClipboardList, VIEW, null, 'admin.bookings.*'],
-        ['Pesanan Tiket', 'admin.flight-orders.index', null, Ticket, VIEW, null, 'admin.flight-orders.*'],
+        ['Pesanan Tiket', 'admin.flight-orders.index', null, Ticket, VIEW, 'flight_requests', 'admin.flight-orders.*'],
         ['Pengajuan Visa', 'admin.visa.index', null, Stamp, VIEW, 'visa', 'admin.visa.*'],
         ['Pembayaran', 'admin.payments.index', null, CreditCard, VIEW, null, 'admin.payments.*'],
     ]],
@@ -31,7 +31,8 @@ export const GROUPS = [
     ['Produk & Layanan', [
         ['Paket Umrah', 'admin.packages.index', null, Package, A, null, 'admin.packages.*'],
         ['Keberangkatan', 'admin.departures.index', null, CalendarClock, A],
-        ['Jadwal Penerbangan', 'admin.flights.index', null, Plane, A, null, 'admin.flights.*'],
+        ['Maskapai', 'admin.crud.index', 'maskapai', Plane, A],
+        ['Rute & Harga Tiket', 'admin.crud.index', 'rute-tiket', Ticket, A],
         ['Layanan Visa', 'admin.crud.index', 'visa', Globe, A],
     ]],
     ['Keuangan', [

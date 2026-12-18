@@ -1,34 +1,39 @@
-import { useForm } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Clock, Download, FileSpreadsheet, Lock, Ticket, Upload } from 'lucide-react';
+import { router, useForm } from '@inertiajs/react';
+import { AlertTriangle, CheckCircle2, Clock, Download, FileSpreadsheet, Hourglass, Lock, Ticket, Upload } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import PayBox from '@/Components/PayBox';
 import OverdueNotice from '@/Components/OverdueNotice';
 import ClosureNotice from '@/Components/ClosureNotice';
 import { FlightCard } from '@/Components/Cards';
+import { TripCard } from '@/Components/TicketTrip';
 import { Card, DefList, PageHeader, StatusBadge, Stepper } from '@/Components/ui';
 import { dateTime, rupiah } from '@/lib/format';
 
 /**
- * Pesanan seat tiket: bayar DP → cicil sampai lunas → unggah manifest (Excel) → e-ticket terbit.
+ * Pesanan tiket: pengajuan → admin menetapkan harga (invoice terbit) → bayar DP → cicil sampai lunas → unggah manifest (Excel) → e-ticket terbit.
  * Tiap langkah hanya menampilkan kartu tindakannya sendiri, paling atas (tidak perlu menggulir mencarinya):
  * langkah 2 = pilih Bayar DP atau Bayar Lunas, langkah 3 = cicilan, langkah 4 = unggah manifest, langkah 5 = e-ticket.
  */
-export default function FlightOrderShow({ order: o, payments, documents, payBox, flightDetails, revisionNote, billTo, deposit, manifest, closure, overdue = false }) {
+export default function FlightOrderShow({ order: o, trip, request, payments, documents, payBox, flightDetails, revisionNote, billTo, deposit, manifest, closure, overdue = false }) {
     // Pesanan dibatalkan / di-refund / kedaluwarsa: berhenti di sini dengan keterangan akhir (tanpa langkah & tindakan)
     if (closure) {
-        const f = flightDetails ?? { airline: o.flight.airline, route: o.flight.route_label };
+        const f = flightDetails ?? { airline: trip.airline, route: trip.route };
         return (
             <CustomerLayout title={o.code}>
                 <PageHeader back={route('customer.flight-orders.index')} title="Pesanan Tiket" subtitle={`${o.code} · ${dateTime(o.created_at)}`} actions={<StatusBadge status={o.status} label={closure.label} />} />
                 <ClosureNotice closure={closure} />
                 <Card title="Ringkasan pesanan">
-                    <DefList items={[['Penerbangan', [f.airline, f.flight_number, f.route].filter(Boolean).join(' · ')], ['Jumlah seat', `${o.pax_count} seat`], ['Total pesanan', rupiah(o.total_amount)], ['Dibayar', rupiah(o.paid_amount)]]} />
+                    <DefList items={[['Penerbangan', [f.airline, f.flight_number, f.route].filter(Boolean).join(' · ')], ['Jumlah seat', `${o.pax_count} seat`], ['Total pesanan', rupiah(o.total_amount)], ['Dibayar', rupiah(o.paid_amount)], trip.price_note && ['Catatan admin', trip.price_note]].filter(Boolean)} />
                 </Card>
             </CustomerLayout>
         );
     }
     const closed = false;
-    const step = { menunggu_pembayaran: 1, cicilan_berjalan: 2, dibayar: manifest.uploaded_at ? 4 : 3, tiket_terbit: 4 }[o.status] ?? 1;
+    // pesanan lama (jadwal seat) tanpa langkah "Harga dari Admin"
+    const n = trip.legacy ? 0 : 1;
+    const steps = trip.legacy ? ['Pesan Seat', 'Bayar DP', 'Cicil sampai Lunas', 'Upload Manifest', 'E-Ticket'] : ['Pengajuan', 'Harga dari Admin', 'Bayar DP', 'Cicil sampai Lunas', 'Upload Manifest', 'E-Ticket'];
+    const step = ({ menunggu_harga: 1, menunggu_pembayaran: 1, cicilan_berjalan: 2, dibayar: manifest.uploaded_at ? 4 : 3, tiket_terbit: 4 }[o.status] ?? 1) + (o.status === 'menunggu_harga' ? 0 : n);
+    if (request) return <RequestPending o={o} trip={trip} request={request} steps={steps} step={step} billTo={billTo} />;
     const outstanding = Math.max(0, Number(o.total_amount) - Number(o.paid_amount));
     const paying = payBox.can_pay && payBox.outstanding > 0;
     // Langkah 2: DP atau langsung lunas (dua pilihan jelas, bukan isian nominal bebas)
@@ -40,8 +45,8 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
 
     return (
         <CustomerLayout title={o.code}>
-            <PageHeader back={route('customer.flight-orders.index')} title="Pesanan Tiket" subtitle={`${o.code} · ${dateTime(o.created_at)}`} actions={<StatusBadge status={o.status} />} />
-            {!closed && <div className="card mb-6 p-4"><Stepper steps={['Pesan Seat', 'Bayar DP', 'Cicil sampai Lunas', 'Upload Manifest', 'E-Ticket']} current={step} /></div>}
+            <PageHeader back={route('customer.flight-orders.index')} title="Pesanan Tiket" subtitle={`${o.code} · ${dateTime(o.created_at)}`} actions={<><CancelOrder o={o} /><StatusBadge status={o.status} /></>} />
+            {!closed && <div className="card mb-6 p-4"><Stepper steps={steps} current={step} /></div>}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
                     {overdue ? <OverdueNotice deadline={o.settlement_due_at} outstanding={outstanding} service="tiket" /> : <StatusNote o={o} deposit={deposit} manifest={manifest} />}
@@ -57,9 +62,9 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
                     {/* kartu tindakan langkah yang sedang berjalan */}
                     {!closed && paying && (
                         <div id="bayar" className="scroll-mt-24"><PayBox box={payBox} choices={firstPayChoices}
-                            title={o.status === 'menunggu_pembayaran' ? 'Langkah 2 · Bayar DP atau Lunas' : o.status === 'cicilan_berjalan' ? 'Langkah 3 · Cicilan / Pelunasan' : 'Sisa tagihan (invoice diperbarui)'} /></div>
+                            title={o.status === 'menunggu_pembayaran' ? `Langkah ${2 + n} · Bayar DP atau Lunas` : o.status === 'cicilan_berjalan' ? `Langkah ${3 + n} · Cicilan / Pelunasan` : 'Sisa tagihan (invoice diperbarui)'} /></div>
                     )}
-                    {o.status === 'dibayar' && <ManifestCard o={o} manifest={manifest} files={documents.filter((d) => d.type === 'manifest')} />}
+                    {o.status === 'dibayar' && <ManifestCard o={o} n={n} manifest={manifest} files={documents.filter((d) => d.type === 'manifest')} />}
                     {revisionNote && (
                         <div className="note rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
                             <b>Invoice diperbarui</b> ({revisionNote.number}, {revisionNote.at}). {revisionNote.notes}
@@ -69,7 +74,8 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
                         <Card title={`Detail penerbangan · ${o.pax_count} seat`}>
                             <DefList items={[['Maskapai', flightDetails.airline], ['No. flight', flightDetails.flight_number], ['Rute', flightDetails.route], ['Berangkat', flightDetails.depart], ['Kembali', flightDetails.return], ['PNR', flightDetails.pnr ?? o.pnr]]} />
                         </Card>
-                    ) : <FlightCard f={o.flight} pax={o.pax_count} booked />}
+                    ) : trip.legacy ? <FlightCard f={o.flight} pax={o.pax_count} booked /> : <TripCard trip={trip} pax={o.pax_count} />}
+                    {!trip.legacy && trip.price_note && <div className="note rounded-2xl bg-sand-100 p-4"><b>Catatan admin:</b> {trip.price_note}</div>}
 
                     <Card title="Tagihan">
                         <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 sm:gap-3 sm:text-center">
@@ -97,10 +103,12 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
                         </Card>
                     )}
 
-                    <Card title="Kebijakan">
-                        <p className="text-sm"><b>Refund:</b> {o.flight.refund_policy}</p>
-                        <p className="mt-2 text-sm"><b>Reschedule:</b> {o.flight.reschedule_policy}</p>
-                    </Card>
+                    {o.flight && (
+                        <Card title="Kebijakan">
+                            <p className="text-sm"><b>Refund:</b> {o.flight.refund_policy}</p>
+                            <p className="mt-2 text-sm"><b>Reschedule:</b> {o.flight.reschedule_policy}</p>
+                        </Card>
+                    )}
                 </div>
                 <div className="space-y-6">
                     {manifestStep && outstanding <= 0 && <PayBox box={payBox} />}
@@ -112,6 +120,45 @@ export default function FlightOrderShow({ order: o, payments, documents, payBox,
                             </div>
                         ))}
                         {payments.length > 0 && <p className="mt-3 text-xs text-slate-500">{payments.length} transaksi tercatat.</p>}
+                    </Card>
+                </div>
+            </div>
+        </CustomerLayout>
+    );
+}
+
+/** Pengajuan terkirim, menunggu admin mengecek harga maskapai & menerbitkan invoice */
+/** Batalkan sendiri selama belum ada dana masuk (pengajuan menunggu harga / invoice belum dibayar) */
+function CancelOrder({ o }) {
+    const can = o.status === 'menunggu_harga' || (o.status === 'menunggu_pembayaran' && Number(o.paid_amount ?? 0) === 0);
+    if (!can) return null;
+    const cancel = () => window.confirm(`Batalkan ${o.status === 'menunggu_harga' ? 'pengajuan' : 'pesanan'} tiket ${o.code}?`)
+        && router.post(route('customer.flight-orders.cancel', o.id));
+    return <button type="button" onClick={cancel} className="btn-ghost btn-sm text-red-600">Batalkan</button>;
+}
+
+function RequestPending({ o, trip, request, steps, step, billTo }) {
+    const estimate = trip.estimated_unit_price ? trip.estimated_unit_price * o.pax_count : null;
+    const hold = request.hold_hours % 24 === 0 ? `${request.hold_hours / 24}×24 jam` : `${request.hold_hours} jam`;
+    return (
+        <CustomerLayout title={o.code}>
+            <PageHeader back={route('customer.flight-orders.index')} title="Pengajuan Tiket" subtitle={`${o.code} · ${dateTime(o.created_at)}`} actions={<><CancelOrder o={o} /><StatusBadge status={o.status} /></>} />
+            <div className="card mb-6 p-4"><Stepper steps={steps} current={step} /></div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="min-w-0 space-y-6">
+                    <div className="flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+                        <Hourglass className="h-5 w-5 shrink-0" />
+                        <div><b>Pengajuan diterima — menunggu harga dari admin.</b> Admin sedang mengecek harga terkini maskapai. Anda akan mendapat notifikasi & email begitu invoice terbit, lalu bayar DP min. {request.dp_percent}% (atau lunas) dalam {hold}. Belum ada yang perlu dibayar sekarang.</div>
+                    </div>
+                    <TripCard trip={trip} pax={o.pax_count} />
+                    {trip.request_note && <Card title="Catatan Anda"><p className="whitespace-pre-line text-sm text-slate-700">{trip.request_note}</p></Card>}
+                </div>
+                <div className="space-y-6">
+                    <Card title="Perkiraan biaya">
+                        <p className="text-2xl font-bold text-brand-700">{estimate ? `± ${rupiah(estimate)}` : 'Dikonfirmasi admin'}</p>
+                        {estimate && <p className="text-xs text-slate-500">{o.pax_count} penumpang × {rupiah(trip.estimated_unit_price)} (perkiraan website)</p>}
+                        <p className="mt-3 text-xs text-slate-500">Harga final mengikuti harga maskapai saat diproses dan tertera di invoice.</p>
+                        <div className="mt-4"><DefList items={[['Ditagihkan kepada', billTo?.company ?? billTo?.name ?? '-'], ['Kontak', [o.contact_email, o.contact_phone].filter(Boolean).join(' · ')]]} /></div>
                     </Card>
                 </div>
             </div>
@@ -149,12 +196,12 @@ function StatusNote({ o, deposit, manifest }) {
 }
 
 /** Template & unggah manifest Excel (aktif setelah lunas, terkunci setelah e-ticket terbit) */
-function ManifestCard({ o, manifest, files }) {
+function ManifestCard({ o, n = 0, manifest, files }) {
     const form = useForm({ file: null });
     const latest = files[0];
 
     return (
-        <Card title={o.status === 'dibayar' ? 'Langkah 4 · Unggah manifest penumpang' : 'Manifest penumpang'} className={o.status === 'dibayar' && !manifest.uploaded_at ? 'ring-2 ring-brand-300' : ''} actions={<a href={route('customer.flight-orders.manifest.template', o.code)} className="btn-outline btn-sm"><Download className="h-4 w-4" />Template Excel</a>}>
+        <Card title={o.status === 'dibayar' ? `Langkah ${4 + n} · Unggah manifest penumpang` : 'Manifest penumpang'} className={o.status === 'dibayar' && !manifest.uploaded_at ? 'ring-2 ring-brand-300' : ''} actions={<a href={route('customer.flight-orders.manifest.template', o.code)} className="btn-outline btn-sm"><Download className="h-4 w-4" />Template Excel</a>}>
             <p className="text-sm text-slate-600">Isi data penumpang ({o.pax_count} seat) di file Excel: nama sesuai paspor, jenis kelamin, tanggal lahir, nomor paspor, dan masa berlaku paspor. Boleh memakai template di atas atau format Excel Anda sendiri.</p>
 
             {manifest.uploaded_at && (

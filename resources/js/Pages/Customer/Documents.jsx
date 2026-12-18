@@ -3,6 +3,7 @@ import { Download, FileText, Lock, Trash2, Upload } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import { Card, Empty, PageHeader, Select, StatusBadge } from '@/Components/ui';
 import { fileSize } from '@/lib/format';
+import { FileOrPhotoInput } from '@/Components/CropFileInput';
 
 export default function Documents({ jamaah, documents, types }) {
     const { data, setData, post, processing, errors, reset, progress } = useForm({ type: 'paspor', jamaah_id: jamaah[0]?.id ?? '', file: null });
@@ -16,7 +17,7 @@ export default function Documents({ jamaah, documents, types }) {
                     <Select label="Jenis dokumen" value={data.type} onChange={(e) => setData('type', e.target.value)} options={types} error={errors.type} />
                     <div>
                         <label className="label">File (JPG/PNG/PDF, maks. 5 MB)</label>
-                        <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => setData('file', e.target.files[0])} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700" />
+                        <FileOrPhotoInput accept=".jpg,.jpeg,.png,.pdf" onChange={(file) => setData('file', file)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-700" />
                         {errors.file && <p className="error">{errors.file}</p>}
                     </div>
                     <button disabled={processing || !data.file} className="btn-primary"><Upload className="h-4 w-4" />{progress ? `${progress.percentage}%` : 'Unggah'}</button>

@@ -2,6 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, FileCheck2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { rupiah } from '@/lib/format';
+import { FileOrPhotoInput } from '@/Components/CropFileInput';
 
 /**
  * Bukti pembayaran (resi, struk, tangkapan layar). VA/QRIS sudah dikonfirmasi otomatis oleh payment gateway,
@@ -41,7 +42,7 @@ function ProofForm({ payment, onDone, onCancel }) {
         <form onSubmit={submit} className="mt-4 space-y-3 border-t border-black/5 pt-4">
             <div>
                 <label className="label">File bukti (JPG, PNG, WEBP, PDF · maks. 5 MB)</label>
-                <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => form.setData('file', e.target.files[0])} className="text-sm" />
+                <FileOrPhotoInput accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(file) => form.setData('file', file)} className="text-sm" />
                 {form.errors.file && <p className="error">{form.errors.file}</p>}
             </div>
             <div>

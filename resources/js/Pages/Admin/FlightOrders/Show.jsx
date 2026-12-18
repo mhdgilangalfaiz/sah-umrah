@@ -1,14 +1,15 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Download, FilePenLine, FileSpreadsheet, Minus, Plus, Ticket, Trash2, X } from 'lucide-react';
+import { AlertTriangle, BadgeDollarSign, CheckCircle2, Download, FilePenLine, FileSpreadsheet, Hourglass, Minus, Plus, Ticket, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { ProofLink } from '@/Components/PaymentProof';
 import InvoiceVersionList from '@/Components/admin/InvoiceVersionList';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { FlightCard } from '@/Components/Cards';
+import { TripCard } from '@/Components/TicketTrip';
 import { Card, DefList, Input, PageHeader, StatusBadge, Textarea } from '@/Components/ui';
-import { dateTime, rupiah } from '@/lib/format';
+import { date, dateTime, rupiah } from '@/lib/format';
 
-export default function Show({ order: o, passengers, payments, documents, outstanding, overdue = false, flightDetails, extras, seatsAvailable, invoices, closed, billTo, manifest, ticketDescription, terms, defaultTerms }) {
+export default function Show({ order: o, trip, pricing, pricedBy, passengers, payments, documents, outstanding, overdue = false, flightDetails, extras, seatsAvailable, invoices, closed, billTo, manifest, ticketDescription, terms, defaultTerms }) {
     const { auth } = usePage().props;
     const isAdmin = auth.user.role === 'admin';
     const issue = useForm({ pnr: o.pnr ?? '', file: null });
@@ -26,9 +27,17 @@ export default function Show({ order: o, passengers, payments, documents, outsta
             )}
             <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0 space-y-6">
-                    <FlightCard f={o.flight} pax={o.pax_count} />
+                    {trip.legacy ? <FlightCard f={o.flight} pax={o.pax_count} /> : (
+                        <TripCard trip={trip} pax={o.pax_count}>
+                            {trip.request_note && <p className="mt-3 whitespace-pre-line rounded-xl bg-sand-50 p-3 text-sm"><b>Catatan pelanggan:</b> {trip.request_note}</p>}
+                            {trip.estimated_unit_price != null && <p className="mt-2 text-xs text-slate-500">Perkiraan di website saat diajukan: {rupiah(trip.estimated_unit_price)}/orang</p>}
+                            {trip.priced_at && <p className="mt-1 text-xs text-slate-500">Harga ditetapkan {dateTime(trip.priced_at)}{pricedBy && ` oleh ${pricedBy}`}{trip.price_note && ` · Catatan: ${trip.price_note}`}</p>}
+                        </TripCard>
+                    )}
 
-                    <Card title="Tagihan & invoice" actions={isAdmin && !closed && !revising && (
+                    {pricing && <PricingForm o={o} trip={trip} pricing={pricing} canEdit={isAdmin} />}
+
+                    {!pricing && <Card title="Tagihan & invoice" actions={isAdmin && !closed && !revising && (
                         <button type="button" onClick={() => setRevising(true)} className="btn-outline btn-sm"><FilePenLine className="h-4 w-4" />Revisi invoice</button>
                     )}>
                         <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 sm:gap-3 sm:text-center">
@@ -38,9 +47,9 @@ export default function Show({ order: o, passengers, payments, documents, outsta
                         </div>
                         {revising && <RevisionForm o={o} flightDetails={flightDetails} extras={extras} seatsAvailable={seatsAvailable} ticketDescription={ticketDescription} terms={terms} defaultTerms={defaultTerms} onClose={() => setRevising(false)} />}
                         <InvoiceHistory invoices={invoices} />
-                    </Card>
+                    </Card>}
 
-                    <ManifestCard o={o} manifest={manifest} passengers={passengers} files={documents.filter((d) => d.type === 'manifest')} canReview={isAdmin && o.status === 'dibayar'} />
+                    {!pricing && <ManifestCard o={o} manifest={manifest} passengers={passengers} files={documents.filter((d) => d.type === 'manifest')} canReview={isAdmin && o.status === 'dibayar'} />}
                     <Card title="Transaksi" pad={false}>
                         <div className="overflow-x-auto"><table className="table-app"><tbody className="divide-y divide-slate-100">{payments.map((p) => <tr key={p.id}><td>{p.code}</td><td>{p.method_label}</td><td>{rupiah(p.amount)}</td><td><StatusBadge status={p.status} /></td><td>{dateTime(p.paid_at ?? p.created_at)}</td><td><ProofLink p={p} /></td></tr>)}</tbody></table></div>
                     </Card>
@@ -57,10 +66,10 @@ export default function Show({ order: o, passengers, payments, documents, outsta
                             o.settlement_due_at && ['Batas pelunasan', dateTime(o.settlement_due_at)],
                         ].filter(Boolean)} />
                     </Card>
-                    <Card title="Detail penerbangan berlaku">
+                    {!pricing && <Card title="Detail penerbangan berlaku">
                         <DefList items={[['Maskapai', flightDetails.airline], ['No. flight', flightDetails.flight_number], ['Rute', flightDetails.route], ['Berangkat', flightDetails.depart], ['Kembali', flightDetails.return], ['PNR', flightDetails.pnr ?? o.pnr]]} />
-                        <p className="mt-3 text-xs text-slate-500">Mengikuti invoice terbaru. Ubah lewat <b>Revisi invoice</b> — jadwal penerbangan mitra tidak ikut berubah.</p>
-                    </Card>
+                        <p className="mt-3 text-xs text-slate-500">Mengikuti invoice terbaru. Ubah lewat <b>Revisi invoice</b>.</p>
+                    </Card>}
                     {canIssue && (
                         <Card title={o.status === 'tiket_terbit' ? 'Terbitkan ulang e-ticket' : 'Terbitkan e-ticket'}>
                             {!manifest.accepted_at ? (
@@ -80,6 +89,61 @@ export default function Show({ order: o, passengers, payments, documents, outsta
                 </div>
             </div>
         </AdminLayout>
+    );
+}
+
+/**
+ * Pengajuan tiket baru: admin mengecek harga maskapai saat ini lalu menetapkan harga jual per penumpang
+ * (boleh beda dari perkiraan website). Setelah disimpan invoice terbit & pelanggan bisa membayar.
+ */
+function PricingForm({ o, trip, pricing, canEdit }) {
+    const form = useForm({
+        unit_price: trip.estimated_unit_price ?? pricing.route_price ?? '', pax_count: o.pax_count,
+        depart_date: trip.depart ?? '', return_date: trip.return ?? '', ticket_info: '', price_note: '',
+    });
+    const reject = useForm({ reason: '' });
+    const [rejecting, setRejecting] = useState(false);
+    const d = form.data;
+    const unit = Number(d.unit_price) || 0;
+    const pax = Number(d.pax_count) || 0;
+    const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString('en-CA');
+    const hold = pricing.hold_hours % 24 === 0 ? `${pricing.hold_hours / 24}×24 jam` : `${pricing.hold_hours} jam`;
+    // sama dengan server: batas pelunasan H-30 dari tanggal berangkat; bila sudah lewat → wajib lunas
+    const full = d.depart_date && new Date(`${d.depart_date}T00:00:00`).getTime() - pricing.settlement_days * 86400000 <= Date.now() + pricing.hold_hours * 3600000;
+
+    if (!canEdit) {
+        return <div className="flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200"><Hourglass className="h-5 w-5 shrink-0" />Pengajuan menunggu admin menetapkan harga.</div>;
+    }
+
+    return (
+        <Card title="Tetapkan harga final" className="ring-2 ring-amber-300">
+            <p className="mb-4 text-sm text-slate-600">Cek harga tiket {trip.airline} untuk rute & tanggal ini di maskapai/mitra, lalu masukkan <b>harga jual per penumpang</b> (sudah termasuk keuntungan). Setelah disimpan, invoice terbit dan pelanggan punya waktu {hold} untuk membayar DP {full ? <b>(keberangkatan &lt; {pricing.settlement_days} hari: wajib lunas)</b> : `min. ${pricing.dp_percent}%`}.</p>
+            <form onSubmit={(e) => { e.preventDefault(); form.post(route('admin.flight-orders.price', o.code), { preserveScroll: true }); }} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <Input label="Harga jual per penumpang (Rp)" type="number" min={1000} required value={d.unit_price} onChange={(e) => form.setData('unit_price', e.target.value)} error={form.errors.unit_price}
+                        hint={`${rupiah(unit)}${trip.estimated_unit_price ? ` · perkiraan web ${rupiah(trip.estimated_unit_price)}` : ''}`} />
+                    <Input label="Jumlah penumpang" type="number" min={1} max={999} required value={d.pax_count} onChange={(e) => form.setData('pax_count', e.target.value)} error={form.errors.pax_count} />
+                    <Input label="Tanggal berangkat" type="date" min={tomorrow} required value={d.depart_date} onChange={(e) => form.setData('depart_date', e.target.value)} error={form.errors.depart_date}
+                        hint={trip.depart && d.depart_date !== trip.depart ? `Diajukan pelanggan: ${date(trip.depart)}` : undefined} />
+                    {trip.round_trip && <Input label="Tanggal pulang" type="date" min={d.depart_date || tomorrow} value={d.return_date} onChange={(e) => form.setData('return_date', e.target.value)} error={form.errors.return_date} />}
+                </div>
+                <Textarea label="Jadwal / no. flight untuk invoice (opsional, satu baris per segmen)" rows={3} placeholder={'OD361 29NOV KNOKUL 0810 1025\nOD360 11DEC KULKNO 1130 1145'} value={d.ticket_info} onChange={(e) => form.setData('ticket_info', e.target.value)} error={form.errors.ticket_info} />
+                <Textarea label="Catatan untuk pelanggan (opsional)" rows={2} placeholder="Mis. harga naik karena musim liburan, sudah termasuk bagasi 30 kg." value={d.price_note} onChange={(e) => form.setData('price_note', e.target.value)} error={form.errors.price_note} />
+                <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div><p className="text-sm text-slate-500">{pax} penumpang × {rupiah(unit)}</p><p className="text-2xl font-bold text-brand-700">{rupiah(unit * pax)}</p></div>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => setRejecting(!rejecting)} className="btn-outline">Tolak pengajuan</button>
+                        <button disabled={form.processing || unit < 1000 || pax < 1} className="btn-primary"><BadgeDollarSign className="h-4 w-4" />Tetapkan harga & terbitkan invoice</button>
+                    </div>
+                </div>
+            </form>
+            {rejecting && (
+                <form onSubmit={(e) => { e.preventDefault(); reject.post(route('admin.flight-orders.reject', o.code), { preserveScroll: true }); }} className="mt-4 space-y-2 rounded-xl border border-red-200 bg-red-50/50 p-3">
+                    <Textarea label="Alasan penolakan (dikirim ke pelanggan)" rows={2} value={reject.data.reason} onChange={(e) => reject.setData('reason', e.target.value)} error={reject.errors.reason} placeholder="Mis. kursi untuk tanggal tersebut sudah penuh di maskapai." />
+                    <button disabled={reject.processing} className="btn-sm rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700">Tolak & beri tahu pelanggan</button>
+                </form>
+            )}
+        </Card>
     );
 }
 
@@ -220,7 +284,7 @@ function RevisionForm({ o, flightDetails, extras, seatsAvailable, ticketDescript
                     </div>
                     <Input label="Harga per seat (Rp)" type="number" min={0} value={d.unit_price} onChange={(e) => form.setData('unit_price', e.target.value)} error={err('unit_price')} hint={rupiah(Number(d.unit_price) || 0)} />
                 </div>
-                {seatDiff !== 0 && (
+                {seatDiff !== 0 && seatsAvailable != null && (
                     <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
                         <input type="checkbox" className="mt-0.5" checked={d.adjust_stock} onChange={(e) => form.setData('adjust_stock', e.target.checked)} />
                         <span>{seatDiff < 0 ? `Kembalikan ${-seatDiff} seat ke stok penerbangan` : `Ambil ${seatDiff} seat dari stok penerbangan (sisa ${seatsAvailable})`}</span>

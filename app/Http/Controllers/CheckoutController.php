@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Flight;
 use App\Models\FlightOrder;
+use App\Models\FlightRoute;
 use App\Models\Jamaah;
 use App\Models\Package;
 use App\Models\PackageDeparture;
@@ -13,6 +13,7 @@ use App\Notifications\SystemNotification;
 use App\Services\BookingService;
 use App\Services\InvoiceService;
 use App\Support\AdminNotifier;
+use App\Support\Airports;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -204,18 +205,35 @@ class CheckoutController extends Controller
 
     // ---------------- Tiket Pesawat ----------------
     /**
-     * Pesan seat: pembeli (agen travel atau perorangan) menentukan jumlah seat sendiri dan data penerima invoice.
+     * Langkah 2 pengajuan tiket: ringkasan pilihan dari halaman Tiket Pesawat (maskapai/rute, asal, tanggal),
+     * jumlah penumpang, estimasi biaya, data pemesan & catatan. Harga final ditetapkan admin setelah pengajuan.
      * Data penumpang TIDAK diisi di sini — manifest (Excel) diunggah setelah tagihan lunas.
      */
-    public function flight(Request $request, Flight $flight)
+    public function flight(Request $request)
     {
-        abort_unless($flight->is_active && $flight->depart_at->isFuture(), 404);
+        $route = FlightRoute::with('airline')->active()->find($request->integer('rute'));
+        if (! $route) {
+            return redirect()->route('flights.index')->with('error', 'Rute tiket tidak ditemukan atau sudah tidak dilayani. Silakan pilih ulang.');
+        }
         $u = $request->user();
         $last = FlightOrder::where('user_id', $u->id)->whereNotNull('bill_name')->latest()->first();
+        $origins = Airports::codesIn($route->origin_country);
+        $minDate = now()->addDays(FlightOrder::MIN_LEAD_DAYS)->toDateString();
+        $depart = $request->date('berangkat')?->toDateString();
+        $return = $request->date('pulang')?->toDateString();
 
         return Inertia::render('Checkout/Flight', [
-            'flight' => $flight,
-            'seats' => max(1, min(max(1, $flight->seats_available), $request->integer('penumpang', 1))),
+            'ticketRoute' => $route->forPublic(),
+            'origins' => collect($origins)->map(fn ($c) => ['code' => $c, 'city' => Airports::city($c)])->values(),
+            'initial' => [
+                'flight_route_id' => $route->id,
+                'origin_code' => in_array($request->query('dari'), $origins, true) ? $request->query('dari') : ($origins[0] ?? ''),
+                'depart_date' => $depart && $depart >= $minDate ? $depart : '',
+                'round_trip' => (bool) $return,
+                'return_date' => $return ?? '',
+                'pax_count' => max(1, min(999, $request->integer('penumpang', 1))),
+            ],
+            'minDate' => $minDate,
             // isian awal: data penerima invoice pesanan sebelumnya (agen biasanya memesan berulang)
             'billing' => [
                 'buyer_type' => $last?->buyer_type ?? 'perorangan',
@@ -225,35 +243,24 @@ class CheckoutController extends Controller
                 'contact_email' => $last?->contact_email ?? $u->email,
                 'contact_phone' => $last?->contact_phone ?? ($u->phone ?? ''),
             ],
-            'holdHours' => config('payment.flight_hold_hours'),
+            'holdHours' => (int) config('payment.flight_hold_hours', 24),
             'dpPercent' => (int) config('payment.flight_min_dp_percent', 30),
-            'settlementDue' => $this->flightSettlementDue($flight)->translatedFormat('d M Y'),
             'settlementDays' => (int) config('payment.flight_settlement_days', 30),
-            // keberangkatan < H-30: tidak bisa dicicil, wajib lunas dalam batas bayar
-            'fullPayment' => self::flightNeedsFullPayment($flight),
         ]);
     }
 
-    private static function flightNeedsFullPayment(Flight $flight): bool
+    /** Kirim pengajuan tiket → status "menunggu_harga"; admin menetapkan harga final lalu invoice terbit */
+    public function storeFlight(Request $request)
     {
-        $due = $flight->depart_at->copy()->subDays((int) config('payment.flight_settlement_days', 30))->endOfDay();
-
-        return $due->lte(now()->addHours((int) config('payment.flight_hold_hours', 24)));
-    }
-
-    /** Batas pelunasan H-30; bila sudah terlewati (atau lebih cepat dari batas bayar DP) = batas bayar DP → wajib lunas */
-    private function flightSettlementDue(Flight $flight, ?\Carbon\Carbon $holdUntil = null): \Carbon\Carbon
-    {
-        $hold = $holdUntil ?? now()->addHours((int) config('payment.flight_hold_hours', 24));
-
-        return self::flightNeedsFullPayment($flight) ? $hold->copy() : $flight->depart_at->copy()->subDays((int) config('payment.flight_settlement_days', 30))->endOfDay();
-    }
-
-    public function storeFlight(Request $request, InvoiceService $invoices)
-    {
+        $minDate = now()->addDays(FlightOrder::MIN_LEAD_DAYS)->toDateString();
         $data = $request->validate([
-            'flight_id' => 'required|integer|exists:flights,id',
-            'seats' => 'required|integer|min:1|max:999',
+            'flight_route_id' => 'required|integer',
+            'origin_code' => 'required|string|max:5',
+            'depart_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$minDate, 'before:+2 years'],
+            'round_trip' => 'boolean',
+            'return_date' => ['nullable', 'required_if_accepted:round_trip', 'date_format:Y-m-d', 'after_or_equal:depart_date', 'before:+2 years'],
+            'pax_count' => 'required|integer|min:1|max:999',
+            'request_note' => 'nullable|string|max:1000',
             'buyer_type' => ['required', Rule::in(array_keys(FlightOrder::BUYER_TYPES))],
             'bill_company' => 'nullable|required_if:buyer_type,agen|string|max:150',
             'bill_name' => 'required|string|max:150',
@@ -262,56 +269,73 @@ class CheckoutController extends Controller
             'contact_phone' => 'required|string|max:20',
             'agree' => 'accepted',
         ], [
+            'depart_date.after_or_equal' => 'Tanggal berangkat paling cepat '.Carbon::parse($minDate)->translatedFormat('d M Y').' (minimal '.FlightOrder::MIN_LEAD_DAYS.' hari dari hari ini).',
+            'return_date.required_if_accepted' => 'Tanggal pulang wajib diisi untuk tiket pulang-pergi.',
+            'return_date.after_or_equal' => 'Tanggal pulang tidak boleh sebelum tanggal berangkat.',
             'bill_company.required_if' => 'Nama travel / perusahaan wajib diisi untuk pembelian agen.',
         ], [
-            'seats' => 'jumlah seat', 'bill_company' => 'nama travel / perusahaan', 'bill_name' => 'nama penanggung jawab',
+            'depart_date' => 'tanggal berangkat', 'return_date' => 'tanggal pulang', 'pax_count' => 'jumlah penumpang', 'request_note' => 'catatan',
+            'bill_company' => 'nama travel / perusahaan', 'bill_name' => 'nama penanggung jawab',
             'bill_address' => 'alamat', 'contact_email' => 'email', 'contact_phone' => 'no. HP',
         ]);
-        $seats = (int) $data['seats'];
 
-        $order = DB::transaction(function () use ($request, $data, $seats, $invoices) {
-            // kunci baris penerbangan → dua pembeli tidak bisa mengambil seat yang sama (anti double order)
-            $f = Flight::lockForUpdate()->findOrFail($data['flight_id']);
-            if (! $f->is_active || $f->depart_at->isPast()) {
-                throw ValidationException::withMessages(['seats' => 'Penerbangan ini sudah tidak tersedia.']);
-            }
-            if ($f->seats_available < $seats) {
-                throw ValidationException::withMessages(['seats' => "Seat tidak mencukupi, sisa {$f->seats_available} seat."]);
-            }
-            $f->decrement('seats_available', $seats); // langsung berkurang dari stok, ditahan selama batas bayar DP
+        // rute & asal dicek ulang di server: hanya rute aktif, asal harus bandara di negara asal rute
+        $route = FlightRoute::with('airline')->active()->find($data['flight_route_id']);
+        if (! $route) {
+            throw ValidationException::withMessages(['flight_route_id' => 'Rute ini sudah tidak dilayani. Silakan pilih rute lain.']);
+        }
+        $origin = strtoupper($data['origin_code']);
+        if (! in_array($origin, Airports::codesIn($route->origin_country), true)) {
+            throw ValidationException::withMessages(['origin_code' => 'Kota asal harus bandara di '.$route->origin_country.'.']);
+        }
+        if ($origin === $route->destination_code) {
+            throw ValidationException::withMessages(['origin_code' => 'Kota asal tidak boleh sama dengan kota tujuan.']);
+        }
+        // cegah satu akun membanjiri antrean admin dengan pengajuan yang belum diproses
+        if (FlightOrder::where('user_id', $request->user()->id)->where('status', FlightOrder::REQUESTED)->count() >= FlightOrder::MAX_OPEN_REQUESTS) {
+            throw ValidationException::withMessages(['flight_route_id' => 'Anda masih punya '.FlightOrder::MAX_OPEN_REQUESTS.' pengajuan tiket yang menunggu harga. Tunggu admin memprosesnya atau batalkan salah satu di menu Tiket Saya.']);
+        }
+        $roundTrip = $request->boolean('round_trip');
+        $pax = (int) $data['pax_count'];
+        $estimate = $route->estimate($roundTrip);
 
+        $order = DB::transaction(function () use ($request, $data, $route, $origin, $roundTrip, $pax, $estimate) {
             $order = FlightOrder::create([
                 'code' => FlightOrder::generateCode('T'),
                 'user_id' => $request->user()->id,
-                'flight_id' => $f->id,
+                'flight_route_id' => $route->id,
+                'airline' => $route->airline->name,
+                'origin_code' => $origin,
+                'destination_code' => $route->destination_code,
+                'trip_type' => $roundTrip ? 'pp' : 'oneway',
+                'depart_date' => $data['depart_date'],
+                'return_date' => $roundTrip ? $data['return_date'] : null,
+                'request_note' => trim((string) ($data['request_note'] ?? '')) ?: null,
+                'estimated_unit_price' => $estimate,
                 'buyer_type' => $data['buyer_type'],
                 'bill_company' => $data['buyer_type'] === 'agen' ? trim($data['bill_company']) : null,
                 'bill_name' => trim($data['bill_name']),
                 'bill_address' => $data['bill_address'] ?? null,
-                'pax_count' => $seats,
-                'unit_price' => $f->price,
-                'total_amount' => $f->price * $seats,
-                'status' => 'menunggu_pembayaran',
+                'pax_count' => $pax,
+                'unit_price' => 0,
+                'total_amount' => 0,
+                'status' => FlightOrder::REQUESTED,
                 'contact_email' => $data['contact_email'],
                 'contact_phone' => $data['contact_phone'],
-                'expires_at' => $hold = now()->addHours((int) config('payment.flight_hold_hours', 24)),
-                'settlement_due_at' => $this->flightSettlementDue($f, $hold),
             ]);
-            $invoices->issueInvoice($order->load('flight'));
-            Audit::log('pesanan.tiket_dibuat', "Membuat order tiket {$order->code} ({$seats} seat".($order->bill_company ? ", {$order->bill_company}" : '').')', $order);
+            Audit::log('pesanan.tiket_diajukan', "Pengajuan tiket {$order->code}: {$order->airline} {$order->routeLabel()}, {$pax} penumpang", $order);
 
             return $order;
         });
 
-        $request->user()->notify(new SystemNotification('pesanan', 'Pesanan Tiket Dibuat — '.$order->code,
-            $order->pax_count.' seat ditahan sampai '.$order->expires_at->translatedFormat('d M Y H:i').' WIB. '.($order->requiresFullPayment()
-                ? 'Keberangkatan kurang dari '.config('payment.flight_settlement_days', 30).' hari lagi, jadi tagihan wajib dibayar lunas (Rp'.number_format($order->minimumPayment(), 0, ',', '.').') sebelum batas waktu tersebut.'
-                : 'Bayar DP minimal Rp'.number_format($order->minimumPayment(), 0, ',', '.').' untuk mengunci seat, sisanya dapat dicicil sampai lunas.'),
-            $order->customerUrl(), 'Bayar Sekarang'));
-        AdminNotifier::notify('pesanan', 'Order tiket baru '.$order->code,
-            ($order->bill_company ?: $order->bill_name).' — '.$order->pax_count.' seat', route('admin.flight-orders.show', $order), true);
+        $request->user()->notify(new SystemNotification('pesanan', 'Pengajuan Tiket Terkirim — '.$order->code,
+            "Pengajuan tiket {$order->airline} {$order->routeLabel()} untuk {$pax} penumpang sudah kami terima. Admin akan mengecek harga terkini maskapai dan mengirim invoice. Anda akan diberi tahu begitu harga ditetapkan.",
+            $order->customerUrl(), 'Lihat Pengajuan'));
+        AdminNotifier::notify('pesanan', 'Pengajuan tiket baru '.$order->code,
+            ($order->bill_company ?: $order->bill_name).' — '.$order->airline.' '.$order->routeLabel().', '.$pax.' penumpang, berangkat '.$order->depart_date->translatedFormat('d M Y').'. Tetapkan harga.',
+            route('admin.flight-orders.show', $order), true);
 
-        return redirect()->route('customer.flight-orders.show', $order)->with('success', 'Pesanan seat dibuat dan invoice terbit. Silakan bayar DP untuk mengunci seat.');
+        return redirect()->route('customer.flight-orders.show', $order)->with('success', 'Pengajuan tiket terkirim. Admin akan menetapkan harga final dan menerbitkan invoice.');
     }
 
     // ---------------- Visa ----------------

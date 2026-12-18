@@ -7,8 +7,12 @@ use App\Models\FlightOrder;
 use App\Notifications\SystemNotification;
 use App\Services\FileStorage;
 use App\Services\FlightOrderRevisionService;
+use App\Services\InvoiceService;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class FlightOrderController extends Controller
@@ -29,19 +33,21 @@ class FlightOrderController extends Controller
                 ->when($request->boolean('terlambat'), fn ($q) => $q->overdue())
                 ->when($request->q, fn ($q, $s) => $q->where(fn ($w) => $w->where('code', 'like', "%$s%")->orWhere('bill_company', 'like', "%$s%")->orWhere('bill_name', 'like', "%$s%")
                     ->orWhereHas('invoices', fn ($i) => $i->where('number', 'like', "%$s%"))))
-                ->orderByDesc('invoice_number')->latest('id')
+                ->orderByRaw('case when flight_orders.status = ? then 0 else 1 end', [FlightOrder::REQUESTED])->orderByDesc('invoice_number')->latest('id')
                 ->paginate(20)->withQueryString()
                 ->through(fn (FlightOrder $o) => [
                     'id' => $o->id, 'code' => $o->code, 'invoice_number' => $o->invoice_number,
                     'buyer' => $o->bill_company ?: ($o->bill_name ?: $o->user->name),
                     'buyer_sub' => $o->bill_company ? $o->bill_name : $o->user->customer_code,
-                    'airline' => $o->flight?->airline,
-                    'schedule' => implode('/', array_filter([$day($o->flight?->depart_at), $day($o->flight?->return_depart_at)])),
+                    'airline' => $o->airlineName(),
+                    'route' => $o->routeLabel(),
+                    'schedule' => implode('/', array_filter([$day($o->departAt()), $day($o->returnAt())])),
                     'pax_count' => $o->pax_count, 'total_amount' => (int) $o->total_amount, 'outstanding' => $o->outstandingAmount(),
                     'status' => $o->status,
                     'overdue' => $o->isOverdue(), 'settlement_due_at' => $o->settlement_due_at?->format('Y-m-d'),
                 ]),
             'filters' => $request->only('status', 'q', 'terlambat'),
+            'requestCount' => FlightOrder::where('status', FlightOrder::REQUESTED)->count(),
         ]);
     }
 
@@ -55,13 +61,21 @@ class FlightOrderController extends Controller
             'outstanding' => $flightOrder->outstandingAmount(),
             'overdue' => $flightOrder->isOverdue(),
             'flightDetails' => $flightOrder->flightDetails(),
+            'trip' => $flightOrder->tripSummary(),
+            'pricing' => $flightOrder->isRequest() ? [
+                'hold_hours' => (int) config('payment.flight_hold_hours', 24),
+                'dp_percent' => (int) config('payment.flight_min_dp_percent', 30),
+                'settlement_days' => (int) config('payment.flight_settlement_days', 30),
+                'route_price' => $flightOrder->flightRoute?->estimate($flightOrder->trip_type === 'pp'),
+            ] : null,
+            'pricedBy' => $flightOrder->priced_by ? \App\Models\User::find($flightOrder->priced_by)?->name : null,
             // Baris tambahan (biaya/potongan) invoice yang berlaku → dipakai sebagai isian awal form revisi
             'extras' => array_values(array_slice($active?->items ?? [], 1)),
             // Keterangan baris tiket (format lama "Tiket …" diganti format jadwal per segmen) & S&K yang berlaku
             'ticketDescription' => ($d = $active?->items[0]['description'] ?? '') && ! str_starts_with($d, 'Tiket ') ? $d : $flightOrder->ticketDescription(),
             'terms' => $flightOrder->invoiceTerms(),
             'defaultTerms' => \App\Support\InvoiceTerms::FLIGHT_DEFAULT,
-            'seatsAvailable' => (int) $flightOrder->flight->seats_available,
+            'seatsAvailable' => $flightOrder->flight ? (int) $flightOrder->flight->seats_available : null,
             // pesanan induk dipasang langsung → label status invoice revisi tidak memuat ulang pesanan per baris (N+1)
             'invoices' => $flightOrder->invoices->where('type', 'invoice')->values()->each->setRelation('invoiceable', $flightOrder)->map(fn ($i) => [
                 'id' => $i->id, 'number' => $i->number, 'status' => $i->display_status, 'amount' => $i->amount,
@@ -87,6 +101,95 @@ class FlightOrderController extends Controller
                 'revision_note' => $flightOrder->manifest_revision_note,
             ],
         ]);
+    }
+
+    /**
+     * Tetapkan harga final pengajuan tiket: admin mengecek harga maskapai saat ini lalu memasukkan harga jual per penumpang
+     * (boleh berbeda dari perkiraan di website). Invoice terbit, batas bayar pertama & pelunasan H-30 dihitung dari sekarang,
+     * lalu alur bayar DP/cicil → manifest → e-ticket berjalan seperti biasa.
+     */
+    public function price(Request $request, FlightOrder $flightOrder, InvoiceService $invoices)
+    {
+        $data = $request->validate([
+            'unit_price' => 'required|integer|min:1000|max:1000000000',
+            'pax_count' => 'required|integer|min:1|max:999',
+            'depart_date' => 'required|date_format:Y-m-d|after:today|before:+2 years',
+            'return_date' => 'nullable|date_format:Y-m-d|after_or_equal:depart_date|before:+2 years',
+            'ticket_info' => 'nullable|string|max:2000',
+            'price_note' => 'nullable|string|max:1000',
+        ], ['return_date.after_or_equal' => 'Tanggal pulang tidak boleh sebelum tanggal berangkat.'], [
+            'unit_price' => 'harga per penumpang', 'pax_count' => 'jumlah penumpang', 'depart_date' => 'tanggal berangkat',
+            'return_date' => 'tanggal pulang', 'ticket_info' => 'jadwal / no. flight', 'price_note' => 'catatan untuk pelanggan',
+        ]);
+
+        $order = DB::transaction(function () use ($data, $flightOrder, $request, $invoices) {
+            // dikunci → dua admin tidak bisa menetapkan harga bersamaan (invoice ganda)
+            $order = FlightOrder::lockForUpdate()->findOrFail($flightOrder->id);
+            if (! $order->isRequest()) {
+                throw ValidationException::withMessages(['unit_price' => 'Harga pengajuan ini sudah ditetapkan atau pengajuan sudah ditutup.']);
+            }
+            $depart = Carbon::parse($data['depart_date']);
+            // batas bayar tidak boleh melewati hari keberangkatan
+            $hold = now()->addHours((int) config('payment.flight_hold_hours', 24))->min($depart->copy()->startOfDay());
+            $return = $order->trip_type === 'pp' ? Carbon::parse($data['return_date'] ?? $order->return_date) : null;
+            if ($return && $return->lt($depart)) {
+                throw ValidationException::withMessages(['return_date' => 'Tanggal pulang tidak boleh sebelum tanggal berangkat.']);
+            }
+            $pax = (int) $data['pax_count'];
+            $unit = (int) $data['unit_price'];
+
+            $order->fill([
+                'pax_count' => $pax,
+                'unit_price' => $unit,
+                'total_amount' => $unit * $pax,
+                'depart_date' => $data['depart_date'],
+                'return_date' => $return?->toDateString(),
+                'ticket_info' => trim((string) ($data['ticket_info'] ?? '')) ?: null,
+                'price_note' => trim((string) ($data['price_note'] ?? '')) ?: null,
+                'status' => 'menunggu_pembayaran',
+                'priced_at' => now(),
+                'priced_by' => $request->user()->id,
+                'expires_at' => $hold,
+                'settlement_due_at' => FlightOrder::settlementDueFor($depart, $hold),
+            ])->save();
+            $invoices->issueInvoice($order);
+            Audit::log('pesanan.tiket_harga', "Menetapkan harga tiket {$order->code}: {$pax} × Rp".number_format($unit, 0, ',', '.')
+                .($order->estimated_unit_price ? ' (perkiraan web Rp'.number_format($order->estimated_unit_price, 0, ',', '.').')' : ''), $order);
+
+            return $order;
+        });
+
+        $rp = fn ($n) => 'Rp'.number_format($n, 0, ',', '.');
+        $order->user->notify(new SystemNotification('pesanan', 'Harga Tiket Ditetapkan — '.$order->code,
+            "Invoice tiket {$order->airline} {$order->routeLabel()} sudah terbit: {$order->pax_count} penumpang × {$rp($order->unit_price)} = {$rp($order->total_amount)}. "
+            .($order->price_note ? "Catatan admin: {$order->price_note} " : '')
+            .($order->requiresFullPayment()
+                ? 'Keberangkatan kurang dari '.config('payment.flight_settlement_days', 30).' hari lagi, jadi tagihan wajib dibayar lunas sebelum '.$order->expires_at->translatedFormat('d M Y H:i').' WIB.'
+                : 'Bayar DP minimal '.$rp($order->minimumPayment()).' sebelum '.$order->expires_at->translatedFormat('d M Y H:i').' WIB, sisanya dapat dicicil sampai lunas.'),
+            $order->customerUrl(), 'Bayar Sekarang', true, true));
+
+        return back()->with('success', 'Harga ditetapkan, invoice terbit dan dikirim ke pelanggan.');
+    }
+
+    /** Tolak pengajuan tiket (mis. rute/tanggal tidak tersedia di maskapai) — belum ada dana masuk */
+    public function reject(Request $request, FlightOrder $flightOrder)
+    {
+        $data = $request->validate(['reason' => 'required|string|min:5|max:1000'], [], ['reason' => 'alasan']);
+        $ok = DB::transaction(function () use ($flightOrder, $data) {
+            $order = FlightOrder::lockForUpdate()->findOrFail($flightOrder->id);
+            if (! $order->isRequest()) return false;
+            $order->update(['status' => 'dibatalkan', 'price_note' => trim($data['reason'])]);
+
+            return true;
+        });
+        abort_unless($ok, 422, 'Pengajuan ini sudah diproses.');
+        Audit::log('pesanan.tiket_ditolak', "Menolak pengajuan tiket {$flightOrder->code}: {$data['reason']}", $flightOrder);
+
+        $flightOrder->user->notify(new SystemNotification('pesanan', 'Pengajuan Tiket Tidak Dapat Diproses — '.$flightOrder->code,
+            'Mohon maaf, pengajuan tiket Anda tidak dapat kami proses: '.trim($data['reason']).' Silakan ajukan kembali dengan tanggal atau rute lain.',
+            route('flights.index'), 'Ajukan Lagi', true, false, 'warning'));
+
+        return back()->with('success', 'Pengajuan ditolak. Pelanggan sudah diberi tahu.');
     }
 
     /**

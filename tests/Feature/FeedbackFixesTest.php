@@ -18,6 +18,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Concerns\TicketOrders;
 use Tests\TestCase;
 
 /**
@@ -27,7 +28,7 @@ use Tests\TestCase;
  */
 class FeedbackFixesTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, TicketOrders;
 
     private function admin(): User
     {
@@ -58,16 +59,7 @@ class FeedbackFixesTest extends TestCase
     /** Pesanan tiket 5 seat yang sudah lunas (Rp5.000.000) */
     private function paidFlightOrder(User $u): FlightOrder
     {
-        $flight = Flight::create([
-            'airline' => 'Uji Air', 'flight_number' => 'UA 1', 'origin_code' => 'KNO', 'origin_city' => 'Medan',
-            'destination_code' => 'JED', 'destination_city' => 'Jeddah', 'depart_at' => now()->addMonths(3), 'arrive_at' => now()->addMonths(3)->addHours(13),
-            'price' => 1000000, 'seats_available' => 20,
-        ]);
-        $this->actingAs($u)->post(route('checkout.flight.store'), [
-            'flight_id' => $flight->id, 'seats' => 5, 'buyer_type' => 'perorangan', 'bill_name' => 'Jaya',
-            'contact_email' => 'jaya@gmail.com', 'contact_phone' => '0812', 'agree' => true,
-        ])->assertSessionHasNoErrors();
-        $order = FlightOrder::latest('id')->first();
+        $order = $this->ticketOrder($u, 5, 1000000, 90);
         $this->webhook($this->pay($u, 'flight', $order->code, (int) $order->total_amount))->assertOk();
 
         return $order->fresh();

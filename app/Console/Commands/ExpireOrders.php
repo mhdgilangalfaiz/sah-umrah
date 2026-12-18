@@ -33,10 +33,19 @@ class ExpireOrders extends Command
             if (! $expired) return;
             Audit::log('pesanan.kedaluwarsa', "Order tiket {$o->code} kedaluwarsa, kursi dikembalikan", $o, [], [], null);
             $o->user->notify(new SystemNotification('pesanan', 'Pesanan Tiket Kedaluwarsa — '.$o->code,
-                'Batas waktu pembayaran telah lewat. Silakan lakukan pencarian ulang.', route('flights.index'), 'Cari Tiket', true, false, 'warning'));
+                'Batas waktu pembayaran telah lewat. Silakan ajukan ulang.', route('flights.index'), 'Ajukan Lagi', true, false, 'warning'));
             $f++;
         });
 
+        // Pengajuan tiket yang belum diberi harga sampai hari keberangkatan → ditutup (tidak ada dana masuk)
+        FlightOrder::where('status', FlightOrder::REQUESTED)->whereDate('depart_date', '<=', today())->lazyById()->each(function (FlightOrder $o) use (&$f) {
+            if (! $o->cancelOrder('kedaluwarsa')) return;
+            Audit::log('pesanan.kedaluwarsa', "Pengajuan tiket {$o->code} kedaluwarsa (belum diberi harga sampai tanggal berangkat)", $o, [], [], null);
+            $o->user->notify(new SystemNotification('pesanan', 'Pengajuan Tiket Kedaluwarsa — '.$o->code,
+                'Tanggal keberangkatan pada pengajuan Anda sudah tiba sebelum harga dapat ditetapkan. Silakan ajukan kembali dengan tanggal lain.',
+                route('flights.index'), 'Ajukan Lagi', true, false, 'warning'));
+            $f++;
+        });
         $this->info("Pembayaran kedaluwarsa: $p | Booking dilepas: $b | Tiket kedaluwarsa: $f");
 
         return self::SUCCESS;

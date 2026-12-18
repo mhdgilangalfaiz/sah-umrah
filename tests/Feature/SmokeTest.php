@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
-use App\Models\Flight;
+use App\Models\FlightRoute;
 use App\Models\Invoice;
 use App\Models\Package;
 use App\Models\Payment;
@@ -71,8 +71,8 @@ class SmokeTest extends TestCase
         $this->post('/pesan/umrah', ['departure_id' => $dep->id, 'room_type' => 'double', 'scheme' => 'cicilan', 'agree' => true,
             'passengers' => [['jamaah_id' => $u->jamaah()->first()->id], ['full_name' => 'Anak', 'gender' => 'P', 'birth_date' => '2015-01-01', 'save' => true]]])->assertSessionHasNoErrors();
         $b = Booking::first();
-        $flight = Flight::where('depart_at', '>', now()->addDay())->first();
-        $this->post('/pesan/tiket', ['flight_id' => $flight->id, 'seats' => 1, 'buyer_type' => 'perorangan', 'bill_name' => $u->name,
+        $route = FlightRoute::where('origin_country', 'Indonesia')->first();
+        $this->post('/pesan/tiket', ['flight_route_id' => $route->id, 'origin_code' => 'KNO', 'depart_date' => now()->addDays(30)->toDateString(), 'pax_count' => 1, 'buyer_type' => 'perorangan', 'bill_name' => $u->name,
             'contact_email' => $u->email, 'contact_phone' => '0812', 'agree' => true])->assertSessionHasNoErrors();
         $this->post('/pesan/visa', ['visa_service_id' => VisaService::first()->id, 'pax_count' => 2, 'agree' => true, 'applicants' => [['full_name' => 'Jaya', 'passport_number' => 'C1234567']]])->assertSessionHasNoErrors();
         $this->post('/bayar', ['payable_type' => 'booking', 'code' => $b->code, 'method' => 'va_bsi', 'amount' => 6000000, 'idempotency_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
@@ -80,7 +80,7 @@ class SmokeTest extends TestCase
 
         $this->ok('/dashboard', 'Customer/Dashboard');
         $this->ok('/pesan/umrah/'.$pkg->slug.'?departure='.$dep->id, 'Checkout/Package');
-        $this->ok('/pesan/tiket/'.$flight->id.'?penumpang=2', 'Checkout/Flight');
+        $this->ok('/pesan/tiket?rute='.$route->id.'&dari=CGK&penumpang=2', 'Checkout/Flight');
         $this->ok('/pesan/visa', 'Checkout/Visa');
         $this->ok('/akun/umrah', 'Customer/Bookings');
         $this->ok('/akun/umrah/'.$b->code, 'Customer/BookingShow');
@@ -120,8 +120,8 @@ class SmokeTest extends TestCase
         $this->actingAs($u)->post('/bayar/'.Payment::first()->code.'/simulasi', ['status' => 'PAID']);
         $this->actingAs($u)->post('/pesan/visa', ['visa_service_id' => VisaService::first()->id, 'pax_count' => 1, 'agree' => true]);
         $this->actingAs($u)->postJson('/bantuan/chat', ['message' => 'Hubungkan saya dengan Admin']);
-        $flight = Flight::where('depart_at', '>', now()->addDay())->first();
-        $this->actingAs($u)->post('/pesan/tiket', ['flight_id' => $flight->id, 'seats' => 30, 'buyer_type' => 'agen', 'bill_company' => 'PT. Travel Uji', 'bill_name' => 'Jaya',
+        $this->actingAs($u)->post('/pesan/tiket', ['flight_route_id' => FlightRoute::where('origin_country', 'Indonesia')->first()->id, 'origin_code' => 'KNO',
+            'depart_date' => now()->addDays(30)->toDateString(), 'pax_count' => 30, 'buyer_type' => 'agen', 'bill_company' => 'PT. Travel Uji', 'bill_name' => 'Jaya',
             'contact_email' => $u->email, 'contact_phone' => '0812', 'agree' => true])->assertSessionHasNoErrors();
 
         $admin = User::where('email', 'admin@sah.co.id')->first();
@@ -133,7 +133,7 @@ class SmokeTest extends TestCase
             '/admin/paket' => 'Admin/Packages/Index', '/admin/paket/create' => 'Admin/Packages/Form', "/admin/paket/{$pkg->id}/edit" => 'Admin/Packages/Form',
             '/admin/keberangkatan' => 'Admin/Departures', '/admin/keberangkatan?rentang=lalu' => 'Admin/Departures',
             '/admin/pesanan-umrah' => 'Admin/Bookings/Index', '/admin/pesanan-umrah?terlambat=1&status=cicilan_berjalan' => 'Admin/Bookings/Index', "/admin/pesanan-umrah/{$b->code}" => 'Admin/Bookings/Show',
-            '/admin/penerbangan' => 'Admin/Flights/Index', '/admin/penerbangan/create' => 'Admin/Flights/Form', "/admin/penerbangan/{$flight->id}/edit" => 'Admin/Flights/Form',
+            '/admin/kelola/maskapai' => 'Admin/Crud', '/admin/kelola/rute-tiket' => 'Admin/Crud', '/admin/pesanan-tiket?status=menunggu_harga' => 'Admin/FlightOrders/Index',
             '/admin/pesanan-tiket' => 'Admin/FlightOrders/Index', '/admin/pesanan-tiket/'.\App\Models\FlightOrder::first()->code => 'Admin/FlightOrders/Show',
             '/admin/visa' => 'Admin/Visa/Index', '/admin/visa/'.VisaApplication::first()->code => 'Admin/Visa/Show',
             '/admin/jamaah?dokumen=menunggu' => 'Admin/Jamaah', '/admin/pembayaran' => 'Admin/Payments/Index', '/admin/pembayaran/rekonsiliasi' => 'Admin/Payments/Reconcile',

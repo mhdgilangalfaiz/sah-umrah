@@ -25,6 +25,7 @@ export const STATUS = {
     tiket_terbit: ['E-Ticket Terbit', C.green],
     // visa
     menunggu_invoice: ['Menunggu Invoice', C.gray],
+    menunggu_harga: ['Menunggu Harga Admin', C.gray],
     menunggu_dokumen: ['Menunggu Dokumen', C.orange],
     diverifikasi: ['Diverifikasi', C.blue],
     diproses: ['Diproses', C.indigo],

@@ -32,7 +32,7 @@ class InvoiceReportExport
             $o = $i->invoiceable;
             [$buyer, $depart, $qty, $rate] = match (true) {
                 $o instanceof Booking => [$i->user?->name, $o->departure?->departure_date, (int) $o->pax_count, (int) $o->unit_price],
-                $o instanceof FlightOrder => [$o->bill_company ?: ($o->bill_name ?: $i->user?->name), $o->flight?->depart_at, (int) $o->pax_count, (int) $o->unit_price],
+                $o instanceof FlightOrder => [$o->bill_company ?: ($o->bill_name ?: $i->user?->name), $o->departAt(), (int) $o->pax_count, (int) $o->unit_price],
                 $o instanceof VisaApplication => [$i->user?->name, $o->planned_departure, (int) $o->pax_count, (int) $o->unit_price],
                 default => [$i->user?->name, null, 0, 0],
             };

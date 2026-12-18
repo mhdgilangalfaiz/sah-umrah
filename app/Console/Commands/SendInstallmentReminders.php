@@ -100,7 +100,7 @@ class SendInstallmentReminders extends Command
                 $this->once($o, 'overdue', 'whatsapp');
                 $days = max(1, (int) abs(today()->diffInDays($o->settlement_due_at->copy()->startOfDay())));
                 $rp = 'Rp'.number_format($o->outstandingAmount(), 0, ',', '.');
-                $route = $o->flight ? "{$o->flight->origin_code}–{$o->flight->destination_code} ".$o->flight->depart_at->translatedFormat('d M Y') : $o->code;
+                $route = $o->departAt() ? str_replace(' → ', '–', $o->routeLabel()).' '.$o->departAt()->translatedFormat('d M Y') : $o->code;
                 $o->user->notify(new SystemNotification('cicilan', '⚠️ Sudah Jatuh Tempo — Wajib Pelunasan Tiket '.$o->code,
                     "Tagihan tiket {$route} sudah jatuh tempo. Batas pelunasan {$o->settlement_due_at->translatedFormat('d F Y')} ".
                     '(H-'.config('payment.flight_settlement_days', 30)." sebelum keberangkatan) sudah lewat {$days} hari. Sisa tagihan {$rp}. ".

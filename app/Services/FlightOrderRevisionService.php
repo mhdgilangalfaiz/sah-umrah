@@ -39,6 +39,9 @@ class FlightOrderRevisionService
             if (in_array($order->status, self::CLOSED, true)) {
                 throw ValidationException::withMessages(['seats' => 'Pesanan sudah dibatalkan/kedaluwarsa, invoice tidak dapat direvisi.']);
             }
+            if ($order->isRequest()) {
+                throw ValidationException::withMessages(['seats' => 'Pengajuan belum diberi harga. Tetapkan harga terlebih dahulu.']);
+            }
 
             $oldTotal = (int) $order->total_amount;
             $oldSeats = (int) $order->pax_count;
@@ -65,7 +68,7 @@ class FlightOrderRevisionService
 
             // Stok seat jadwal penerbangan ikut disesuaikan (opsional): seat batal dikembalikan, seat tambahan diambil dari stok
             $diff = $seats - $oldSeats;
-            if (! empty($data['adjust_stock']) && $diff !== 0) {
+            if (! empty($data['adjust_stock']) && $diff !== 0 && $order->flight_id) {
                 $f = Flight::lockForUpdate()->find($order->flight_id);
                 if ($diff > 0 && $f->seats_available < $diff) {
                     throw ValidationException::withMessages(['seats' => "Sisa seat penerbangan hanya {$f->seats_available}, tidak cukup untuk menambah {$diff} seat."]);

@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Plane } from 'lucide-react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import { Card, Empty, PageHeader, Pagination, StatusBadge } from '@/Components/ui';
-import { dateTime, rupiah } from '@/lib/format';
+import { date, dateTime, rupiah } from '@/lib/format';
 
 export default function FlightOrders({ orders }) {
     return (
@@ -14,11 +14,11 @@ export default function FlightOrders({ orders }) {
                         {orders.data.map((o) => (
                             <Link key={o.id} href={route('customer.flight-orders.show', o.code)} className="flex flex-wrap items-center justify-between gap-3 p-5 hover:bg-sand-50">
                                 <div>
-                                    <p className="font-semibold">{o.flight.airline} · {o.flight.route_label}</p>
-                                    <p className="text-xs text-slate-500">{o.code} · {dateTime(o.flight.depart_at)} · {o.pax_count} seat{o.bill_company && ` · ${o.bill_company}`}{o.pnr && ` · PNR ${o.pnr}`}</p>
+                                    <p className="font-semibold">{o.trip.airline} · {o.trip.route}</p>
+                                    <p className="text-xs text-slate-500">{o.code} · {o.trip.legacy ? dateTime(o.flight.depart_at) : date(o.trip.depart)} · {o.pax_count} seat{o.bill_company && ` · ${o.bill_company}`}{o.pnr && ` · PNR ${o.pnr}`}</p>
                                     {o.closure?.refund && <p className="mt-1 text-xs font-medium text-violet-700">{o.closure.refund.status === 'selesai' ? `Dana ${rupiah(o.closure.refund.amount)} sudah dikembalikan ke rekening Anda (${o.closure.refund.transferred_at})` : `Pengembalian dana ${rupiah(o.closure.refund.amount)} sedang diproses`}</p>}
                                 </div>
-                                <div className="text-right"><p className="font-semibold">{rupiah(o.total_amount)}</p><StatusBadge status={o.status} label={o.closure?.label} />{o.overdue && <span className="mt-1 block text-xs font-bold text-red-600">⚠ Terlambat bayar</span>}</div>
+                                <div className="text-right"><p className="font-semibold">{o.status === 'menunggu_harga' ? <span className="text-sm text-slate-500">Menunggu harga</span> : rupiah(o.total_amount)}</p><StatusBadge status={o.status} label={o.closure?.label} />{o.overdue && <span className="mt-1 block text-xs font-bold text-red-600">⚠ Terlambat bayar</span>}</div>
                             </Link>
                         ))}
                     </div>

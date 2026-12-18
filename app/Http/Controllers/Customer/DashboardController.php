@@ -103,19 +103,21 @@ class DashboardController extends Controller
         // Cicilan umrah bebas (tanpa termin) → yang ditandai cukup batas pelunasan H-30 di atas
 
         // ---- Tiket pesawat
-        $u->flightOrders()->with('flight')->whereNotIn('status', ['dibatalkan', 'kedaluwarsa'])->get()
-            ->filter(fn ($o) => $o->flight?->depart_at)
+        $u->flightOrders()->with('flight')->whereNotIn('status', ['dibatalkan', 'kedaluwarsa', 'refund'])->get()
+            ->filter(fn ($o) => $o->departAt())
             ->each(function ($o) use (&$events, $rp) {
                 $f = $o->flight;
+                $t = $o->tripSummary();
                 $url = route('customer.flight-orders.show', $o->code);
                 $seat = $o->pax_count.' seat';
-                $events[] = ['date' => $f->depart_at->toDateString(), 'type' => 'flight',
-                    'title' => 'Terbang '.$f->origin_code.' → '.$f->destination_code.' · '.$f->depart_at->format('H.i'),
-                    'detail' => $f->airline.' '.$f->flight_number.' · '.$seat.' · '.$o->code, 'url' => $url];
-                if ($f->return_depart_at) {
-                    $events[] = ['date' => $f->return_depart_at->toDateString(), 'type' => 'flight',
-                        'title' => 'Terbang kembali '.$f->destination_code.' → '.$f->origin_code.' · '.$f->return_depart_at->format('H.i'),
-                        'detail' => $f->airline.' · '.$seat.' · '.$o->code, 'url' => $url];
+                $hour = fn ($d) => $f ? ' · '.$d->format('H.i') : '';
+                $events[] = ['date' => $o->departAt()->toDateString(), 'type' => 'flight',
+                    'title' => 'Terbang '.$t['origin_code'].' → '.$t['destination_code'].$hour($o->departAt()),
+                    'detail' => trim($o->airlineName().' '.($f?->flight_number ?? '')).' · '.$seat.' · '.$o->code, 'url' => $url];
+                if ($o->returnAt()) {
+                    $events[] = ['date' => $o->returnAt()->toDateString(), 'type' => 'flight',
+                        'title' => 'Terbang kembali '.$t['destination_code'].' → '.$t['origin_code'].$hour($o->returnAt()),
+                        'detail' => $o->airlineName().' · '.$seat.' · '.$o->code, 'url' => $url];
                 }
                 if ($o->settlement_due_at && $o->outstandingAmount() > 0 && in_array($o->status, ['menunggu_pembayaran', 'cicilan_berjalan'], true)) {
                     $events[] = ['date' => $o->settlement_due_at->toDateString(), 'type' => 'deadline',

@@ -1,5 +1,5 @@
 import { CheckCircle2, XCircle } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion, type TargetAndTransition } from 'motion/react';
 import { cn } from '@/Components/landing/lib';
 import type { AuthMode, PlaneState } from './fields';
 
@@ -33,17 +33,18 @@ interface AuthPlaneProps {
 
 /** Pesawat SAH dengan cincin orbit emas + badge status. */
 export default function AuthPlane({ state, mode, onDone, className }: AuthPlaneProps) {
-    const reduce = useReducedMotion();
-
+    // Animasi pesawat adalah umpan balik login (berhasil/gagal) yang singkat → tetap diputar walau Windows
+    // mematikan animasi ("Show animations in Windows" off = prefers-reduced-motion), seperti di semua perangkat.
     return (
+        <MotionConfig reducedMotion="never">
         <div className={cn('pointer-events-none relative', className)}>
             {/* cincin orbit emas (border, bukan blur) */}
             <motion.span aria-hidden="true" animate={{ opacity: state === 'idle' ? 1 : 0 }}
                 className="absolute left-[6%] top-1/2 h-[46%] w-[88%] -translate-y-1/2 -rotate-6 rounded-[50%] border-2 border-gold-500/70 shadow-[0_0_0_6px_rgba(232,185,35,0.12)]" />
             <motion.img src={PLANE_SRC} alt="Pesawat SAH" width={900} height={272} draggable={false}
                 className="relative w-full select-none"
-                initial={reduce ? false : { opacity: 0, x: -40, y: 0, rotate: -6 }}
-                animate={reduce && state === 'idle' ? { rotate: -6 } : MOTION[state]}
+                initial={{ opacity: 0, x: -40, y: 0, rotate: -6 }}
+                animate={MOTION[state]}
                 onAnimationComplete={() => { if (state !== 'idle') onDone(); }} />
 
             <AnimatePresence>
@@ -61,5 +62,6 @@ export default function AuthPlane({ state, mode, onDone, className }: AuthPlaneP
                 )}
             </AnimatePresence>
         </div>
+        </MotionConfig>
     );
 }

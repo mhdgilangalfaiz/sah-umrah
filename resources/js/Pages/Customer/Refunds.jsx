@@ -4,6 +4,7 @@ import { useState } from 'react';
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import { Card, Empty, Input, PageHeader, Select, StatusBadge, Textarea, cx } from '@/Components/ui';
 import { rupiah } from '@/lib/format';
+import { FileOrPhotoInput } from '@/Components/CropFileInput';
 
 const TYPES = [
     ['pembatalan', 'Batalkan seluruh pesanan', 'Semua jamaah batal berangkat. Dana dikembalikan sesuai kebijakan refund.', Ban],
@@ -138,7 +139,7 @@ export default function Refunds({ refunds, eligible, policy }) {
                         <Textarea className="sm:col-span-2" label="Alasan pengajuan" value={data.reason} onChange={(e) => setData('reason', e.target.value)} error={errors.reason} required />
                         <div className="sm:col-span-2">
                             <label className="label">Foto / berkas bukti {data.type === 'refund' ? <span className="text-red-500">*</span> : <span className="font-normal text-slate-400">(opsional)</span>}</label>
-                            <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => setData('proof', e.target.files[0])} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700" />
+                            <FileOrPhotoInput accept=".jpg,.jpeg,.png,.pdf" onChange={(file) => setData('proof', file)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700" />
                             <p className="hint">Mis. foto identitas pemesan, surat keterangan, atau bukti pembayaran ganda. Maks. 5 MB.</p>
                             {errors.proof && <p className="error">{errors.proof}</p>}
                         </div>

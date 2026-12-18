@@ -58,10 +58,10 @@ class UserFeedbackRound2Test extends TestCase
             ->assertInertia(fn ($p) => $p->where('selectedDate', null)->where('dateNotice', fn ($m) => str_contains($m, 'tidak dapat dipesan')));
     }
 
-    public function test_pencarian_tiket_menolak_tanggal_lampau(): void
+    public function test_pengajuan_tiket_menolak_tanggal_lampau(): void
     {
-        $this->get(route('flights.index', ['tanggal' => '2007-02-02']))->assertSessionHasErrors('tanggal');
-        $this->get(route('flights.index', ['tanggal' => today()->addDays(10)->toDateString()]))->assertOk();
+        // alur tiket 18/12/2026: tanggal dipilih di form pengajuan, minimal 7 hari dari hari ini
+        $this->get(route('flights.index'))->assertOk()->assertInertia(fn ($p) => $p->where('minDate', today()->addDays(7)->toDateString()));
     }
 
     public function test_refund_hanya_menampilkan_pesanan_yang_bisa_diajukan_dan_nominal_pembatalan_ditetapkan_sistem(): void

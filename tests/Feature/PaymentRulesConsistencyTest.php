@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Concerns\TicketOrders;
 use Tests\TestCase;
 
 /**
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class PaymentRulesConsistencyTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, TicketOrders;
 
     private User $buyer;
     private User $admin;
@@ -37,49 +38,33 @@ class PaymentRulesConsistencyTest extends TestCase
         $this->admin = User::factory()->admin()->create();
     }
 
-    private function flight(int $daysAhead): Flight
+    /** Pengajuan tiket berangkat $daysAhead hari lagi, harga ditetapkan admin Rp10.000.000/seat */
+    private function orderFlight(int $daysAhead, int $seats = 2): FlightOrder
     {
-        return Flight::create([
-            'airline' => 'Batik Air Malaysia', 'flight_number' => 'OD 361', 'origin_code' => 'KNO', 'origin_city' => 'Medan',
-            'destination_code' => 'JED', 'destination_city' => 'Jeddah', 'depart_at' => now()->addDays($daysAhead)->setTime(10, 0),
-            'arrive_at' => now()->addDays($daysAhead)->setTime(23, 0), 'price' => 10000000, 'seats_available' => 20,
-        ]);
-    }
-
-    private function orderFlight(Flight $flight, int $seats = 2): FlightOrder
-    {
-        $this->actingAs($this->buyer)->post(route('checkout.flight.store'), [
-            'flight_id' => $flight->id, 'seats' => $seats, 'buyer_type' => 'perorangan', 'bill_name' => 'Budi',
-            'contact_email' => 'budi@contoh.test', 'contact_phone' => '081200000000', 'agree' => true,
-        ])->assertSessionHasNoErrors();
-
-        return FlightOrder::latest('id')->firstOrFail();
+        return $this->ticketOrder($this->buyer, $seats, 10000000, $daysAhead);
     }
 
     public function test_tiket_jauh_hari_dp_ditahan_24_jam_dan_lunas_h30(): void
     {
-        $flight = $this->flight(90);
-        $order = $this->orderFlight($flight);
+        $order = $this->orderFlight(90);
 
         $this->assertEqualsWithDelta(now()->addHours(24)->timestamp, $order->expires_at->timestamp, 60);
-        $this->assertSame($flight->depart_at->copy()->subDays(30)->toDateString(), $order->settlement_due_at->toDateString());
+        $this->assertSame(now()->addDays(60)->toDateString(), $order->settlement_due_at->toDateString());
         $this->assertFalse($order->requiresFullPayment());
         $this->assertSame(6000000, $order->minimumPayment()); // DP 30% dari Rp20 jt
     }
 
     public function test_tiket_kurang_dari_30_hari_wajib_lunas_dalam_batas_bayar(): void
     {
-        $order = $this->orderFlight($this->flight(20));
+        $order = $this->orderFlight(20);
 
         $this->assertTrue($order->requiresFullPayment());
         $this->assertSame($order->expires_at->timestamp, $order->settlement_due_at->timestamp);
         $this->assertSame(20000000, $order->minimumPayment()); // tidak bisa DP, harus seluruh tagihan
 
-        // halaman checkout memberi tahu pembeli sejak awal
-        $this->actingAs($this->buyer)->get(route('checkout.flight', $this->flight(20)))
-            ->assertInertia(fn ($p) => $p->where('fullPayment', true)->where('settlementDays', 30));
-        $this->actingAs($this->buyer)->get(route('checkout.flight', $this->flight(90)))
-            ->assertInertia(fn ($p) => $p->where('fullPayment', false));
+        // halaman pengajuan memberi tahu aturan H-30 sejak awal
+        $this->actingAs($this->buyer)->get(route('checkout.flight', ['rute' => \App\Models\FlightRoute::first()->id]))
+            ->assertInertia(fn ($p) => $p->where('settlementDays', 30)->where('dpPercent', 30));
     }
 
     public function test_tunai_menunggu_verifikasi_mengurangi_nominal_bayar_online(): void
@@ -115,7 +100,7 @@ class PaymentRulesConsistencyTest extends TestCase
 
     public function test_eticket_hanya_terbit_setelah_manifest_diterima(): void
     {
-        $order = $this->orderFlight($this->flight(90));
+        $order = $this->orderFlight(90);
         $order->applyPayment(new Payment(['amount' => 20000000]));
         $this->assertSame('dibayar', $order->fresh()->status);
 

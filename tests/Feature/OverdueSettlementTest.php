@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\SystemNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\TicketOrders;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class OverdueSettlementTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, TicketOrders;
 
     private User $buyer;
     private User $admin;
@@ -34,16 +35,7 @@ class OverdueSettlementTest extends TestCase
 
     private function flightOrderWithDp(): FlightOrder
     {
-        $flight = Flight::create([
-            'airline' => 'Batik Air Malaysia', 'flight_number' => 'OD 361', 'origin_code' => 'KNO', 'origin_city' => 'Medan',
-            'destination_code' => 'JED', 'destination_city' => 'Jeddah', 'depart_at' => now()->addDays(90), 'arrive_at' => now()->addDays(90)->addHours(13),
-            'price' => 10000000, 'seats_available' => 20,
-        ]);
-        $this->actingAs($this->buyer)->post(route('checkout.flight.store'), [
-            'flight_id' => $flight->id, 'seats' => 2, 'buyer_type' => 'perorangan', 'bill_name' => 'Budi',
-            'contact_email' => 'budi@contoh.test', 'contact_phone' => '081200000000', 'agree' => true,
-        ])->assertSessionHasNoErrors();
-        $order = FlightOrder::firstOrFail();
+        $order = $this->ticketOrder($this->buyer, 2, 10000000, 90);
         $order->applyPayment(new Payment(['amount' => 6000000])); // DP → cicilan berjalan
 
         return $order->fresh();
@@ -88,7 +80,7 @@ class OverdueSettlementTest extends TestCase
         $this->artisan('reminders:installments')->assertSuccessful();
         $this->artisan('reminders:installments')->assertSuccessful(); // cron berjalan dua kali di hari yang sama
 
-        Notification::assertSentToTimes($this->buyer, SystemNotification::class, 2); // 1× "pesanan dibuat" + 1× pengingat terlambat
+        Notification::assertSentToTimes($this->buyer, SystemNotification::class, 3); // "pengajuan terkirim" + "harga ditetapkan" + 1× pengingat terlambat
         Notification::assertSentTo($this->buyer, SystemNotification::class, fn ($n) => str_contains($n->title, 'Wajib Pelunasan Tiket')
             && $n->level === 'danger' && str_contains($n->message, 'Rp14.000.000'));
         Notification::assertSentTo($this->admin, SystemNotification::class, fn ($n) => str_contains($n->title, 'pesanan tiket terlambat bayar'));
@@ -96,7 +88,7 @@ class OverdueSettlementTest extends TestCase
         // keesokan harinya diingatkan lagi
         $this->travel(1)->days();
         $this->artisan('reminders:installments')->assertSuccessful();
-        Notification::assertSentToTimes($this->buyer, SystemNotification::class, 3);
+        Notification::assertSentToTimes($this->buyer, SystemNotification::class, 4);
     }
 
     public function test_umrah_terlambat_mulai_sehari_setelah_batas_h30(): void

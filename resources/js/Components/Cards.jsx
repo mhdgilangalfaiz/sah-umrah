@@ -41,6 +41,12 @@ export function PackageCard({ p }) {
                         <Badge className="bg-brand-800/90 text-white ring-brand-800">{p.duration_days} Hari</Badge>
                     </div>
                 )}
+                {/* penanda jadwal: terlihat tanpa harus membuka detail paket */}
+                {!p.flexible_date && (
+                    <div className={cx('absolute left-2 top-2 rounded-lg px-1.5 py-0.5 text-[11px] font-bold shadow sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-xs', next ? 'bg-emerald-600 text-white' : 'bg-slate-700/90 text-white', !p.cover_url && 'top-11 sm:top-12')}>
+                        {next ? '✓ Ada jadwal' : 'Belum ada jadwal'}
+                    </div>
+                )}
                 {next && !p.flexible_date && (
                     <div className={cx('absolute bottom-2 right-2 rounded-lg px-1.5 py-0.5 text-[11px] font-semibold shadow sm:bottom-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-xs', !next.unlimited && remaining <= 10 ? 'bg-red-600 text-white' : 'bg-white/95 text-slate-700')}>
                         {next.unlimited ? 'Kuota fleksibel' : `Sisa ${remaining} kursi`}

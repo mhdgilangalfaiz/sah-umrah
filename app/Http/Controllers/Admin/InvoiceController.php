@@ -166,7 +166,7 @@ class InvoiceController extends Controller
                 'service' => self::SERVICES[$order::class] ?? '-',
                 'name' => match (true) {
                     $order instanceof Booking => $order->departure?->package?->name,
-                    $order instanceof FlightOrder => trim(($order->flight?->airline ?? '').' · '.($order->flight?->route_label ?? ''), ' ·'),
+                    $order instanceof FlightOrder => trim(($order->airlineName() ?? '').' · '.$order->routeLabel(), ' ·'),
                     $order instanceof VisaApplication => $order->service?->name,
                     default => null,
                 },
@@ -202,7 +202,7 @@ class InvoiceController extends Controller
     {
         [$depart, $deadline] = match (true) {
             $o instanceof Booking => [$o->departure?->departure_date, $o->payment_deadline],
-            $o instanceof FlightOrder => [$o->flight?->depart_at, $o->settlement_due_at],
+            $o instanceof FlightOrder => [$o->departAt(), $o->settlement_due_at],
             $o instanceof VisaApplication => [$o->planned_departure, null],
             default => [null, null],
         };

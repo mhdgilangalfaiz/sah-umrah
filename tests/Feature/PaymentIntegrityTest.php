@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
-use App\Models\Flight;
 use App\Models\FlightOrder;
 use App\Models\Package;
 use App\Models\PackageDeparture;
@@ -15,6 +14,7 @@ use App\Services\Payment\SimulatorGateway;
 use App\Support\SafeHtml;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Concerns\TicketOrders;
 use Tests\TestCase;
 
 /**
@@ -23,7 +23,7 @@ use Tests\TestCase;
  */
 class PaymentIntegrityTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, TicketOrders;
 
     private static bool $failOnce = false;
 
@@ -182,20 +182,11 @@ class PaymentIntegrityTest extends TestCase
         $this->assertSame(3000000, $refund->fresh()->approved_amount);
     }
 
-    public function test_pembatalan_tiket_lewat_refund_mengembalikan_seat_dan_menonaktifkan_va(): void
+    public function test_pembatalan_tiket_lewat_refund_menonaktifkan_va(): void
     {
         $u = User::factory()->create(['profile_completed_at' => now()]);
-        $flight = Flight::create([
-            'airline' => 'Uji Air', 'flight_number' => 'UA 1', 'origin_code' => 'KNO', 'origin_city' => 'Medan',
-            'destination_code' => 'JED', 'destination_city' => 'Jeddah', 'depart_at' => now()->addMonths(3), 'arrive_at' => now()->addMonths(3)->addHours(13),
-            'price' => 1000000, 'seats_available' => 20,
-        ]);
-        $this->actingAs($u)->post(route('checkout.flight.store'), [
-            'flight_id' => $flight->id, 'seats' => 5, 'buyer_type' => 'perorangan', 'bill_name' => 'Jaya',
-            'contact_email' => 'jaya@gmail.com', 'contact_phone' => '0812', 'agree' => true,
-        ])->assertSessionHasNoErrors();
-        $order = FlightOrder::latest('id')->first();
-        $this->assertSame(15, $flight->fresh()->seats_available);
+        // alur tiket 18/12/2026: pengajuan → admin menetapkan harga (tanpa stok seat)
+        $order = $this->ticketOrder($u, 5, 1000000, 90);
 
         $this->webhook($this->pay($u, 'flight', $order->code, 2000000))->assertOk(); // DP
         $pending = $this->pay($u, 'flight', $order->code, 1000000);                  // cicilan berikutnya belum dibayar
@@ -208,7 +199,6 @@ class PaymentIntegrityTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame('refund', $order->fresh()->status);
-        $this->assertSame(20, $flight->fresh()->seats_available, 'seat kembali ke stok');
         $this->assertSame('gagal', $pending->fresh()->status, 'VA yang masih aktif dinonaktifkan');
     }
 

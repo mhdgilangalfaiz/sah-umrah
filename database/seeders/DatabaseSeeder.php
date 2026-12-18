@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
         // ---------- Paket umrah (sesuai brosur resmi + poster) ----------
         $this->call([PackageSeeder::class, PrivatePackageSeeder::class, FlyerPackageSeeder::class]);
 
-        // ---------- Seat penerbangan (contoh; di produksi diinput manual admin dari mitra) ----------
+        // ---------- Maskapai + rute & harga perkiraan tiket (contoh; di produksi diisi admin) ----------
         $this->call(FlightSeeder::class);
 
         // ---------- Layanan visa ----------

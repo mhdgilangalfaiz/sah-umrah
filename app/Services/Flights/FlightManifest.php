@@ -266,7 +266,7 @@ class FlightManifest
         if ($n !== $order->pax_count) {
             $w[] = "Jumlah penumpang di manifest {$n} orang, sedangkan seat yang dibeli {$order->pax_count} seat.";
         }
-        $limit = $order->flight?->depart_at?->copy()->addMonths(Jamaah::PASSPORT_MIN_MONTHS);
+        $limit = $order->departAt()?->copy()->addMonths(Jamaah::PASSPORT_MIN_MONTHS);
         $missing = ['passport_number' => [], 'passport_expiry' => [], 'birth_date' => [], 'expiring' => []];
         foreach ($rows as $i => $r) {
             $label = ($i + 1).'. '.$r['full_name'];

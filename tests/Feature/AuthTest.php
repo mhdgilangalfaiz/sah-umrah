@@ -79,7 +79,7 @@ class AuthTest extends TestCase
         foreach (['/admin', '/admin/pesanan-umrah', '/admin/pesanan-tiket', '/admin/visa', '/admin/pembayaran', '/admin/laporan', '/admin/invoice', '/admin/akun-admin'] as $url) {
             $this->actingAs($super)->get($url)->assertOk();
         }
-        foreach (['/admin/paket', '/admin/pengaturan', '/admin/kelola/beranda', '/admin/kelola/galeri', '/admin/kelola/testimoni', '/admin/bantuan', '/admin/refund', '/admin/penerbangan'] as $url) {
+        foreach (['/admin/paket', '/admin/pengaturan', '/admin/kelola/beranda', '/admin/kelola/galeri', '/admin/kelola/testimoni', '/admin/bantuan', '/admin/refund', '/admin/kelola/rute-tiket'] as $url) {
             $this->actingAs($super)->get($url)->assertForbidden();
         }
     }

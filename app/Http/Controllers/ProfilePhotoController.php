@@ -43,7 +43,8 @@ class ProfilePhotoController extends Controller
         $binary = (string) ob_get_clean();
 
         $user = $request->user();
-        $path = 'avatars/'.$user->id.'-'.Str::random(10).'.webp';
+        // nama bermakna: avatars/foto-profil-{nama}-{tgl}-xxxx.webp (akhiran acak agar cache browser ikut berganti)
+        $path = 'avatars/foto-profil-'.Str::slug(Str::limit($user->name, 40, '')).'-'.now()->format('d-m-y').'-'.Str::lower(Str::random(4)).'.webp';
         Storage::disk('public')->put($path, $binary);
         $this->deleteUploaded($user->avatar);
         $user->forceFill(['avatar' => $path])->save();

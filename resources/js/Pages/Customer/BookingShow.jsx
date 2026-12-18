@@ -6,6 +6,7 @@ import OverdueNotice from '@/Components/OverdueNotice';
 import ClosureNotice from '@/Components/ClosureNotice';
 import { Card, DefList, Input, PageHeader, Progress, StatusBadge, Stepper, Textarea } from '@/Components/ui';
 import { date, dateTime, rupiah } from '@/lib/format';
+import { FileOrPhotoInput } from '@/Components/CropFileInput';
 
 export default function BookingShow({ booking: b, outstanding, overdue, deposit, payments, payBox, canCancel, canRequest, requests = [], changes = [], categories = {}, canPayCash = false, cashPayments = [], settlementDays = 40, closure = null }) {
     const pkg = b.departure.package;
@@ -215,7 +216,7 @@ function CashPaymentCard({ b, outstanding, canPay, items }) {
                     <Input label="Tanggal bayar" type="date" max={today} value={form.data.paid_date} onChange={(e) => form.setData('paid_date', e.target.value)} error={form.errors.paid_date} required />
                     <div>
                         <label className="label">Foto / scan kwitansi (JPG, PNG, PDF · maks. 5 MB)</label>
-                        <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => form.setData('receipt', e.target.files[0])} className="text-sm" />
+                        <FileOrPhotoInput accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(file) => form.setData('receipt', file)} className="text-sm" />
                         {form.errors.receipt && <p className="error">{form.errors.receipt}</p>}
                     </div>
                     <Textarea label="Catatan (opsional)" rows={2} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} error={form.errors.note} placeholder="Mis. No. kwitansi 0123, diterima oleh Ibu Sari" />

@@ -18,7 +18,15 @@ class FlightOrder extends Model implements Payable
         'contact_email', 'contact_phone', 'pnr', 'issued_at', 'expires_at',
         'buyer_type', 'bill_company', 'bill_name', 'bill_address', 'settlement_due_at', 'manifest_uploaded_at', 'manifest_warnings',
         'manifest_accepted_at', 'manifest_accepted_by', 'manifest_revision_note',
+        'flight_route_id', 'airline', 'origin_code', 'destination_code', 'trip_type', 'depart_date', 'return_date', 'request_note',
+        'estimated_unit_price', 'ticket_info', 'price_note', 'priced_at', 'priced_by',
     ];
+
+    /** Pengajuan tiket menunggu admin menetapkan harga final (belum ada invoice, belum bisa dibayar) */
+    public const REQUESTED = 'menunggu_harga';
+
+    /** Keberangkatan paling cepat H+7 dari tanggal pengajuan */
+    public const MIN_LEAD_DAYS = 7;
 
     public const BUYER_TYPES = ['agen' => 'Agen / Travel', 'perorangan' => 'Perorangan / Keluarga'];
 
@@ -27,11 +35,84 @@ class FlightOrder extends Model implements Payable
         return [
             'issued_at' => 'datetime', 'expires_at' => 'datetime', 'settlement_due_at' => 'datetime', 'manifest_uploaded_at' => 'datetime', 'manifest_accepted_at' => 'datetime',
             'manifest_warnings' => 'array',
+            'depart_date' => 'date:Y-m-d', 'return_date' => 'date:Y-m-d', 'priced_at' => 'datetime', 'estimated_unit_price' => 'integer',
             'unit_price' => 'integer', 'total_amount' => 'integer', 'paid_amount' => 'integer', 'pax_count' => 'integer',
         ];
     }
 
     public function flight() { return $this->belongsTo(Flight::class); }
+
+    public function flightRoute() { return $this->belongsTo(FlightRoute::class); }
+
+    /** Batas pengajuan "menunggu harga" yang boleh terbuka bersamaan per akun */
+    public const MAX_OPEN_REQUESTS = 5;
+
+    /** Pelanggan boleh membatalkan sendiri selama belum ada dana masuk (pengajuan / invoice belum dibayar) */
+    public function cancellableByCustomer(): bool
+    {
+        return $this->isRequest() || ($this->status === 'menunggu_pembayaran' && (int) $this->paid_amount === 0);
+    }
+
+    public function isRequest(): bool { return $this->status === self::REQUESTED; }
+
+    /** Tanggal berangkat: pengajuan (alur baru) atau jadwal seat (pesanan lama) */
+    public function departAt(): ?CarbonInterface
+    {
+        return $this->depart_date ?? $this->flight?->depart_at;
+    }
+
+    public function returnAt(): ?CarbonInterface
+    {
+        return $this->flight_id ? $this->flight?->return_depart_at : $this->return_date;
+    }
+
+    public function airlineName(): ?string
+    {
+        return $this->airline ?? $this->flight?->airline;
+    }
+
+    /** "KNO → KUL (PP)" */
+    public function routeLabel(): string
+    {
+        if (! $this->origin_code && $this->flight) return $this->flight->route_label;
+
+        return $this->origin_code.' → '.$this->destination_code.($this->trip_type === 'pp' ? ' (PP)' : '');
+    }
+
+    /** Ringkasan perjalanan untuk halaman (pelanggan & admin), sama untuk pesanan lama maupun pengajuan */
+    public function tripSummary(): array
+    {
+        $legacy = ! $this->origin_code && $this->flight;
+
+        return [
+            'legacy' => (bool) $legacy,
+            'airline' => $this->airlineName(),
+            'logo' => \App\Models\Airline::logoFor($this->airlineName()),
+            'origin_code' => $legacy ? $this->flight->origin_code : $this->origin_code,
+            'origin_city' => \App\Support\Airports::city($legacy ? $this->flight->origin_code : $this->origin_code),
+            'destination_code' => $legacy ? $this->flight->destination_code : $this->destination_code,
+            'destination_city' => \App\Support\Airports::city($legacy ? $this->flight->destination_code : $this->destination_code),
+            'round_trip' => $legacy ? $this->flight->trip_type === 'pp' : $this->trip_type === 'pp',
+            'depart' => $this->departAt()?->format('Y-m-d'),
+            'return' => $this->returnAt()?->format('Y-m-d'),
+            'route' => $this->routeLabel(),
+            'request_note' => $this->request_note,
+            'estimated_unit_price' => $this->estimated_unit_price,
+            'price_note' => $this->price_note,
+            'priced_at' => $this->priced_at?->format('Y-m-d H:i'),
+        ];
+    }
+
+    /**
+     * Batas pelunasan H-30 (config payment.flight_settlement_days) dari tanggal berangkat.
+     * Bila jatuh sebelum/bersamaan dengan batas bayar pertama → = batas bayar pertama (wajib lunas, tanpa cicilan).
+     */
+    public static function settlementDueFor(CarbonInterface $departAt, CarbonInterface $hold): CarbonInterface
+    {
+        $due = $departAt->copy()->startOfDay()->subDays((int) config('payment.flight_settlement_days', 30))->endOfDay();
+
+        return $due->lte($hold) ? $hold->copy() : $due;
+    }
 
     /**
      * Keberangkatan sudah melewati batas pelunasan (H-30) saat dipesan → batas pelunasan = batas bayar DP,
@@ -140,7 +221,7 @@ class FlightOrder extends Model implements Payable
             $order = self::lockForUpdate()->findOrFail($this->id);
             if (! $order->acceptsPayment()) return false;
 
-            if ($order->status !== 'tiket_terbit') {
+            if ($order->flight_id && $order->status !== 'tiket_terbit') {
                 Flight::whereKey($order->flight_id)->lockForUpdate()->first()?->increment('seats_available', $order->pax_count);
             }
             $order->update(['status' => $status]);
@@ -168,6 +249,16 @@ class FlightOrder extends Model implements Payable
         if ($override) return $override;
 
         $f = $this->flight;
+        if (! $f) {
+            return [
+                'airline' => $this->airline,
+                'flight_number' => null,
+                'route' => $this->routeLabel(),
+                'depart' => $this->depart_date?->translatedFormat('d M Y'),
+                'return' => $this->return_date?->translatedFormat('d M Y'),
+                'pnr' => $this->pnr,
+            ];
+        }
         $fmt = fn ($d) => $d?->translatedFormat('d M Y H:i');
 
         return [
@@ -183,7 +274,15 @@ class FlightOrder extends Model implements Payable
     /** Keterangan baris tiket di invoice: jadwal per segmen + PNR, mis. "OD361 29NOV KNOKUL 0810 1025\nPNR : ABC123 / 30 PAX" */
     public function ticketDescription(): string
     {
-        $lines = $this->flight?->ticketLines() ?: ['Tiket '.$this->flight?->airline.' '.$this->flight?->route_label];
+        if (! $this->flight_id) {
+            // pengajuan: jadwal/no. flight yang diisi admin saat menetapkan harga, selain itu rute + tanggal
+            $lines = trim((string) $this->ticket_info) !== '' ? preg_split('/\R/', trim($this->ticket_info)) : [
+                'Tiket '.$this->airline.' '.$this->routeLabel(),
+                'Berangkat '.$this->depart_date?->translatedFormat('d M Y').($this->return_date ? ' · Kembali '.$this->return_date->translatedFormat('d M Y') : ''),
+            ];
+        } else {
+            $lines = $this->flight?->ticketLines() ?: ['Tiket '.$this->flight?->airline.' '.$this->flight?->route_label];
+        }
         if ($this->pnr) $lines[] = 'PNR : '.$this->pnr.' / '.str_pad((string) $this->pax_count, 2, '0', STR_PAD_LEFT).' PAX';
 
         return implode("\n", $lines);
@@ -219,7 +318,7 @@ class FlightOrder extends Model implements Payable
 
     public function payableLabel(): string
     {
-        return 'Tiket '.$this->flight->airline.' '.$this->flight->route_label.' ('.$this->code.')';
+        return 'Tiket '.$this->airlineName().' '.$this->routeLabel().' ('.$this->code.')';
     }
 
     public function customerUrl(): string

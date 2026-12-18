@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Flight;
 use App\Models\FlightOrder;
+use App\Models\FlightRoute;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Flights\FlightManifest;
@@ -13,15 +13,16 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Tests\Concerns\TicketOrders;
 use Tests\TestCase;
 
-/** Pemesanan seat grup oleh agen: pilih jumlah seat → invoice atas nama travel → DP & cicilan → unggah manifest Excel. */
+/** Pemesanan tiket grup oleh agen: ajukan jumlah seat → admin tetapkan harga → invoice atas nama travel → DP & cicilan → unggah manifest Excel. */
 class FlightGroupOrderTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, TicketOrders;
 
     private User $agent;
-    private Flight $flight;
+    private FlightRoute $route;
 
     protected function setUp(): void
     {
@@ -30,20 +31,23 @@ class FlightGroupOrderTest extends TestCase
         Storage::fake('local');
         config(['filesystems.private_disk' => 'local']);
         $this->agent = User::factory()->create();
-        $this->flight = Flight::create([
-            'airline' => 'Batik Air Malaysia', 'flight_number' => 'OD 361', 'origin_code' => 'KNO', 'origin_city' => 'Medan',
-            'destination_code' => 'JED', 'destination_city' => 'Jeddah', 'depart_at' => now()->addMonths(3), 'arrive_at' => now()->addMonths(3)->addHours(13),
-            'price' => 10000000, 'seats_available' => 45,
-        ]);
+        $this->route = $this->ticketRoute(10000000, null, 'JED', 'Indonesia', 'Batik Air Malaysia');
     }
 
+    /** Agen mengajukan tiket; bila lolos validasi admin langsung menetapkan harga Rp10.000.000/seat */
     private function order(array $override = [])
     {
-        return $this->actingAs($this->agent)->post(route('checkout.flight.store'), array_merge([
-            'flight_id' => $this->flight->id, 'seats' => 30, 'buyer_type' => 'agen',
+        $res = $this->actingAs($this->agent)->post(route('checkout.flight.store'), array_merge([
+            'flight_route_id' => $this->route->id, 'origin_code' => 'KNO', 'depart_date' => now()->addMonths(3)->toDateString(),
+            'pax_count' => 30, 'buyer_type' => 'agen',
             'bill_company' => 'PT. Contoh Travel Umrah', 'bill_name' => 'Budi Santoso', 'bill_address' => 'Jl. Merdeka 1, Medan',
             'contact_email' => 'ops@contoh-travel.test', 'contact_phone' => '081200000000', 'agree' => true,
         ], $override));
+        if ($req = FlightOrder::where('status', FlightOrder::REQUESTED)->latest('id')->first()) {
+            $this->priceTicket($req, 10000000);
+        }
+
+        return $res;
     }
 
     private function pay(FlightOrder $order, int $amount): void
@@ -51,7 +55,7 @@ class FlightGroupOrderTest extends TestCase
         $order->refresh()->applyPayment(new Payment(['amount' => $amount]));
     }
 
-    public function test_agen_memesan_30_seat_tanpa_data_penumpang_stok_langsung_berkurang(): void
+    public function test_agen_memesan_30_seat_tanpa_data_penumpang(): void
     {
         $this->order()->assertSessionHasNoErrors()->assertRedirect();
 
@@ -60,7 +64,6 @@ class FlightGroupOrderTest extends TestCase
         $this->assertSame(300000000, $order->total_amount);
         $this->assertSame('agen', $order->buyer_type);
         $this->assertSame(0, $order->passengers()->count());
-        $this->assertSame(15, $this->flight->fresh()->seats_available); // 45 - 30 → tidak bisa dobel order
         $this->assertSame(90000000, $order->minimumPayment()); // DP 30%
         $this->assertTrue($order->allowsCustomAmount());
 
@@ -69,21 +72,19 @@ class FlightGroupOrderTest extends TestCase
         $this->assertSame('PT. Contoh Travel Umrah', $order->billTo()['company']);
         $this->actingAs($this->agent)->get(route('invoices.pdf', $invoice))->assertOk();
 
-        // agen lain ingin 30 seat juga → sisa hanya 15, ditolak
-        $this->order(['seats' => 30])->assertSessionHasErrors('seats');
-        $this->assertSame(15, $this->flight->fresh()->seats_available);
-        $this->assertSame(1, FlightOrder::count());
+        // tidak ada stok seat: pengajuan berikutnya tetap diterima, ketersediaan dicek admin di maskapai
+        $this->order(['pax_count' => 30])->assertSessionHasNoErrors();
+        $this->assertSame(2, FlightOrder::count());
     }
 
     public function test_perorangan_cukup_nama_pemesan_dan_agen_wajib_nama_travel(): void
     {
         $this->order(['bill_company' => ''])->assertSessionHasErrors('bill_company');
 
-        $this->order(['buyer_type' => 'perorangan', 'bill_company' => 'diabaikan', 'bill_name' => 'Keluarga Jaya', 'seats' => 3])->assertSessionHasNoErrors();
+        $this->order(['buyer_type' => 'perorangan', 'bill_company' => 'diabaikan', 'bill_name' => 'Keluarga Jaya', 'pax_count' => 3])->assertSessionHasNoErrors();
         $order = FlightOrder::firstOrFail();
         $this->assertNull($order->bill_company);
         $this->assertSame(3, $order->pax_count);
-        $this->assertSame(42, $this->flight->fresh()->seats_available);
     }
 
     public function test_dp_mengunci_seat_cicilan_sampai_lunas_lalu_manifest(): void
@@ -105,7 +106,6 @@ class FlightGroupOrderTest extends TestCase
         $order->update(['expires_at' => now()->subHour()]);
         $this->artisan('orders:expire')->assertSuccessful();
         $this->assertSame('cicilan_berjalan', $order->fresh()->status);
-        $this->assertSame(15, $this->flight->fresh()->seats_available);
 
         $this->pay($order, 100000000);
         $this->pay($order, 110000000); // lunas
@@ -138,7 +138,7 @@ class FlightGroupOrderTest extends TestCase
 
     public function test_admin_menerima_atau_meminta_perbaikan_manifest(): void
     {
-        $this->order(['seats' => 2]);
+        $this->order(['pax_count' => 2]);
         $order = FlightOrder::firstOrFail();
         $this->pay($order, $order->total_amount);
         $admin = User::factory()->admin()->create();
@@ -169,7 +169,7 @@ class FlightGroupOrderTest extends TestCase
 
     public function test_manifest_format_agen_sendiri_tetap_terbaca(): void
     {
-        $this->order(['seats' => 2]);
+        $this->order(['pax_count' => 2]);
         $order = FlightOrder::firstOrFail();
         $this->pay($order, $order->total_amount);
 

@@ -7,6 +7,7 @@ import FilterBar from '@/Components/FilterBar';
 import Modal from '@/Components/Modal';
 import { Card, CardField, CardList, CardSection, DefList, Empty, ListCard, PageHeader, Pagination, StatusBadge, Textarea } from '@/Components/ui';
 import { rupiah } from '@/lib/format';
+import { FileOrPhotoInput } from '@/Components/CropFileInput';
 
 export default function Refunds({ refunds, filters }) {
     const isNew = useUnread();
@@ -78,6 +79,14 @@ export default function Refunds({ refunds, filters }) {
                                 <Textarea rows={2} label="Catatan untuk pelanggan" value={form.data.admin_note} onChange={(e) => form.setData('admin_note', e.target.value)} />
                                 {sel.type === 'pembatalan' && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Disetujui → pesanan <b>dibatalkan</b>, kursi dilepas, status pesanan menjadi <b>Refund</b> (atau Dibatalkan bila nominal 0).</p>}
                                 {sel.type === 'pengurangan' && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">Disetujui → jamaah di atas <b>dikeluarkan dari pesanan</b>, total & jadwal cicilan dihitung ulang, total dibayar dikurangi nominal disetujui.</p>}
+                                {!sel.order_closed && sel.payout > 0 && (
+                                    <div className="rounded-xl border border-dashed border-slate-300 p-3">
+                                        <label className="label">Bukti transfer (opsional)</label>
+                                        <FileOrPhotoInput accept=".jpg,.jpeg,.png,.pdf" onChange={(file) => form.setData('transfer_proof', file)} className="text-sm" />
+                                        <p className="mt-1 text-xs text-slate-500">Bila dana sudah ditransfer ke {sel.bank_name ? `${sel.bank_name} ${sel.account_number ?? ''} a.n. ${sel.account_holder ?? '-'}` : 'rekening pelanggan'}, unggah fotonya di sini → refund langsung berstatus <b>Selesai</b>. Boleh dikosongkan dan diunggah nanti.</p>
+                                        {form.errors.transfer_proof && <p className="error">{form.errors.transfer_proof}</p>}
+                                    </div>
+                                )}
                                 {sel.is_booking && sel.type === 'refund' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.cancel_order} onChange={(e) => form.setData('cancel_order', e.target.checked)} />Batalkan pesanan umrah & lepas kursi</label>}
                                 <div className="flex gap-2"><button onClick={() => submit('setujui')} disabled={form.processing || sel.order_closed} className="btn-primary">Setujui</button><button onClick={() => submit('tolak')} disabled={form.processing} className="btn-danger">Tolak</button></div>
                             </div>
@@ -85,7 +94,7 @@ export default function Refunds({ refunds, filters }) {
                         {sel.status === 'disetujui' && (
                             <div className="mt-6 space-y-3 border-t border-slate-100 pt-5">
                                 <p className="text-sm">Transfer <b>{rupiah(sel.approved_amount)}</b> ke {sel.bank_name ? `${sel.bank_name} ${sel.account_number ?? ''} a.n. ${sel.account_holder ?? '-'}` : 'rekening pelanggan (minta datanya terlebih dulu)'}, lalu unggah bukti transfer.</p>
-                                <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => form.setData('transfer_proof', e.target.files[0])} className="text-sm" />
+                                <FileOrPhotoInput accept=".jpg,.jpeg,.png,.pdf" onChange={(file) => form.setData('transfer_proof', file)} className="text-sm" />
                                 {form.errors.transfer_proof && <p className="error">{form.errors.transfer_proof}</p>}
                                 <button onClick={() => submit('selesai')} disabled={form.processing} className="btn-primary">Tandai Selesai Ditransfer</button>
                             </div>

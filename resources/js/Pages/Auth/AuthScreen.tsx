@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, LogIn, UserPlus } from 'lucide-react';
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import AuthBackground from '@/Components/auth/AuthBackground';
 import AuthPlane, { PLANE_SRC } from '@/Components/auth/AuthPlane';
@@ -55,7 +55,6 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
     const [planeKey, setPlaneKey] = useState(0);
     const redirectTo = useRef<string | null>(null);
     const desktop = useDesktop();
-    const reduce = useReducedMotion();
     const swapped = desktop && mode === 'register';
 
     const switchMode = (next: AuthMode) => {
@@ -68,10 +67,9 @@ export default function AuthScreen({ mode: initialMode, status, canResetPassword
     const onResult = (ok: boolean, to?: string) => {
         if (ok) {
             redirectTo.current = to ?? route('dashboard');
-            if (reduce) router.visit(redirectTo.current); else setPlane('fly');
+            setPlane('fly');
             return;
         }
-        if (reduce) return;
         setPlane('crash');
     };
 

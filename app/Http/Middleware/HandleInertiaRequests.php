@@ -68,6 +68,7 @@ class HandleInertiaRequests extends Middleware
                 'support' => SupportTicket::where('status', 'menunggu_admin')->count(),
                 'documents' => Document::where('status', 'menunggu')->whereIn('type', Document::JAMAAH_TYPES)->count(),
                 'refunds' => Refund::where('status', 'diajukan')->count(),
+                'flight_requests' => \App\Models\FlightOrder::where('status', \App\Models\FlightOrder::REQUESTED)->count(),
                 'visa' => VisaApplication::whereIn('status', ['menunggu_invoice', 'menunggu_dokumen'])->count(),
             ] : null,
             'company' => [

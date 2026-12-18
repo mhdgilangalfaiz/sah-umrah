@@ -100,7 +100,7 @@ Route::middleware(['auth', 'verified', 'customer'])->group(function () {
     Route::middleware('customer:strict')->group(function () {
         Route::get('/pesan/umrah/{package:slug}', [CheckoutController::class, 'package'])->name('checkout.package');
         Route::post('/pesan/umrah', [CheckoutController::class, 'storePackage'])->middleware('throttle:10,1')->name('checkout.package.store');
-        Route::get('/pesan/tiket/{flight}', [CheckoutController::class, 'flight'])->name('checkout.flight');
+        Route::get('/pesan/tiket', [CheckoutController::class, 'flight'])->name('checkout.flight');
         Route::post('/pesan/tiket', [CheckoutController::class, 'storeFlight'])->middleware('throttle:10,1')->name('checkout.flight.store');
         Route::get('/pesan/visa', [CheckoutController::class, 'visa'])->name('checkout.visa');
         Route::post('/pesan/visa', [CheckoutController::class, 'storeVisa'])->middleware('throttle:10,1')->name('checkout.visa.store');
@@ -121,6 +121,7 @@ Route::middleware(['auth', 'verified', 'customer'])->group(function () {
         Route::post('/umrah/{booking}/bayar-tunai', [Customer\OrderController::class, 'payCash'])->middleware('throttle:10,1')->name('bookings.cash');
         Route::get('/tiket', [Customer\OrderController::class, 'flightOrders'])->name('flight-orders.index');
         Route::get('/tiket/{flightOrder}', [Customer\OrderController::class, 'flightOrder'])->name('flight-orders.show');
+        Route::post('/tiket/{flightOrder}/batal', [Customer\OrderController::class, 'cancelFlightOrder'])->name('flight-orders.cancel');
         Route::get('/tiket/{flightOrder}/manifest/template', [Customer\OrderController::class, 'manifestTemplate'])->name('flight-orders.manifest.template');
         Route::post('/tiket/{flightOrder}/manifest', [Customer\OrderController::class, 'uploadManifest'])->middleware('throttle:10,1')->name('flight-orders.manifest');
         Route::get('/visa', [Customer\OrderController::class, 'visas'])->name('visa.index');
@@ -187,11 +188,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::put('/keberangkatan/{departure}', [Admin\PackageController::class, 'updateDeparture'])->name('departures.update');
         Route::delete('/keberangkatan/{departure}', [Admin\PackageController::class, 'destroyDeparture'])->name('departures.destroy');
         Route::get('/keberangkatan', [Admin\DepartureController::class, 'index'])->name('departures.index');
+        Route::post('/keberangkatan/histori/pengaturan', [Admin\DepartureController::class, 'retention'])->name('departures.retention');
+        Route::post('/keberangkatan/{departure}/hapus-histori', [Admin\DepartureController::class, 'forget'])->name('departures.forget');
         Route::get('/keberangkatan/{departure}/manifest', [Admin\DepartureController::class, 'manifest'])->name('departures.manifest');
 
         // Update seat & harga harian (manual dari mitra) langsung dari tabel
-        Route::patch('penerbangan/{flight}/seat', [Admin\FlightController::class, 'updateSeats'])->name('flights.seats');
-        Route::resource('penerbangan', Admin\FlightController::class)->parameters(['penerbangan' => 'flight'])->names('flights')->except('show');
 
         Route::get('/dokumen', [Admin\DocumentController::class, 'index'])->name('documents.index');
         Route::put('/dokumen/{document}', [Admin\DocumentController::class, 'update'])->name('documents.update');
@@ -204,6 +205,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         Route::post('/pesanan-umrah/{booking}/info-keberangkatan', [Admin\BookingController::class, 'departureInfo'])->name('bookings.departure-info');
         Route::post('/pembayaran/{payment}/tunai/verifikasi', [Admin\BookingController::class, 'approveCash'])->name('payments.cash.approve');
         Route::post('/pembayaran/{payment}/tunai/tolak', [Admin\BookingController::class, 'rejectCash'])->name('payments.cash.reject');
+        Route::post('/pesanan-tiket/{flightOrder}/harga', [Admin\FlightOrderController::class, 'price'])->name('flight-orders.price');
+        Route::post('/pesanan-tiket/{flightOrder}/tolak', [Admin\FlightOrderController::class, 'reject'])->name('flight-orders.reject');
         Route::post('/pesanan-tiket/{flightOrder}/terbitkan', [Admin\FlightOrderController::class, 'issue'])->name('flight-orders.issue');
         Route::post('/pesanan-tiket/{flightOrder}/revisi-invoice', [Admin\FlightOrderController::class, 'revise'])->name('flight-orders.revise');
         Route::post('/pesanan-tiket/{flightOrder}/manifest/terima', [Admin\FlightOrderController::class, 'acceptManifest'])->name('flight-orders.manifest.accept');

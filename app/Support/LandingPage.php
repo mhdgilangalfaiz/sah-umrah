@@ -56,7 +56,7 @@ class LandingPage
     private static function packages(int $count): array
     {
         return Package::active()->with('upcomingDepartures')
-            ->orderByDesc('is_featured')->orderBy('price_quad')->take($count)->get()
+            ->withExists('upcomingDepartures as has_schedule')->orderByDesc('has_schedule')->orderByDesc('is_featured')->orderBy('price_quad')->take($count)->get()
             ->map(function (Package $p) {
                 $facilities = array_values(array_filter($p->facilities ?? []));
                 $meal = collect($facilities)->first(fn ($f) => Str::contains(Str::lower($f), 'makan'));
@@ -95,6 +95,9 @@ class LandingPage
     /** Item galeri untuk lightbox: foto (album) & video, beserta detail kegiatan. */
     private static function galleryItem(Gallery $g): array
     {
+        // hanya foto yang filenya benar-benar ada (lihat Gallery::fileExists)
+        $photos = $g->isVideo() ? [] : array_column(array_filter($g->photo_items, fn ($p) => ! $p['missing']), 'url');
+
         return [
             'id' => $g->id,
             'type' => $g->type,
@@ -103,8 +106,8 @@ class LandingPage
             'date' => $g->event_date?->translatedFormat('d F Y'),
             'location' => $g->location,
             'description' => $g->description,
-            'image_url' => $g->isVideo() ? null : $g->image_url,
-            'photos' => $g->isVideo() ? [] : array_column($g->photo_items, 'url'),
+            'image_url' => $g->isVideo() ? null : ($photos[0] ?? null),
+            'photos' => array_values($photos),
             'video_url' => $g->isVideo() ? $g->image_url : null,
         ];
     }
@@ -124,7 +127,7 @@ class LandingPage
     /** Video kegiatan (tab "Video" di galeri halaman utama). */
     private static function galleryVideos(): array
     {
-        return Gallery::where('type', 'video')->latest('id')->take(24)->get()->map(fn (Gallery $g) => self::galleryItem($g))->values()->all();
+        return Gallery::where('type', 'video')->latest('id')->take(24)->get()->filter(fn (Gallery $g) => Gallery::fileExists($g->image))->map(fn (Gallery $g) => self::galleryItem($g))->values()->all();
     }
 
     private static function testimonials(): array

@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { Plus, Save, Trash2, User, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import CropFileInput from '@/Components/CropFileInput';
 import { Card, Input, PageHeader, Select, StatusBadge, Textarea } from '@/Components/ui';
 import { date } from '@/lib/format';
 
@@ -152,7 +153,7 @@ export default function Form({ package: p, types, categories = {}, airlines = []
                     <Card title="Media">
                         {p?.cover_url && <img src={p.cover_url} alt="" className="mx-auto mb-3 block h-auto max-h-96 w-auto max-w-full rounded-xl" />}
                         <label className="label">Poster paket</label>
-                        <input type="file" accept="image/*" onChange={(e) => setData('cover', e.target.files[0])} className="text-sm" />
+                        <CropFileInput heading="Poster paket" label="Pilih poster" onChange={(file) => setData('cover', file)} />
                         <p className="hint">Unggah poster/brosur paket (JPG/PNG/WebP, maks. 8 MB). Ukuran bebas — tampilan menyesuaikan rasio poster.</p>
                         {errors.cover && <p className="error">{errors.cover}</p>}
                         <label className="label mt-4">Galeri</label>
@@ -161,7 +162,7 @@ export default function Form({ package: p, types, categories = {}, airlines = []
                                 <div key={g} className="relative"><img src={p.gallery_urls[i]} alt="" className="aspect-square w-full rounded-lg object-cover" /><button type="button" onClick={() => setData('gallery_keep', data.gallery_keep.filter((x) => x !== g))} className="absolute right-1 top-1 rounded-full bg-white p-0.5 shadow"><X className="h-3 w-3" /></button></div>
                             ))}
                         </div>
-                        <input type="file" accept="image/*" multiple onChange={(e) => setData('gallery_new', [...e.target.files])} className="text-sm" />
+                        <CropFileInput multiple heading="Galeri paket" label="Tambah foto galeri" onChange={(files) => setData('gallery_new', files)} />
                     </Card>
                     <Card title="Status">
                         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} />Aktif (tampil di website)</label>

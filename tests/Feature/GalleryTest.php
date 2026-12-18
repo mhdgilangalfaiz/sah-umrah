@@ -118,6 +118,8 @@ class GalleryTest extends TestCase
 
     public function test_admin_page_and_home_receive_gallery_types(): void
     {
+        // beranda hanya menampilkan foto yang filenya ada di disk
+        foreach (['galeri/foto/mekah-1.jpg', 'galeri/foto/mekah-2.jpg'] as $p) { \Illuminate\Support\Facades\Storage::disk('public')->put($p, 'x'); }
         Gallery::create(['title' => 'Mekah', 'subtitle' => 'Thawaf', 'type' => 'foto', 'image' => 'galeri/foto/mekah-1.jpg', 'photos' => ['galeri/foto/mekah-1.jpg', 'galeri/foto/mekah-2.jpg']]);
         Gallery::create(['title' => 'Manasik', 'type' => 'video', 'image' => 'galeri/video/manasik-1.mp4']);
 

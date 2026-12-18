@@ -10,6 +10,7 @@ Schedule::command('orders:expire')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('reminders:installments')->dailyAt('08:00')->timezone('Asia/Jakarta');
 Schedule::command('reminders:departures')->dailyAt('07:00')->timezone('Asia/Jakarta');
 Schedule::command('finance:verify-integrity')->everyFifteenMinutes();
+Schedule::command('departures:prune-history')->hourly();
 Schedule::command('queue:prune-failed --hours=168')->daily();
 
 // Antrean email/WhatsApp notifikasi (QUEUE_CONNECTION=database). Tanpa worker, email tertahan di tabel jobs.
